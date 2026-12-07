@@ -11,10 +11,13 @@ public static class Theme
     public static readonly Vector4 Accent = new(0.90f, 0.47f, 0.20f, 1f);
     public static readonly Vector4 Gold = new(0.91f, 0.77f, 0.47f, 1f);
     public static readonly Vector4 Muted = new(0.55f, 0.54f, 0.62f, 1f);
+    public static readonly Vector4 WindowBackground = new(0.075f, 0.070f, 0.105f, 0.97f);
+
+    public const float WindowRounding = 9f;
 
     private static readonly (ImGuiCol Slot, Vector4 Color)[] Colors =
     [
-        (ImGuiCol.WindowBg, new(0.075f, 0.070f, 0.105f, 0.97f)),
+        (ImGuiCol.WindowBg, WindowBackground),
         (ImGuiCol.ChildBg, new(0.035f, 0.033f, 0.055f, 0.45f)),
         (ImGuiCol.PopupBg, new(0.095f, 0.088f, 0.135f, 0.98f)),
         (ImGuiCol.Border, new(0.91f, 0.77f, 0.47f, 0.22f)),
@@ -55,7 +58,7 @@ public static class Theme
         foreach (var (slot, color) in Colors)
             ImGui.PushStyleColor(slot, color);
 
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 9f * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, WindowRounding * scale);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 7f * scale);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6f * scale);
         ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 7f * scale);

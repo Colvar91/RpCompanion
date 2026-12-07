@@ -57,8 +57,26 @@ public sealed class SettingsWindow : ThemedWindow
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(640, 440),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
+            // Breiter als der Banner soll das Fenster nicht werden.
+            MaximumSize = new Vector2(AnimatedBanner.Width, float.MaxValue),
         };
+
+        // Ohne Titelleiste: Der Banner ist der Kopf des Fensters und dient auch zum Verschieben.
+        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+    }
+
+    public override void PreDraw()
+    {
+        base.PreDraw();
+
+        // Kein Innenabstand, damit der Banner bis an den Rand reicht.
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+    }
+
+    public override void PostDraw()
+    {
+        ImGui.PopStyleVar();
+        base.PostDraw();
     }
 
     public void Open(Page page)
@@ -83,17 +101,30 @@ public sealed class SettingsWindow : ThemedWindow
 
     public override void Draw()
     {
-        DrawBanner();
+        var scale = ImGuiHelpers.GlobalScale;
+        var margin = 9 * scale;
 
-        using (var sidebar = ImRaii.Child("##sidebar", new Vector2(150 * ImGuiHelpers.GlobalScale, 0), true))
+        // Die Bereiche unter dem Banner bekommen wieder ihren normalen Innenabstand.
+        using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(margin, margin));
+
+        var width = ImGui.GetWindowWidth();
+        var bannerBottom = width * AnimatedBanner.Height / AnimatedBanner.Width;
+        banner.Draw(width, configuration.AnimateBanner);
+        DrawCloseButton(width);
+
+        ImGui.SetCursorPos(new Vector2(margin, bannerBottom));
+        var height = ImGui.GetWindowHeight() - bannerBottom - margin;
+
+        using (var sidebar = ImRaii.Child("##sidebar", new Vector2(150 * scale, height), true))
         {
             if (sidebar.Success)
                 DrawSidebar();
         }
 
-        ImGui.SameLine();
+        ImGui.SameLine(0, margin);
 
-        using var content = ImRaii.Child($"##page{current}", Vector2.Zero, true);
+        var contentWidth = width - ImGui.GetCursorPosX() - margin;
+        using var content = ImRaii.Child($"##page{current}", new Vector2(contentWidth, height), true);
         if (!content.Success)
             return;
 
@@ -114,13 +145,31 @@ public sealed class SettingsWindow : ThemedWindow
         }
     }
 
-    private void DrawBanner()
+    /// <summary>Runder Schließen-Knopf oben rechts auf dem Banner.</summary>
+    private void DrawCloseButton(float windowWidth)
     {
-        // Auf Fensterbreite, aber nie größer als das Original.
-        var available = ImGui.GetContentRegionAvail().X;
-        var width = Math.Min(available, AnimatedBanner.Width * ImGuiHelpers.GlobalScale);
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (available - width) / 2);
-        banner.Draw(width, configuration.AnimateBanner);
+        var scale = ImGuiHelpers.GlobalScale;
+        var side = 24 * scale;
+
+        ImGui.SetCursorPos(new Vector2(windowWidth - side - 8 * scale, 8 * scale));
+        if (ImGui.InvisibleButton("##close", new Vector2(side, side)))
+            IsOpen = false;
+
+        var hovered = ImGui.IsItemHovered();
+        var min = ImGui.GetItemRectMin();
+        var draw = ImGui.GetWindowDrawList();
+
+        draw.AddCircleFilled(
+            min + new Vector2(side, side) / 2,
+            side / 2,
+            ImGui.GetColorU32(hovered ? Theme.Accent : new Vector4(0f, 0f, 0f, 0.45f)));
+
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+        {
+            var icon = FontAwesomeIcon.Times.ToIconString();
+            var position = min + (new Vector2(side, side) - ImGui.CalcTextSize(icon)) / 2;
+            draw.AddText(position, ImGui.GetColorU32(hovered ? Vector4.One : Theme.Gold), icon);
+        }
     }
 
     private void DrawSidebar()

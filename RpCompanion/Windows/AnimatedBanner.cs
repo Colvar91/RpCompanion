@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
 
 namespace RpCompanion.Windows;
@@ -48,7 +49,10 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
 
         draw.PushClipRect(origin, origin + size, true);
 
-        Image(sky, origin, origin + size, 1f);
+        // Oben rund wie das Fenster, damit der Banner dessen Kopf bildet.
+        draw.AddImageRounded(
+            sky.Handle, origin, origin + size, Vector2.Zero, Vector2.One, Color(Vector4.One, 1f),
+            Theme.WindowRounding * ImGuiHelpers.GlobalScale, ImDrawFlags.RoundCornersTop);
         DrawStars(time);
 
         if (animate)
@@ -59,6 +63,11 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         Image(glow, At(97 - radius, 90 - radius), At(97 + radius, 90 + radius), 0.55f + 0.45f * pulse);
 
         Image(front, origin, origin + size, 1f);
+
+        // Weicher Übergang in den Fensterhintergrund statt einer harten Kante.
+        var solid = Color(Theme.WindowBackground, 1f);
+        var clear = Color(Theme.WindowBackground, 0f);
+        draw.AddRectFilledMultiColor(At(0, Height - 55), At(Width, Height), clear, clear, solid, solid);
 
         if (animate)
             DrawEmbers(time);
