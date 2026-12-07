@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace RpCompanion.Models;
 
 /// <summary>Ein Kanal, in den man schreiben kann.</summary>
@@ -25,6 +27,27 @@ public static class SendChannels
 
     public static string LabelFor(string command) =>
         All.FirstOrDefault(channel => channel.Command == command)?.Label ?? command;
+
+    /// <summary>
+    /// Säubert den Kanalnamen, wie ihn das Spiel liefert: Am Rand können Symbole der
+    /// Spielschrift und Leerzeichen stehen, die nur eine Lücke im Knopf hinterlassen.
+    /// </summary>
+    public static string CleanLabel(string label)
+    {
+        var start = 0;
+        var end = label.Length;
+
+        while (start < end && IsFiller(label[start]))
+            start++;
+        while (end > start && IsFiller(label[end - 1]))
+            end--;
+
+        return label[start..end];
+
+        static bool IsFiller(char c) =>
+            char.IsWhiteSpace(c) || char.IsControl(c) || char.GetUnicodeCategory(c)
+                is UnicodeCategory.PrivateUse or UnicodeCategory.Format;
+    }
 
     /// <summary>Der tatsächlich zu sendende Text; eigene Befehle des Nutzers haben Vorrang.</summary>
     public static string Compose(string input, string tabCommand) =>

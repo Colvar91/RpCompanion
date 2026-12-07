@@ -78,5 +78,11 @@ public static class TabAndConfigurationTests
         Check.Equal("Senden: ohne festen Kanal", SendChannels.Compose("hi", ""), "hi");
         Check.Equal("Senden: fester Kanal", SendChannels.Compose("winkt", "/em"), "/em winkt");
         Check.Equal("Senden: eigener Befehl", SendChannels.Compose("/p hi", "/em"), "/p hi");
+
+        // (char)0xE01E ist ein Symbol der Spielschrift.
+        Check.Equal("Kanalname: Symbol davor", SendChannels.CleanLabel($"{(char)0xE01E} Sagen"), "Sagen");
+        Check.Equal("Kanalname: Ränder", SendChannels.CleanLabel("  Freie Gesellschaft "), "Freie Gesellschaft");
+        Check.Equal("Kanalname: Klammern bleiben", SendChannels.CleanLabel("[1] Taverne"), "[1] Taverne");
+        Check.Equal("Kanalname: nur Symbol", SendChannels.CleanLabel($"{(char)0xE01E}"), "");
     }
 }

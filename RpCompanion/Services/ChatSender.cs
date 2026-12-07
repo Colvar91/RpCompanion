@@ -166,7 +166,7 @@ public sealed unsafe class ChatSender : IDisposable
         var agent = AgentChatLog.Instance();
         CurrentChannelLabel = agent == null
             ? string.Empty
-            : SeString.Parse(agent->ChannelLabel.AsSpan()).TextValue;
+            : SendChannels.CleanLabel(SeString.Parse(agent->ChannelLabel.AsSpan()).TextValue);
 
         if (IsSending)
             SendNextPart();
