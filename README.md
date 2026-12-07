@@ -1,8 +1,16 @@
+<p align="center">
+  <img src="docs/banner.webp" alt="RP Companion – Deine Geschichte, deine Stimme" width="900">
+</p>
+
 # RP Companion
 
 Ein Chatfenster für Rollenspieler in Final Fantasy XIV, als Plugin für Dalamud.
 
-![RP Companion](RpCompanion/images/icon.png)
+<p align="center">
+  <img src="docs/chat.webp" alt="Vorschau: Emotes in Orange, wörtliche Rede in Weiß, schon beim Tippen gefärbt" width="900">
+  <br>
+  <sub>Gezeichnete Vorschau mit erfundenen Figuren</sub>
+</p>
 
 > **Frühe Version.** Vieles ist noch wenig im Spiel erprobt. Fehler bitte als
 > [Issue](https://github.com/Colvar91/RpCompanion/issues) melden.
