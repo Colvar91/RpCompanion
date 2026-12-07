@@ -193,7 +193,7 @@ public sealed class SettingsWindow : ThemedWindow
 
     private void DrawAbout()
     {
-        var icon = textures.GetFromFile(Path.Combine(imageDirectory, "icon.png")).GetWrapOrDefault();
+        var icon = textures.GetFromFile(Path.Combine(imageDirectory, "emblem.png")).GetWrapOrDefault();
         if (icon is not null)
             ImGui.Image(icon.Handle, new Vector2(96, 96) * ImGuiHelpers.GlobalScale);
 
