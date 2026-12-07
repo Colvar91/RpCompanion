@@ -153,6 +153,7 @@ public sealed class SettingsWindow : ThemedWindow
 
         Toggle("Beim Start öffnen", configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
         Toggle("Original-Chat des Spiels ausblenden", configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
+        Toggle("Während Zwischensequenzen ausblenden", configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle("Fenster sperren (kein Verschieben oder Größenändern)", configuration.LockWindow, v => configuration.LockWindow = v);
 
         Theme.Heading("Verlauf");

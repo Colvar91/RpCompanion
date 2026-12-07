@@ -1,3 +1,4 @@
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -26,6 +27,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IClientState ClientState { get; set; } = null!;
     [PluginService] private static IKeyState KeyState { get; set; } = null!;
     [PluginService] private static ITextureProvider TextureProvider { get; set; } = null!;
+    [PluginService] private static ICondition Condition { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly ChatLogService chatLog;
@@ -40,6 +42,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         configuration.EnsureTabs();
+        ApplyCutsceneSetting();
 
         chatLog = new ChatLogService(ChatGui, Log, configuration);
 
@@ -55,7 +58,7 @@ public sealed class Plugin : IDalamudPlugin
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts)
+            fonts, () => ClientState.IsLoggedIn, IsInCutscene)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
@@ -97,5 +100,19 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnChatCommand(string command, string arguments) => chatWindow.Toggle();
 
-    private void SaveConfiguration() => PluginInterface.SavePluginConfig(configuration);
+    private void SaveConfiguration()
+    {
+        PluginInterface.SavePluginConfig(configuration);
+        ApplyCutsceneSetting();
+    }
+
+    // Dalamud blendet Plugin-Fenster in Zwischensequenzen selbst aus. Damit der
+    // Haken auch "sichtbar lassen" bedeuten kann, wird das dann abgeschaltet.
+    private void ApplyCutsceneSetting() =>
+        PluginInterface.UiBuilder.DisableCutsceneUiHide = !configuration.HideInCutscenes;
+
+    private static bool IsInCutscene() =>
+        Condition[ConditionFlag.OccupiedInCutSceneEvent]
+        || Condition[ConditionFlag.WatchingCutscene]
+        || Condition[ConditionFlag.WatchingCutscene78];
 }

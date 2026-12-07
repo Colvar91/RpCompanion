@@ -22,6 +22,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Maximale Anzahl Nachrichten, die im Speicher gehalten werden.</summary>
     public int MaxChatMessages { get; set; } = 500;
 
+    /// <summary>Das Chatfenster während Zwischensequenzen ausblenden.</summary>
+    public bool HideInCutscenes { get; set; } = true;
+
     /// <summary>Bewegung im Banner der Einstellungen.</summary>
     public bool AnimateBanner { get; set; } = true;
 

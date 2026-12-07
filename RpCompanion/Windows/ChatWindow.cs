@@ -16,6 +16,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly SettingsWindow settings;
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
+    private readonly Func<bool> isLoggedIn;
+    private readonly Func<bool> isInCutscene;
 
     private readonly Dictionary<Guid, TabState> tabStates = [];
     private Guid activeTabId;
@@ -30,7 +32,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Configuration configuration,
         Action saveConfiguration,
         SettingsWindow settings,
-        ChatFonts fonts)
+        ChatFonts fonts,
+        Func<bool> isLoggedIn,
+        Func<bool> isInCutscene)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
         : base("RP Chat###RpCompanionChat")
     {
@@ -39,6 +43,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.saveConfiguration = saveConfiguration;
         this.settings = settings;
         this.fonts = fonts;
+        this.isLoggedIn = isLoggedIn;
+        this.isInCutscene = isInCutscene;
         inputBar = new ChatInputBar(chatSender, saveConfiguration);
 
         Size = new Vector2(520, 360);
@@ -68,6 +74,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     }
 
     public void FocusInput() => inputBar.Focus();
+
+    // Nur das Zeichnen entfällt; das Fenster bleibt offen und ist danach wieder da.
+    // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
+    public override bool DrawConditions() =>
+        isLoggedIn() && !(configuration.HideInCutscenes && isInCutscene());
 
     public override void PreDraw()
     {
