@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Windows;
 
@@ -38,7 +39,7 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
 
         var sky = Load("banner_sky.png");
         var glow = Load("banner_glow.png");
-        var front = Load("banner_front.png");
+        var front = Load($"banner_front_{L.Code}.png");
         var emblem = Load("emblem.png");
         if (sky is null || glow is null || front is null || emblem is null)
             return;

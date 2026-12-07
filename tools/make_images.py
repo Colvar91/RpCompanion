@@ -126,7 +126,16 @@ def glow():
     return image
 
 
-def foreground():
+# Spruch im Banner je Sprache: Text, Schriftdatei, Größe.
+SLOGANS = {
+    "de": ("Deine Geschichte, deine Stimme", "georgiai.ttf", 22),
+    "en": ("Your story, your voice", "georgiai.ttf", 22),
+    "fr": ("Votre histoire, votre voix", "georgiai.ttf", 22),
+    "ja": ("あなたの物語、あなたの声", "YuGothB.ttc", 21),
+}
+
+
+def foreground(language):
     """Hügel und Schriftzug, durchsichtiger Himmel."""
     w, h = WIDTH * SCALE, HEIGHT * SCALE
     image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -141,11 +150,12 @@ def foreground():
 
     draw = ImageDraw.Draw(image)
     title = ImageFont.truetype("C:/Windows/Fonts/georgiab.ttf", 54)
-    subtitle = ImageFont.truetype("C:/Windows/Fonts/georgiai.ttf", 22)
+    slogan, font_file, font_size = SLOGANS[language]
+    subtitle = ImageFont.truetype(f"C:/Windows/Fonts/{font_file}", font_size)
     draw.text((192, 40), "RP Companion", font=title, fill=(8, 7, 14, 255))
     draw.text((190, 38), "RP Companion", font=title, fill=PARCHMENT)
     draw.line([(192, 106), (560, 106)], fill=GOLD, width=2)
-    draw.text((192, 114), "Deine Geschichte, deine Stimme", font=subtitle, fill=GOLD)
+    draw.text((192, 114), slogan, font=subtitle, fill=GOLD)
     return image
 
 
@@ -154,6 +164,7 @@ if __name__ == "__main__":
     icon().save(OUTPUT / "icon.png")
     sky().save(OUTPUT / "banner_sky.png")
     glow().save(OUTPUT / "banner_glow.png")
-    foreground().save(OUTPUT / "banner_front.png")
+    for language in SLOGANS:
+        foreground(language).save(OUTPUT / f"banner_front_{language}.png")
     emblem(150).save(OUTPUT / "emblem.png")
     print(f"Geschrieben nach {OUTPUT}")

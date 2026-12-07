@@ -5,6 +5,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
 
@@ -21,12 +22,12 @@ public sealed class SettingsWindow : ThemedWindow
         About,
     }
 
-    private static readonly (Page Page, FontAwesomeIcon Icon, string Label)[] Pages =
+    private static readonly (Page Page, FontAwesomeIcon Icon, Func<string> Label)[] Pages =
     [
-        (Page.General, FontAwesomeIcon.SlidersH, "Allgemein"),
-        (Page.Display, FontAwesomeIcon.Palette, "Aussehen"),
-        (Page.Tabs, FontAwesomeIcon.Comments, "Chat-Tabs"),
-        (Page.About, FontAwesomeIcon.InfoCircle, "Über"),
+        (Page.General, FontAwesomeIcon.SlidersH, () => L.PageGeneral),
+        (Page.Display, FontAwesomeIcon.Palette, () => L.PageDisplay),
+        (Page.Tabs, FontAwesomeIcon.Comments, () => L.PageTabs),
+        (Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout),
     ];
 
     private readonly Configuration configuration;
@@ -43,7 +44,7 @@ public sealed class SettingsWindow : ThemedWindow
         Action saveConfiguration,
         ITextureProvider textures,
         string imageDirectory)
-        : base("RP Companion – Einstellungen###RpCompanionSettings")
+        : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
         this.saveConfiguration = saveConfiguration;
@@ -191,54 +192,85 @@ public sealed class SettingsWindow : ThemedWindow
                 ImGui.TextColored(page == current ? Theme.Gold : Theme.Muted, icon.ToIconString());
 
             ImGui.SetCursorPos(new Vector2(start.X + 4 + iconWidth, textY));
-            ImGui.TextUnformatted(label);
+            ImGui.TextUnformatted(label());
             ImGui.SetCursorPos(next);
         }
     }
 
     private void DrawGeneral()
     {
-        Theme.Heading("Chatfenster");
+        Theme.Heading(L.ChatWindowHeading);
 
-        Toggle("Beim Start öffnen", configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
-        Toggle("Original-Chat des Spiels ausblenden", configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
-        Toggle("Während Zwischensequenzen ausblenden", configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
-        Toggle("Fenster sperren (kein Verschieben oder Größenändern)", configuration.LockWindow, v => configuration.LockWindow = v);
+        Toggle(L.OpenOnStart, configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
+        Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
+        Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
+        Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
 
-        Theme.Heading("Verlauf");
+        Theme.Heading(L.HistoryHeading);
 
         var limit = configuration.MaxChatMessages;
         ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderInt("Nachrichten im Speicher", ref limit, 100, 2000))
+        if (ImGui.SliderInt(L.MessagesInMemory, ref limit, 100, 2000))
             configuration.MaxChatMessages = limit;
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
-        Hint("Der Verlauf wird nicht dauerhaft gespeichert.");
+        Hint(L.HistoryNotSaved);
+
+        DrawLanguage();
+    }
+
+    private void DrawLanguage()
+    {
+        Theme.Heading(L.LanguageHeading);
+
+        // Sprachnamen stehen in ihrer eigenen Sprache, damit man sie immer findet.
+        string Name(UiLanguage language) => language switch
+        {
+            UiLanguage.German => "Deutsch",
+            UiLanguage.English => "English",
+            UiLanguage.French => "Français",
+            UiLanguage.Japanese => "日本語",
+            _ => L.LanguageAutomatic,
+        };
+
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        using var combo = ImRaii.Combo("##language", Name(configuration.Language));
+        if (!combo.Success)
+            return;
+
+        foreach (var language in Enum.GetValues<UiLanguage>())
+        {
+            if (ImGui.Selectable(Name(language), language == configuration.Language))
+            {
+                configuration.Language = language;
+                saveConfiguration();
+            }
+        }
     }
 
     private void DrawDisplay()
     {
-        Theme.Heading("Darstellung");
+        Theme.Heading(L.DisplayHeading);
 
         var opacity = configuration.WindowOpacity * 100f;
         ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderFloat("Deckkraft des Chatfensters", ref opacity, 0f, 100f, "%.0f %%"))
+        if (ImGui.SliderFloat(L.Opacity, ref opacity, 0f, 100f, "%.0f %%"))
             configuration.WindowOpacity = opacity / 100f;
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
-        Toggle("Zeitstempel anzeigen", configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
-        Toggle("Banner animieren", configuration.AnimateBanner, v => configuration.AnimateBanner = v);
-        Hint("Die Schriftgröße stellst du je Tab unter \"Chat-Tabs\" ein.");
+        Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
+        Toggle(L.AnimateBanner, configuration.AnimateBanner, v => configuration.AnimateBanner = v);
+        Hint(L.FontSizeHint);
 
-        Theme.Heading("RP-Farben");
-        ImGui.TextColored(ChatColors.Emote, "Aria lächelt. ");
+        Theme.Heading(L.ColorsHeading);
+        ImGui.TextColored(ChatColors.Emote, L.SampleAction);
         ImGui.SameLine(0, 0);
-        ImGui.TextColored(ChatColors.Speech, "\"Schön, dich zu sehen.\"");
-        ImGui.TextColored(ChatColors.Speech, "Bis später! ");
+        ImGui.TextColored(ChatColors.Speech, L.SampleSpeech);
+        ImGui.TextColored(ChatColors.Speech, L.SampleFarewell);
         ImGui.SameLine(0, 0);
-        ImGui.TextColored(ChatColors.Emote, "*winkt*");
+        ImGui.TextColored(ChatColors.Emote, L.SampleWave);
     }
 
     private void DrawAbout()
@@ -249,9 +281,9 @@ public sealed class SettingsWindow : ThemedWindow
 
         ImGui.TextUnformatted($"RP Companion {typeof(Plugin).Assembly.GetName().Version}");
 
-        Theme.Heading("Befehle");
-        Command("/rpchat", "Chatfenster öffnen oder schließen");
-        Command("/rpconfig", "Diese Einstellungen");
+        Theme.Heading(L.CommandsHeading);
+        Command("/rpchat", L.CommandChat);
+        Command("/rpconfig", L.CommandSettings);
 
         static void Command(string command, string description)
         {

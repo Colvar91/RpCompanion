@@ -1,13 +1,48 @@
 using Dalamud.Game.Text;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Models;
+
+/// <summary>
+/// Mitgelieferter Tabname, der mit der Sprache wechselt. Wird als Zahl gespeichert:
+/// neue Werte nur am Ende anfügen.
+/// </summary>
+public enum TabPreset
+{
+    None,
+    All,
+    Roleplay,
+    Group,
+    Tell,
+    Community,
+    System,
+    New,
+}
 
 /// <summary>Ein vom Nutzer einstellbarer Tab des Chatfensters.</summary>
 public sealed class ChatTab
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public string Name { get; set; } = "Neuer Tab";
+    /// <summary>Vom Nutzer vergebener Name; gilt nur, wenn <see cref="Preset"/> None ist.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    public TabPreset Preset { get; set; }
+
+    // Methode statt Eigenschaft, damit sie nicht mitgespeichert wird.
+    public string DisplayName()
+    {
+        if (Preset != TabPreset.None)
+            return L.PresetName(Preset);
+
+        return string.IsNullOrWhiteSpace(Name) ? "Tab" : Name;
+    }
+
+    public void Rename(string name)
+    {
+        Name = name;
+        Preset = TabPreset.None;
+    }
 
     // Leer initialisiert: Der JSON-Leser ergänzt vorhandene Sammlungen, statt sie zu ersetzen.
     public HashSet<ChatChannelKind> Channels { get; set; } = [];
@@ -25,33 +60,33 @@ public sealed class ChatTab
 
     public bool Shows(XivChatType type) => Channels.Contains(ChatChannels.KindOf(type));
 
-    private static ChatTab Create(string name, bool showUnread, params IEnumerable<ChatChannelKind> channels) =>
-        new() { Name = name, ShowUnread = showUnread, Channels = [.. channels] };
+    private static ChatTab Create(TabPreset preset, bool showUnread, params IEnumerable<ChatChannelKind> channels) =>
+        new() { Preset = preset, ShowUnread = showUnread, Channels = [.. channels] };
 
-    public static ChatTab Empty() => new();
+    public static ChatTab Empty() => new() { Preset = TabPreset.New };
 
-    public static ChatTab All() => Create("Alle", false, Enum.GetValues<ChatChannelKind>());
+    public static ChatTab All() => Create(TabPreset.All, false, Enum.GetValues<ChatChannelKind>());
 
     public static ChatTab Roleplay() => Create(
-        "RP",
+        TabPreset.Roleplay,
         true,
         ChatChannelKind.Say, ChatChannelKind.Yell, ChatChannelKind.Shout,
         ChatChannelKind.CustomEmote, ChatChannelKind.StandardEmote);
 
     public static ChatTab Group() => Create(
-        "Gruppe",
+        TabPreset.Group,
         true,
         ChatChannelKind.Party, ChatChannelKind.Alliance, ChatChannelKind.PvpTeam);
 
-    public static ChatTab Tell() => Create("Flüstern", true, ChatChannelKind.Tell);
+    public static ChatTab Tell() => Create(TabPreset.Tell, true, ChatChannelKind.Tell);
 
     public static ChatTab Community() => Create(
-        "Community",
+        TabPreset.Community,
         true,
         Enum.GetValues<ChatChannelKind>().Where(
             kind => kind is >= ChatChannelKind.FreeCompany and <= ChatChannelKind.Cwls8));
 
-    public static ChatTab SystemMessages() => Create("System", false, ChatChannelKind.Echo, ChatChannelKind.System);
+    public static ChatTab SystemMessages() => Create(TabPreset.System, false, ChatChannelKind.Echo, ChatChannelKind.System);
 
     public static IEnumerable<ChatTab> Defaults() =>
         [All(), Roleplay(), Group(), Tell(), Community(), SystemMessages()];

@@ -1,0 +1,328 @@
+using RpCompanion.Models;
+
+namespace RpCompanion.Localization;
+
+/// <summary>Sprache der Oberfläche. Wird als Zahl gespeichert: neue Werte nur am Ende anfügen.</summary>
+public enum UiLanguage
+{
+    /// <summary>Wie das Spiel.</summary>
+    Auto,
+    German,
+    English,
+    French,
+    Japanese,
+}
+
+/// <summary>
+/// Alle sichtbaren Texte. Jeder Eintrag nennt die vier Sprachen des Spiels
+/// nebeneinander: Deutsch, Englisch, Französisch, Japanisch.
+/// </summary>
+public static class L
+{
+    /// <summary>Die tatsächlich verwendete Sprache, nie <see cref="UiLanguage.Auto"/>.</summary>
+    public static UiLanguage Current { get; set; } = UiLanguage.English;
+
+    /// <summary>Kürzel für sprachabhängige Dateien.</summary>
+    public static string Code => Current switch
+    {
+        UiLanguage.German => "de",
+        UiLanguage.French => "fr",
+        UiLanguage.Japanese => "ja",
+        _ => "en",
+    };
+
+    private static string T(string de, string en, string fr, string ja) => Current switch
+    {
+        UiLanguage.German => de,
+        UiLanguage.French => fr,
+        UiLanguage.Japanese => ja,
+        _ => en,
+    };
+
+    // Chatfenster und Menü
+    public static string EditTab(string name) => T(
+        $"Tab \"{name}\" bearbeiten", $"Edit tab \"{name}\"", $"Modifier l'onglet « {name} »", $"タブ「{name}」を編集");
+
+    public static string NewTab => T("Neuer Tab", "New tab", "Nouvel onglet", "新しいタブ");
+
+    public static string ClearChat => T("Chat leeren", "Clear chat", "Vider le chat", "チャットを消去");
+
+    public static string CloseWindow => T(
+        "Fenster schließen (/rpchat)", "Close window (/rpchat)", "Fermer la fenêtre (/rpchat)", "ウィンドウを閉じる (/rpchat)");
+
+    public static string Unread(int count) => T(
+        $"{count} ungelesen", $"{count} unread", $"{count} non lu(s)", $"未読 {count}件");
+
+    // Eingabezeile
+    public static string InputHint => T(
+        "Nachricht schreiben ...", "Write a message ...", "Écrire un message ...", "メッセージを入力 ...");
+
+    public static string Channel => T("Kanal", "Channel", "Canal", "チャンネル");
+
+    public static string UseGameChannel => T(
+        "Kanal des Spiels verwenden", "Use the game's channel", "Utiliser le canal du jeu", "ゲームのチャンネルを使う");
+
+    public static string GameChannel => T("Kanal des Spiels", "Game's channel", "Canal du jeu", "ゲームのチャンネル");
+
+    public static string MessageCount(int count) => T(
+        $"{count} Nachr.", $"{count} msgs", $"{count} messages", $"{count}通");
+
+    public static string Cancel => T("Abbrechen", "Cancel", "Annuler", "中止");
+
+    public static string SendingPart(int sent, int total) => T(
+        $"Sende Teil {sent} von {total} ...",
+        $"Sending part {sent} of {total} ...",
+        $"Envoi de la partie {sent} sur {total} ...",
+        $"送信中 {sent}/{total} ...");
+
+    // Senden
+    public static string EmptyMessage => T(
+        "Die Nachricht ist leer.", "The message is empty.", "Le message est vide.", "メッセージが空です。");
+
+    public static string StillSending => T(
+        "Es wird noch gesendet. Warte kurz oder brich den Versand ab.",
+        "Still sending. Wait a moment or cancel.",
+        "Envoi en cours. Patientez ou annulez.",
+        "送信中です。しばらく待つか、中止してください。");
+
+    public static string ForbiddenCharacters => T(
+        "Die Nachricht enthält Zeichen, die der Spielchat nicht zulässt.",
+        "The message contains characters the game chat does not allow.",
+        "Le message contient des caractères refusés par le chat du jeu.",
+        "ゲームのチャットで使用できない文字が含まれています。");
+
+    public static string SendFailed => T(
+        "Senden fehlgeschlagen.", "Sending failed.", "Échec de l'envoi.", "送信に失敗しました。");
+
+    public static string SendFailedSeeLog => T(
+        "Senden fehlgeschlagen, Details in /xllog.",
+        "Sending failed, see /xllog for details.",
+        "Échec de l'envoi, détails dans /xllog.",
+        "送信に失敗しました。詳細は /xllog を確認してください。");
+
+    public static string SendingCancelled => T(
+        "Versand abgebrochen.", "Sending cancelled.", "Envoi annulé.", "送信を中止しました。");
+
+    public static string LoggedOut => T("Ausgeloggt.", "Logged out.", "Déconnecté.", "ログアウトしました。");
+
+    public static string ChannelChanged => T(
+        "Der Kanal wurde gewechselt.", "The channel was changed.", "Le canal a changé.", "チャンネルが変更されました。");
+
+    public static string SentSoFar(string reason, int sent, int total) => T(
+        $"{reason} Gesendet: {sent} von {total}.",
+        $"{reason} Sent: {sent} of {total}.",
+        $"{reason} Envoyés : {sent} sur {total}.",
+        $"{reason} 送信済み: {sent}/{total}");
+
+    public static string TooLong(int maximum) => T(
+        $"Höchstens {maximum} Zeichen.",
+        $"At most {maximum} characters.",
+        $"{maximum} caractères au maximum.",
+        $"最大{maximum}文字です。");
+
+    public static string CommandCannotSplit(string command) => T(
+        $"Der Befehl {command} kann nicht auf mehrere Nachrichten verteilt werden.",
+        $"The command {command} cannot be split into several messages.",
+        $"La commande {command} ne peut pas être répartie sur plusieurs messages.",
+        $"コマンド {command} は分割して送信できません。");
+
+    public static string LongTellNeedsName => T(
+        "Lange Flüsternachrichten bitte mit /tell Vorname Nachname@Welt senden.",
+        "Please send long tells with /tell Firstname Lastname@World.",
+        "Pour un long message privé, utilisez /tell Prénom Nom@Monde.",
+        "長いTellは /tell 名 姓@ワールド で送信してください。");
+
+    public static string CannotSplit => T(
+        "Die Nachricht lässt sich nicht aufteilen.",
+        "The message cannot be split.",
+        "Impossible de découper le message.",
+        "メッセージを分割できません。");
+
+    // Einstellungen: Seiten und Allgemeines
+    public static string PageGeneral => T("Allgemein", "General", "Général", "全般");
+
+    public static string PageDisplay => T("Aussehen", "Appearance", "Apparence", "外観");
+
+    public static string PageTabs => T("Chat-Tabs", "Chat tabs", "Onglets", "チャットタブ");
+
+    public static string PageAbout => T("Über", "About", "À propos", "情報");
+
+    public static string ChatWindowHeading => T("Chatfenster", "Chat window", "Fenêtre de chat", "チャットウィンドウ");
+
+    public static string OpenOnStart => T("Beim Start öffnen", "Open on start", "Ouvrir au démarrage", "起動時に開く");
+
+    public static string HideNativeChat => T(
+        "Original-Chat des Spiels ausblenden",
+        "Hide the game's own chat",
+        "Masquer le chat d'origine du jeu",
+        "ゲーム本来のチャットを隠す");
+
+    public static string HideInCutscenes => T(
+        "Während Zwischensequenzen ausblenden",
+        "Hide during cutscenes",
+        "Masquer pendant les cinématiques",
+        "カットシーン中は隠す");
+
+    public static string LockWindow => T(
+        "Fenster sperren (kein Verschieben oder Größenändern)",
+        "Lock window (no moving or resizing)",
+        "Verrouiller la fenêtre (ni déplacement ni redimensionnement)",
+        "ウィンドウを固定（移動・サイズ変更不可）");
+
+    public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
+
+    public static string MessagesInMemory => T(
+        "Nachrichten im Speicher", "Messages kept", "Messages conservés", "保持するメッセージ数");
+
+    public static string HistoryNotSaved => T(
+        "Der Verlauf wird nicht dauerhaft gespeichert.",
+        "The history is not saved permanently.",
+        "L'historique n'est pas enregistré de façon permanente.",
+        "ログは永続的に保存されません。");
+
+    // Die Überschrift bleibt auch in fremder Sprache auffindbar.
+    public static string LanguageHeading => T("Sprache / Language", "Language", "Langue / Language", "言語 / Language");
+
+    public static string LanguageAutomatic => T(
+        "Wie das Spiel", "Same as the game", "Comme le jeu", "ゲームと同じ");
+
+    // Einstellungen: Aussehen
+    public static string DisplayHeading => T("Darstellung", "Display", "Affichage", "表示");
+
+    public static string Opacity => T(
+        "Deckkraft des Chatfensters", "Chat window opacity", "Opacité de la fenêtre de chat", "チャットの不透明度");
+
+    public static string ShowTimestamps => T(
+        "Zeitstempel anzeigen", "Show timestamps", "Afficher l'heure", "時刻を表示");
+
+    public static string AnimateBanner => T("Banner animieren", "Animate banner", "Animer la bannière", "バナーを動かす");
+
+    public static string FontSizeHint => T(
+        "Die Schriftgröße stellst du je Tab unter \"Chat-Tabs\" ein.",
+        "Set the font size per tab under \"Chat tabs\".",
+        "La taille du texte se règle par onglet dans « Onglets ».",
+        "文字サイズは「チャットタブ」でタブごとに設定します。");
+
+    public static string ColorsHeading => T("RP-Farben", "RP colours", "Couleurs RP", "RPの色分け");
+
+    public static string SampleAction => T("Aria lächelt. ", "Aria smiles. ", "Aria sourit. ", "Ariaは微笑んだ。");
+
+    public static string SampleSpeech => T(
+        "\"Schön, dich zu sehen.\"", "\"Good to see you.\"", "\"Ravie de te voir.\"", "\"会えて嬉しい\"");
+
+    public static string SampleFarewell => T("Bis später! ", "See you later! ", "À plus tard ! ", "またね！");
+
+    public static string SampleWave => T("*winkt*", "*waves*", "*salue*", "*手を振る*");
+
+    // Einstellungen: Über und Befehle
+    public static string CommandsHeading => T("Befehle", "Commands", "Commandes", "コマンド");
+
+    public static string CommandChat => T(
+        "Chatfenster öffnen oder schließen",
+        "Open or close the chat window",
+        "Ouvrir ou fermer la fenêtre de chat",
+        "チャットウィンドウの表示切替");
+
+    public static string CommandSettings => T("Diese Einstellungen", "These settings", "Ces réglages", "この設定画面");
+
+    public static string HelpSettings => T(
+        "Öffnet die Einstellungen von RP Companion.",
+        "Opens the RP Companion settings.",
+        "Ouvre les réglages de RP Companion.",
+        "RP Companionの設定を開きます。");
+
+    // Tab-Editor
+    public static string AddTabButton => T("+ Neuer Tab", "+ New tab", "+ Nouvel onglet", "+ 新しいタブ");
+
+    public static string EmptyTab => T("Leerer Tab", "Empty tab", "Onglet vide", "空のタブ");
+
+    public static string AllChannels => T("Alle Kanäle", "All channels", "Tous les canaux", "すべてのチャンネル");
+
+    public static string TabName => T("Name", "Name", "Nom", "名前");
+
+    public static string WritesTo => T("Schreibt in", "Writes to", "Écrit dans", "発言先");
+
+    public static string FontSize => T("Schriftgröße", "Font size", "Taille du texte", "文字サイズ");
+
+    public static string DefaultSize => T("Standard", "Default", "Par défaut", "標準");
+
+    public static string CountUnread => T(
+        "Ungelesene Nachrichten zählen", "Count unread messages", "Compter les messages non lus", "未読を数える");
+
+    public static string ShownChannels => T(
+        "Angezeigte Kanäle", "Shown channels", "Canaux affichés", "表示するチャンネル");
+
+    public static string SelectAll => T("Alle", "All", "Tous", "すべて");
+
+    public static string SelectNone => T("Keine", "None", "Aucun", "なし");
+
+    public static string Position(int index, int count) => T(
+        $"Position {index} von {count}", $"Position {index} of {count}", $"Position {index} sur {count}", $"{index}/{count}番目");
+
+    public static string Delete => T("Löschen (Strg)", "Delete (Ctrl)", "Supprimer (Ctrl)", "削除 (Ctrl)");
+
+    // Kanäle und Gruppen
+    public static string Say => T("Sagen", "Say", "Dire", "Say");
+
+    public static string Yell => T("Rufen", "Yell", "Crier", "Yell");
+
+    public static string Shout => T("Schreien", "Shout", "Hurler", "Shout");
+
+    public static string Emote => T("Emote", "Emote", "Emote", "エモート");
+
+    public static string CustomEmotes => T("Emotes (/em)", "Emotes (/em)", "Emotes (/em)", "エモート (/em)");
+
+    public static string GameEmotes => T("Spiel-Emotes", "Game emotes", "Emotes du jeu", "ゲーム内エモート");
+
+    public static string Party => T("Gruppe", "Party", "Équipe", "パーティ");
+
+    public static string Alliance => T("Allianz", "Alliance", "Alliance", "アライアンス");
+
+    public static string PvpTeam => T("PvP-Team", "PvP team", "Équipe JcJ", "PvPチーム");
+
+    public static string Tell => T("Flüstern", "Tell", "Messages privés", "Tell");
+
+    public static string FreeCompany => T(
+        "Freie Gesellschaft", "Free Company", "Compagnie libre", "フリーカンパニー");
+
+    public static string NoviceNetwork => T(
+        "Neulingenhilfe", "Novice Network", "Réseau des novices", "ビギナーチャンネル");
+
+    public static string Linkshells => T("Kontaktkreise", "Linkshells", "Linkshells", "リンクシェル");
+
+    public static string Linkshell(int number) => T(
+        $"Kontaktkreis {number}", $"Linkshell {number}", $"Linkshell {number}", $"リンクシェル{number}");
+
+    public static string CrossWorldLinkshells => T(
+        "Weltübergreifende Kontaktkreise", "Cross-world Linkshells", "Linkshells inter-Monde", "クロスワールドリンクシェル");
+
+    public static string CrossWorldLinkshell(int number) => T(
+        $"Weltübergr. Kontaktkreis {number}", $"Cross-world Linkshell {number}", $"Linkshell inter-Monde {number}", $"CWLS{number}");
+
+    public static string Echo => T("Echo", "Echo", "Écho", "エコー");
+
+    public static string SystemAndOther => T(
+        "System, Kampflog und Übriges", "System, battle log and other", "Système, combat et divers", "システム・戦闘ログなど");
+
+    public static string GroupRoleplay => T("Rollenspiel", "Roleplay", "Jeu de rôle", "ロールプレイ");
+
+    public static string GroupPartyAndPrivate => T(
+        "Gruppe und privat", "Party and private", "Équipe et privé", "パーティ・個人");
+
+    public static string GroupCommunity => T("Community", "Community", "Communauté", "コミュニティ");
+
+    public static string GroupOther => T("Sonstiges", "Other", "Divers", "その他");
+
+    /// <summary>Name eines mitgelieferten Tabs.</summary>
+    public static string PresetName(TabPreset preset) => preset switch
+    {
+        TabPreset.All => T("Alle", "All", "Tous", "すべて"),
+        TabPreset.Roleplay => "RP",
+        TabPreset.Group => Party,
+        TabPreset.Tell => T("Flüstern", "Tell", "Privé", "Tell"),
+        TabPreset.Community => GroupCommunity,
+        TabPreset.System => T("System", "System", "Système", "システム"),
+        TabPreset.New => NewTab,
+        _ => "Tab",
+    };
+}

@@ -2,6 +2,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
 
@@ -10,43 +11,43 @@ namespace RpCompanion.Windows;
 /// <summary>Einstellungsseite: Tabs anlegen, umbenennen, sortieren, löschen und ihre Kanäle wählen.</summary>
 public sealed class TabsPage
 {
-    private static readonly (string Label, Func<ChatTab> Create)[] Presets =
+    private static readonly (Func<string> Label, Func<ChatTab> Create)[] Presets =
     [
-        ("Leerer Tab", ChatTab.Empty),
-        ("Rollenspiel", ChatTab.Roleplay),
-        ("Gruppe", ChatTab.Group),
-        ("Flüstern", ChatTab.Tell),
-        ("Community", ChatTab.Community),
-        ("Alle Kanäle", ChatTab.All),
-        ("System", ChatTab.SystemMessages),
+        (() => L.EmptyTab, ChatTab.Empty),
+        (() => L.GroupRoleplay, ChatTab.Roleplay),
+        (() => L.Party, ChatTab.Group),
+        (() => L.PresetName(TabPreset.Tell), ChatTab.Tell),
+        (() => L.GroupCommunity, ChatTab.Community),
+        (() => L.AllChannels, ChatTab.All),
+        (() => L.PresetName(TabPreset.System), ChatTab.SystemMessages),
     ];
 
-    private static readonly (string Title, (ChatChannelKind Kind, string Label)[] Channels)[] Groups =
+    private static readonly (Func<string> Title, (ChatChannelKind Kind, Func<string> Label)[] Channels)[] Groups =
     [
-        ("Rollenspiel",
+        (() => L.GroupRoleplay,
         [
-            (ChatChannelKind.Say, "Sagen"),
-            (ChatChannelKind.Yell, "Rufen"),
-            (ChatChannelKind.Shout, "Schreien"),
-            (ChatChannelKind.CustomEmote, "Emotes (/em)"),
-            (ChatChannelKind.StandardEmote, "Spiel-Emotes"),
+            (ChatChannelKind.Say, () => L.Say),
+            (ChatChannelKind.Yell, () => L.Yell),
+            (ChatChannelKind.Shout, () => L.Shout),
+            (ChatChannelKind.CustomEmote, () => L.CustomEmotes),
+            (ChatChannelKind.StandardEmote, () => L.GameEmotes),
         ]),
-        ("Gruppe und privat",
+        (() => L.GroupPartyAndPrivate,
         [
-            (ChatChannelKind.Party, "Gruppe"),
-            (ChatChannelKind.Alliance, "Allianz"),
-            (ChatChannelKind.PvpTeam, "PvP-Team"),
-            (ChatChannelKind.Tell, "Flüstern"),
+            (ChatChannelKind.Party, () => L.Party),
+            (ChatChannelKind.Alliance, () => L.Alliance),
+            (ChatChannelKind.PvpTeam, () => L.PvpTeam),
+            (ChatChannelKind.Tell, () => L.Tell),
         ]),
-        ("Community",
+        (() => L.GroupCommunity,
         [
-            (ChatChannelKind.FreeCompany, "Freie Gesellschaft"),
-            (ChatChannelKind.NoviceNetwork, "Neulingenhilfe"),
+            (ChatChannelKind.FreeCompany, () => L.FreeCompany),
+            (ChatChannelKind.NoviceNetwork, () => L.NoviceNetwork),
         ]),
-        ("Sonstiges",
+        (() => L.GroupOther,
         [
-            (ChatChannelKind.Echo, "Echo"),
-            (ChatChannelKind.System, "System, Kampflog und Übriges"),
+            (ChatChannelKind.Echo, () => L.Echo),
+            (ChatChannelKind.System, () => L.SystemAndOther),
         ]),
     ];
 
@@ -96,7 +97,7 @@ public sealed class TabsPage
 
     private void DrawList(ChatTab selected)
     {
-        if (ImGui.Button("+ Neuer Tab"))
+        if (ImGui.Button(L.AddTabButton))
             ImGui.OpenPopup("##presets");
 
         using (var popup = ImRaii.Popup("##presets"))
@@ -105,7 +106,7 @@ public sealed class TabsPage
             {
                 foreach (var (label, create) in Presets)
                 {
-                    if (ImGui.Selectable(label))
+                    if (ImGui.Selectable(label()))
                         Add(create());
                 }
             }
@@ -115,7 +116,7 @@ public sealed class TabsPage
 
         foreach (var tab in configuration.Tabs)
         {
-            if (ImGui.Selectable($"{tab.Name}###{tab.Id}", tab.Id == selected.Id))
+            if (ImGui.Selectable($"{tab.DisplayName()}###{tab.Id}", tab.Id == selected.Id))
                 selectedId = tab.Id;
         }
     }
@@ -124,9 +125,9 @@ public sealed class TabsPage
     {
         DrawOrderButtons(tab);
 
-        var name = tab.Name;
-        if (ImGui.InputText("Name", ref name, 64))
-            tab.Name = name;
+        var name = tab.Preset == TabPreset.None ? tab.Name : tab.DisplayName();
+        if (ImGui.InputText(L.TabName, ref name, 64))
+            tab.Rename(name);
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
@@ -134,23 +135,23 @@ public sealed class TabsPage
         DrawFontSize(tab);
 
         var showUnread = tab.ShowUnread;
-        if (ImGui.Checkbox("Ungelesene Nachrichten zählen", ref showUnread))
+        if (ImGui.Checkbox(L.CountUnread, ref showUnread))
         {
             tab.ShowUnread = showUnread;
             saveConfiguration();
         }
 
         ImGui.Separator();
-        ImGui.TextUnformatted("Angezeigte Kanäle");
+        ImGui.TextUnformatted(L.ShownChannels);
 
-        if (ImGui.SmallButton("Alle"))
+        if (ImGui.SmallButton(L.SelectAll))
         {
             tab.Channels.UnionWith(Enum.GetValues<ChatChannelKind>());
             saveConfiguration();
         }
 
         ImGui.SameLine();
-        if (ImGui.SmallButton("Keine"))
+        if (ImGui.SmallButton(L.SelectNone))
         {
             tab.Channels.Clear();
             saveConfiguration();
@@ -159,13 +160,13 @@ public sealed class TabsPage
         foreach (var (title, channels) in Groups)
         {
             ImGui.Spacing();
-            ImGui.TextDisabled(title);
+            ImGui.TextDisabled(title());
             foreach (var (kind, label) in channels)
-                DrawChannelCheckbox(tab, kind, label);
+                DrawChannelCheckbox(tab, kind, label());
         }
 
-        DrawNumberedChannels(tab, "Kontaktkreise", ChatChannelKind.Ls1);
-        DrawNumberedChannels(tab, "Weltübergreifende Kontaktkreise", ChatChannelKind.Cwls1);
+        DrawNumberedChannels(tab, L.Linkshells, ChatChannelKind.Ls1);
+        DrawNumberedChannels(tab, L.CrossWorldLinkshells, ChatChannelKind.Cwls1);
     }
 
     private void DrawOrderButtons(ChatTab tab)
@@ -181,7 +182,7 @@ public sealed class TabsPage
             Move(index, index + 1);
 
         ImGui.SameLine();
-        ImGui.TextDisabled($"Position {tabs.IndexOf(tab) + 1} von {tabs.Count}");
+        ImGui.TextDisabled(L.Position(tabs.IndexOf(tab) + 1, tabs.Count));
 
         ImGui.SameLine();
 
@@ -189,7 +190,7 @@ public sealed class TabsPage
         var canDelete = tabs.Count > 1 && ImGui.GetIO().KeyCtrl;
         using (ImRaii.Disabled(!canDelete))
         {
-            if (ImGui.Button("Löschen (Strg)"))
+            if (ImGui.Button(L.Delete))
             {
                 tabs.Remove(tab);
                 saveConfiguration();
@@ -206,10 +207,10 @@ public sealed class TabsPage
 
     private void DrawSendChannel(ChatTab tab)
     {
-        const string gameChannel = "Kanal des Spiels";
+        var gameChannel = L.GameChannel;
         var preview = tab.SendCommand.Length == 0 ? gameChannel : SendChannels.LabelFor(tab.SendCommand);
 
-        using var combo = ImRaii.Combo("Schreibt in", preview);
+        using var combo = ImRaii.Combo(L.WritesTo, preview);
         if (!combo.Success)
             return;
 
@@ -231,7 +232,7 @@ public sealed class TabsPage
 
     private void DrawFontSize(ChatTab tab)
     {
-        using var combo = ImRaii.Combo("Schriftgröße", ChatFonts.Label(tab.FontSize));
+        using var combo = ImRaii.Combo(L.FontSize, ChatFonts.Label(tab.FontSize));
         if (!combo.Success)
             return;
 

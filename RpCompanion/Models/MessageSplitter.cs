@@ -1,4 +1,5 @@
 using System.Text;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Models;
 
@@ -43,7 +44,7 @@ public static class MessageSplitter
     public static SplitResult Split(string text)
     {
         if (text.Length > MaxInputChars)
-            return Fail($"Höchstens {MaxInputChars} Zeichen.");
+            return Fail(L.TooLong(MaxInputChars));
 
         var (name, prefix, body) = Parse(text);
 
@@ -52,11 +53,11 @@ public static class MessageSplitter
             return new SplitResult([new OutgoingPart(text, body)], prefix, null);
 
         if (name.Length > 0 && !ChatCommands.Contains(name))
-            return Fail($"Der Befehl {name} kann nicht auf mehrere Nachrichten verteilt werden.");
+            return Fail(L.CommandCannotSplit(name));
 
         // Das Ziel könnte sich zwischen zwei Teilen ändern.
         if (name is "/r" or "/reply" || (TellCommands.Contains(name) && prefix.Contains('<')))
-            return Fail("Lange Flüsternachrichten bitte mit /tell Vorname Nachname@Welt senden.");
+            return Fail(L.LongTellNeedsName);
 
         body = body.Trim();
         var byteBudget = MaxBytes - Bytes(prefix);
@@ -67,7 +68,7 @@ public static class MessageSplitter
         {
             var cut = FindCut(body, position, byteBudget);
             if (cut <= position)
-                return Fail("Die Nachricht lässt sich nicht aufteilen.");
+                return Fail(L.CannotSplit);
 
             var source = body[position..cut].TrimEnd();
             parts.Add(new OutgoingPart(prefix + source, source));

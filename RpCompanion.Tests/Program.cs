@@ -5,6 +5,7 @@ TextLayoutTests.Run();
 MessageSplitterTests.Run();
 MessageMergerTests.Run();
 TabAndConfigurationTests.Run();
+LocalizationTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

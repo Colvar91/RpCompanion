@@ -1,4 +1,5 @@
 using Dalamud.Configuration;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 
 namespace RpCompanion;
@@ -11,6 +12,9 @@ namespace RpCompanion;
 public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
+
+    /// <summary>Sprache der Oberfläche.</summary>
+    public UiLanguage Language { get; set; } = UiLanguage.Auto;
 
     public bool OpenChatWindowOnStart { get; set; } = true;
 
@@ -42,5 +46,31 @@ public sealed class Configuration : IPluginConfiguration
     {
         if (Tabs.Count == 0)
             Tabs.AddRange(ChatTab.Defaults());
+
+        if (Version < 2)
+        {
+            MigrateTabNames();
+            Version = 2;
+        }
+    }
+
+    // Bis Version 1 waren die Standardnamen fest deutsch gespeichert. Unveränderte
+    // Namen sollen jetzt mit der Sprache wechseln, eigene bleiben.
+    private void MigrateTabNames()
+    {
+        foreach (var tab in Tabs.Where(tab => tab.Preset == TabPreset.None))
+        {
+            tab.Preset = tab.Name switch
+            {
+                "Alle" => TabPreset.All,
+                "RP" => TabPreset.Roleplay,
+                "Gruppe" => TabPreset.Group,
+                "Flüstern" => TabPreset.Tell,
+                "Community" => TabPreset.Community,
+                "System" => TabPreset.System,
+                "Neuer Tab" => TabPreset.New,
+                _ => TabPreset.None,
+            };
+        }
     }
 }

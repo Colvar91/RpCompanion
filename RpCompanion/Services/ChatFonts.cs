@@ -1,4 +1,5 @@
 using Dalamud.Interface.ManagedFontAtlas;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Services;
 
@@ -14,7 +15,7 @@ public sealed class ChatFonts(IFontAtlas atlas) : IDisposable
     // Erst bei Bedarf gebaut und dann behalten.
     private readonly Dictionary<int, IFontHandle> handles = [];
 
-    public static string Label(int size) => size == 0 ? "Standard" : $"{size} px";
+    public static string Label(int size) => size == 0 ? L.DefaultSize : $"{size} px";
 
     /// <summary>
     /// Aktiviert die Größe bis zum Dispose des Rückgabewerts. Liefert null für die

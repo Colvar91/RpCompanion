@@ -3,6 +3,7 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 
 namespace RpCompanion.Services;
@@ -65,7 +66,7 @@ public sealed unsafe class ChatSender : IDisposable
         return framework.RunOnFrameworkThread(() => Send(text));
     }
 
-    public Task CancelAsync() => framework.RunOnFrameworkThread(() => Stop("Versand abgebrochen."));
+    public Task CancelAsync() => framework.RunOnFrameworkThread(() => Stop(L.SendingCancelled));
 
     public void Dispose()
     {
@@ -76,10 +77,10 @@ public sealed unsafe class ChatSender : IDisposable
     private string? Send(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
-            return "Die Nachricht ist leer.";
+            return L.EmptyMessage;
 
         if (IsSending)
-            return "Es wird noch gesendet. Warte kurz oder brich den Versand ab.";
+            return L.StillSending;
 
         var split = MessageSplitter.Split(text);
         if (split.Error is not null)
@@ -87,10 +88,10 @@ public sealed unsafe class ChatSender : IDisposable
 
         // Erst alles prüfen, damit nicht mitten in der Reihe etwas abgelehnt wird.
         if (!split.Parts.All(part => IsAllowed(part.Message)))
-            return "Die Nachricht enthält Zeichen, die der Spielchat nicht zulässt.";
+            return L.ForbiddenCharacters;
 
         if (!TrySend(split.Parts[0].Message))
-            return "Senden fehlgeschlagen, Details in /xllog.";
+            return L.SendFailedSeeLog;
 
         if (split.Parts.Count > 1)
         {
@@ -150,7 +151,7 @@ public sealed unsafe class ChatSender : IDisposable
             ? queueCommand + string.Join(' ', queue.Select(part => part.Source))
             : string.Empty;
 
-        pendingAbort = new SendAbort($"{reason} Gesendet: {SentParts} von {TotalParts}.", unsent);
+        pendingAbort = new SendAbort(L.SentSoFar(reason, SentParts, TotalParts), unsent);
         Finish();
     }
 
@@ -176,14 +177,14 @@ public sealed unsafe class ChatSender : IDisposable
     {
         if (!clientState.IsLoggedIn)
         {
-            Stop("Ausgeloggt.");
+            Stop(L.LoggedOut);
             return;
         }
 
         // Ohne Befehl gilt der Kanal des Spiels. Wechselt er, ginge der Rest woanders hin.
         if (queueCommand.Length == 0 && CurrentChannelLabel != queueChannel)
         {
-            Stop("Der Kanal wurde gewechselt.");
+            Stop(L.ChannelChanged);
             return;
         }
 
@@ -192,7 +193,7 @@ public sealed unsafe class ChatSender : IDisposable
 
         if (!TrySend(queue.Peek().Message))
         {
-            Stop("Senden fehlgeschlagen.");
+            Stop(L.SendFailed);
             return;
         }
 

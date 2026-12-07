@@ -1,9 +1,11 @@
+using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
+using RpCompanion.Localization;
 using RpCompanion.Services;
 using RpCompanion.Windows;
 
@@ -30,6 +32,8 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static ICondition Condition { get; set; } = null!;
 
     private readonly Configuration configuration;
+    private readonly CommandInfo chatCommandInfo;
+    private readonly CommandInfo settingsCommandInfo;
     private readonly ChatLogService chatLog;
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
@@ -41,6 +45,7 @@ public sealed class Plugin : IDalamudPlugin
     public Plugin()
     {
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        ApplyLanguage();
         configuration.EnsureTabs();
         ApplyCutsceneSetting();
 
@@ -66,14 +71,10 @@ public sealed class Plugin : IDalamudPlugin
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
 
-        CommandManager.AddHandler(ChatCommand, new CommandInfo(OnChatCommand)
-        {
-            HelpMessage = "Öffnet oder schließt das RP-Chatfenster.",
-        });
-        CommandManager.AddHandler(SettingsCommand, new CommandInfo((_, _) => settings.Toggle())
-        {
-            HelpMessage = "Öffnet die Einstellungen von RP Companion.",
-        });
+        chatCommandInfo = new CommandInfo(OnChatCommand) { HelpMessage = L.CommandChat };
+        settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
+        CommandManager.AddHandler(ChatCommand, chatCommandInfo);
+        CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
@@ -104,7 +105,22 @@ public sealed class Plugin : IDalamudPlugin
     {
         PluginInterface.SavePluginConfig(configuration);
         ApplyCutsceneSetting();
+        ApplyLanguage();
+
+        chatCommandInfo.HelpMessage = L.CommandChat;
+        settingsCommandInfo.HelpMessage = L.HelpSettings;
     }
+
+    private void ApplyLanguage() =>
+        L.Current = configuration.Language != UiLanguage.Auto
+            ? configuration.Language
+            : ClientState.ClientLanguage switch
+            {
+                ClientLanguage.German => UiLanguage.German,
+                ClientLanguage.French => UiLanguage.French,
+                ClientLanguage.Japanese => UiLanguage.Japanese,
+                _ => UiLanguage.English,
+            };
 
     // Dalamud blendet Plugin-Fenster in Zwischensequenzen selbst aus. Damit der
     // Haken auch "sichtbar lassen" bedeuten kann, wird das dann abgeschaltet.

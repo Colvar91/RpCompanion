@@ -10,6 +10,7 @@ Ein Chatfenster für Rollenspieler in Final Fantasy XIV, als Plugin für Dalamud
 ## Funktionen
 
 - Ersetzt den Chat des Spiels durch ein eigenes Fenster
+- Oberfläche auf Deutsch, Englisch, Französisch und Japanisch, passend zur Spielsprache
 - Eigene Tabs mit frei wählbaren Kanälen, Schriftgröße und festem Sendekanal
 - RP-Farben: Emotes orange mit weißer wörtlicher Rede; `*Handlungen*` und `<Handlungen>` orange
 - Lange Nachrichten bis 10.000 Zeichen, automatisch in mehrere Nachrichten geteilt

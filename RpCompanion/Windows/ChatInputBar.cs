@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
 
@@ -54,7 +55,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         var split = SplitFor(tab);
         var counter = split.Parts.Count > 1
-            ? $"{input.Length}/{MessageSplitter.MaxInputChars} ({split.Parts.Count} Nachr.)"
+            ? $"{input.Length}/{MessageSplitter.MaxInputChars} ({L.MessageCount(split.Parts.Count)})"
             : $"{input.Length}/{MessageSplitter.MaxInputChars}";
 
         // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt.
@@ -133,11 +134,11 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         if (!chatSender.IsSending)
             return;
 
-        if (ImGui.Button("Abbrechen"))
+        if (ImGui.Button(L.Cancel))
             _ = chatSender.CancelAsync();
 
         ImGui.SameLine();
-        ImGui.TextDisabled($"Sende Teil {chatSender.SentParts} von {chatSender.TotalParts} ...");
+        ImGui.TextDisabled(L.SendingPart(chatSender.SentParts, chatSender.TotalParts));
     }
 
     /// <summary>
@@ -149,7 +150,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         var isFixed = tab.SendCommand.Length > 0;
         var label = isFixed ? SendChannels.LabelFor(tab.SendCommand) : chatSender.CurrentChannelLabel;
 
-        if (ImGui.Button($"{(label.Length > 0 ? label : "Kanal")}###channel"))
+        if (ImGui.Button($"{(label.Length > 0 ? label : L.Channel)}###channel"))
             ImGui.OpenPopup("##channels");
 
         using var popup = ImRaii.Popup("##channels");
@@ -158,7 +159,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         if (isFixed)
         {
-            if (ImGui.Selectable("Kanal des Spiels verwenden"))
+            if (ImGui.Selectable(L.UseGameChannel))
             {
                 tab.SendCommand = string.Empty;
                 saveConfiguration();
@@ -204,7 +205,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         using (ImRaii.PushColor(ImGuiCol.Text, isEmote ? ChatColors.Emote : ChatColors.Speech))
         {
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
-            ImGui.InputTextWithHint("##input", "Nachricht schreiben ...", ref input, InputBufferSize);
+            ImGui.InputTextWithHint("##input", L.InputHint, ref input, InputBufferSize);
         }
 
         var submitted = ImGui.IsItemDeactivated()
@@ -292,7 +293,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         var result = pending.Result.IsCompletedSuccessfully
             ? pending.Result.Result
-            : "Senden fehlgeschlagen.";
+            : L.SendFailed;
         if (result is null)
             return;
 

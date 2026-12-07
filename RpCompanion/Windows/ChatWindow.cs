@@ -2,6 +2,7 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
 
@@ -190,17 +191,17 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             return;
 
         var menuTab = configuration.Tabs.FirstOrDefault(tab => tab.Id == menuTabId);
-        if (menuTab is not null && ImGui.Selectable($"Tab \"{menuTab.Name}\" bearbeiten"))
+        if (menuTab is not null && ImGui.Selectable(L.EditTab(menuTab.DisplayName())))
             settings.OpenTab(menuTab.Id);
 
-        if (ImGui.Selectable("Neuer Tab"))
+        if (ImGui.Selectable(L.NewTab))
             settings.AddTab(ChatTab.Empty());
 
         ImGui.Separator();
-        if (ImGui.Selectable("Chat leeren"))
+        if (ImGui.Selectable(L.ClearChat))
             chatLog.Clear();
 
-        if (ImGui.Selectable("Fenster schließen (/rpchat)"))
+        if (ImGui.Selectable(L.CloseWindow))
             IsOpen = false;
     }
 

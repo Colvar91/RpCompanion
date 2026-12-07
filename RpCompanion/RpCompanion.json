@@ -1,8 +1,8 @@
 {
   "Author": "Colvar91",
   "Name": "RP Companion",
-  "Punchline": "Ein RP-freundliches Chatfenster.",
-  "Description": "Chatfenster für Rollenspieler mit eigenen Tabs, RP-Farben und langen Nachrichten. Befehl: /rpchat",
+  "Punchline": "A roleplay-friendly chat window.",
+  "Description": "Chat window for roleplayers with custom tabs, RP colouring and long messages. German, English, French and Japanese. Command: /rpchat",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/Colvar91/RpCompanion",
   "Tags": [ "roleplay", "rp", "chat" ]

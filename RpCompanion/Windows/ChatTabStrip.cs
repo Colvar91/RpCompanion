@@ -3,6 +3,7 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 
 namespace RpCompanion.Windows;
@@ -68,7 +69,7 @@ public static class ChatTabStrip
     {
         var scale = ImGuiHelpers.GlobalScale;
         var padding = 7 * scale;
-        var name = string.IsNullOrWhiteSpace(tab.Name) ? "Tab" : tab.Name;
+        var name = tab.DisplayName();
         var size = new Vector2(ImGui.CalcTextSize(name).X + padding * 2, height);
 
         if (ImGui.InvisibleButton($"##{tab.Id}", size))
@@ -105,7 +106,7 @@ public static class ChatTabStrip
             if (hovered)
             {
                 using var tooltip = ImRaii.Tooltip();
-                ImGui.TextUnformatted($"{unread} ungelesen");
+                ImGui.TextUnformatted(L.Unread(unread));
             }
         }
     }

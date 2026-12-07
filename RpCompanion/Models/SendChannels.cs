@@ -1,32 +1,48 @@
 using System.Globalization;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Models;
 
 /// <summary>Ein Kanal, in den man schreiben kann.</summary>
-/// <param name="Label">Anzeigename.</param>
 /// <param name="Command">Chatbefehl des Spiels.</param>
 /// <param name="CanSwitchGameChannel">
 /// Falsch für Befehle wie /em, die nur zusammen mit Text funktionieren.
 /// </param>
-public sealed record SendChannel(string Label, string Command, bool CanSwitchGameChannel = true);
+public sealed record SendChannel(string Command, bool CanSwitchGameChannel = true)
+{
+    public string Label => SendChannels.LabelFor(Command);
+}
 
 public static class SendChannels
 {
     public static readonly IReadOnlyList<SendChannel> All =
     [
-        new("Sagen", "/s"),
-        new("Emote", "/em", CanSwitchGameChannel: false),
-        new("Rufen", "/y"),
-        new("Schreien", "/sh"),
-        new("Gruppe", "/p"),
-        new("Allianz", "/a"),
-        new("Freie Gesellschaft", "/fc"),
-        .. Enumerable.Range(1, 8).Select(i => new SendChannel($"Kontaktkreis {i}", $"/l{i}")),
-        .. Enumerable.Range(1, 8).Select(i => new SendChannel($"Weltübergr. Kontaktkreis {i}", $"/cwl{i}")),
+        new("/s"),
+        new("/em", CanSwitchGameChannel: false),
+        new("/y"),
+        new("/sh"),
+        new("/p"),
+        new("/a"),
+        new("/fc"),
+        .. Enumerable.Range(1, 8).Select(i => new SendChannel($"/l{i}")),
+        .. Enumerable.Range(1, 8).Select(i => new SendChannel($"/cwl{i}")),
     ];
 
-    public static string LabelFor(string command) =>
-        All.FirstOrDefault(channel => channel.Command == command)?.Label ?? command;
+    public static string LabelFor(string command) => command switch
+    {
+        "/s" => L.Say,
+        "/em" => L.Emote,
+        "/y" => L.Yell,
+        "/sh" => L.Shout,
+        "/p" => L.Party,
+        "/a" => L.Alliance,
+        "/fc" => L.FreeCompany,
+        _ when command.StartsWith("/cwl", StringComparison.Ordinal) && int.TryParse(command[4..], out var number)
+            => L.CrossWorldLinkshell(number),
+        _ when command.StartsWith("/l", StringComparison.Ordinal) && int.TryParse(command[2..], out var number)
+            => L.Linkshell(number),
+        _ => command,
+    };
 
     /// <summary>
     /// Säubert den Kanalnamen, wie ihn das Spiel liefert: Am Rand können Symbole der
