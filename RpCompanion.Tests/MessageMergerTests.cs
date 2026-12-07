@@ -1,0 +1,93 @@
+using Dalamud.Game.Text;
+using RpCompanion.Models;
+
+namespace RpCompanion.Tests;
+
+/// <summary>Zusammensetzen geteilter Nachrichten im Verlauf.</summary>
+public static class MessageMergerTests
+{
+    private static readonly DateTime Start = new(2026, 1, 1, 20, 0, 0);
+    private static readonly string FullPart = new('a', 250);
+
+    /// <summary>Bildet nach, wie der Verlaufsdienst Nachrichten einreiht.</summary>
+    private sealed class Log
+    {
+        private long lastId;
+
+        public List<ChatEntry> Entries { get; } = [];
+
+        public Log Receive(XivChatType type, string sender, string text, double second)
+        {
+            var next = new ChatEntry(++lastId, Start.AddSeconds(second), type, sender, null, text);
+            var continued = MessageMerger.FindContinued(Entries, next);
+            if (continued >= 0)
+                Entries[continued] = MessageMerger.Merge(Entries[continued], next);
+            else
+                Entries.Add(next);
+
+            return this;
+        }
+    }
+
+    public static void Run()
+    {
+        SplitMessageBecomesOneBlock();
+
+        static int Count(XivChatType type, string sender, string text, double second) => new Log()
+            .Receive(XivChatType.Say, "A", FullPart, 0)
+            .Receive(type, sender, text, second)
+            .Entries.Count;
+
+        Check.Equal("Block: nach Pause getrennt", Count(XivChatType.Say, "A", "ende", 7), 2);
+        Check.Equal("Block: anderer Kanal getrennt", Count(XivChatType.Party, "A", "ende", 1), 2);
+        Check.Equal("Block: anderer Absender getrennt", Count(XivChatType.Say, "B", "ende", 1), 2);
+
+        var shortMessages = new Log()
+            .Receive(XivChatType.Say, "A", "kurz", 0)
+            .Receive(XivChatType.Say, "A", "noch was", 1);
+        Check.Equal("Block: kurze Nachrichten getrennt", shortMessages.Entries.Count, 2);
+
+        var afterRest = new Log()
+            .Receive(XivChatType.Say, "A", FullPart, 0)
+            .Receive(XivChatType.Say, "A", "ende", 1)
+            .Receive(XivChatType.Say, "A", "neu", 2);
+        Check.Equal("Block: nach kurzem Rest beginnt Neues", afterRest.Entries.Count, 2);
+
+        var echo = new Log()
+            .Receive(XivChatType.Echo, "", FullPart, 0)
+            .Receive(XivChatType.Echo, "", "ende", 1);
+        Check.Equal("Block: auch bei /echo", echo.Entries.Count, 1);
+
+        var combatLog = new Log()
+            .Receive((XivChatType)41, "", FullPart, 0)
+            .Receive((XivChatType)41, "", FullPart, 1);
+        Check.Equal("Block: nie im Kampflog", combatLog.Entries.Count, 2);
+    }
+
+    private static void SplitMessageBecomesOneBlock()
+    {
+        var longText = string.Join(' ', Enumerable.Repeat("wort", 200));
+        var body = "lehnt sich an. \"" + longText + "\" Dann geht es weiter.";
+        var log = new Log();
+
+        var second = 0.0;
+        var parts = MessageSplitter.Split("/em " + body).Parts;
+        foreach (var part in parts)
+        {
+            log.Receive(XivChatType.CustomEmote, "Aria", part.Source, second)
+                .Receive(XivChatType.Say, "Bo", "dazwischen", second + 0.5);
+            second += 1.5;
+        }
+
+        var block = log.Entries.Single(entry => entry.SenderName == "Aria");
+        Check.Equal("Block: ganzer Text", block.Text, body);
+        Check.Equal("Block: steht an seinem Anfang", log.Entries[0].SenderName, "Aria");
+
+        // Je Teil kamen zwei Nachrichten an, der letzte Teil war die vorletzte.
+        Check.Equal("Block: kennt den neuesten Teil", block.LastId, parts.Count * 2L - 1);
+        Check.Equal(
+            "Block: Rede über Teile hinweg",
+            HighlightSegmenter.Speech(block.Text).Single(segment => segment.IsHighlighted).Text,
+            "\"" + longText + "\"");
+    }
+}

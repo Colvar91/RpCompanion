@@ -1,0 +1,13 @@
+using RpCompanion.Tests;
+
+HighlightSegmenterTests.Run();
+TextLayoutTests.Run();
+MessageSplitterTests.Run();
+MessageMergerTests.Run();
+TabAndConfigurationTests.Run();
+
+Console.WriteLine(Check.Failed == 0
+    ? $"Alle {Check.Passed} Prüfungen bestanden."
+    : $"{Check.Failed} Prüfungen fehlgeschlagen, {Check.Passed} bestanden.");
+
+return Check.Failed == 0 ? 0 : 1;
