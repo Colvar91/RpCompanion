@@ -1,4 +1,4 @@
-"""Erzeugt die bewegten Bilder für die GitHub-Seite (docs/banner.webp, docs/chat.webp).
+"""Erzeugt die bewegten Bilder für die GitHub-Seite (docs/banner-en.webp, docs/chat-en.webp).
 
     python tools/make_github_media.py
 
@@ -218,7 +218,7 @@ if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
 
     frames = list(banner_frames())
-    save(OUTPUT / "banner.webp", frames, 1000 // BANNER_FPS)
+    save(OUTPUT / "banner-en.webp", frames, 1000 // BANNER_FPS)
 
     pairs = list(chat_frames())
-    save(OUTPUT / "chat.webp", [image for image, _ in pairs], [duration for _, duration in pairs])
+    save(OUTPUT / "chat-en.webp", [image for image, _ in pairs], [duration for _, duration in pairs])
