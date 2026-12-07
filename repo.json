@@ -3,7 +3,7 @@
     "Author": "Colvar91",
     "Name": "RP Companion",
     "InternalName": "RpCompanion",
-    "AssemblyVersion": "0.1.0.0",
+    "AssemblyVersion": "0.1.1.0",
     "Description": "Chatfenster für Rollenspieler mit eigenen Tabs, RP-Farben und langen Nachrichten. Befehl: /rpchat",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Colvar91/RpCompanion",
@@ -23,7 +23,7 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
-    "LastUpdate": 1796676524,
+    "LastUpdate": 1796676827,
     "DownloadCount": 0,
     "IsHide": false,
     "IsTestingExclusive": false

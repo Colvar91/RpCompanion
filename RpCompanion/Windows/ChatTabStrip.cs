@@ -8,9 +8,14 @@ using RpCompanion.Models;
 namespace RpCompanion.Windows;
 
 /// <param name="ActiveId">Der nach diesem Frame gewählte Tab.</param>
-/// <param name="MenuRequested">Zahnrad oder Rechtsklick: Optionsmenü öffnen.</param>
+/// <param name="MenuRequested">Rechtsklick auf einen Tab: Menü öffnen.</param>
 /// <param name="MenuTabId">Auf welchen Tab sich das Menü bezieht.</param>
-public readonly record struct TabStripResult(Guid ActiveId, bool MenuRequested, Guid MenuTabId);
+/// <param name="SettingsRequested">Zahnrad: Einstellungen öffnen.</param>
+public readonly record struct TabStripResult(
+    Guid ActiveId,
+    bool MenuRequested,
+    Guid MenuTabId,
+    bool SettingsRequested);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -25,7 +30,7 @@ public static class ChatTabStrip
         var height = ImGui.GetTextLineHeight() + 9 * scale;
         var gap = 4 * scale;
         var width = ImGui.GetContentRegionAvail().X;
-        var result = new TabStripResult(activeId, false, activeId);
+        var result = new TabStripResult(activeId, false, activeId, false);
 
         using (ImRaii.PushColor(ImGuiCol.ChildBg, Vector4.Zero))
         {
@@ -53,7 +58,7 @@ public static class ChatTabStrip
 
         ImGui.SameLine(0, gap);
         if (DrawGear(height))
-            result = result with { MenuRequested = true, MenuTabId = result.ActiveId };
+            result = result with { SettingsRequested = true };
 
         ImGui.Separator();
         return result;

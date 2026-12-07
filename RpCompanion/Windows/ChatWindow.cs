@@ -98,6 +98,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         activeTabId = strip.ActiveId;
         var activeTab = tabs.First(tab => tab.Id == activeTabId);
 
+        if (strip.SettingsRequested)
+            settings.Open(SettingsWindow.Page.General);
+
         // Außerhalb der Tab-Leiste, damit Öffnen und Zeichnen dieselbe ImGui-ID sehen.
         if (strip.MenuRequested)
         {
@@ -181,10 +184,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (ImGui.Selectable("Neuer Tab"))
             settings.AddTab(ChatTab.Empty());
-
-        ImGui.Separator();
-        if (ImGui.Selectable("Einstellungen (/rpconfig)"))
-            settings.Open(SettingsWindow.Page.General);
 
         ImGui.Separator();
         if (ImGui.Selectable("Chat leeren"))
