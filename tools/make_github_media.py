@@ -36,7 +36,7 @@ BANNER_FPS = 18
 def banner_frames():
     base_sky = sky()
     base_glow = glow()
-    front = foreground("de")
+    front = foreground("en")
     symbol = emblem(150)
     count = BANNER_SECONDS * BANNER_FPS
 
@@ -125,13 +125,13 @@ BOLD = font("segoeuib.ttf", 16)
 
 # Je Zeile: Uhrzeit und farbige Abschnitte.
 HISTORY = [
-    ("20:14", [("Aria Wind lehnt sich an den Tresen. ", ORANGE), ("\"Einen Met, bitte.\"", WHITE)]),
-    ("20:14", [("Bo Berg: Kommt sofort! ", WHITE), ("*greift nach dem Krug*", ORANGE)]),
-    ("20:15", [("Aria Wind: Du bist ein Schatz. ", WHITE), ("<lächelt>", ORANGE)]),
+    ("20:14", [("Aria Wind leans against the counter. ", ORANGE), ("\"A mead, please.\"", WHITE)]),
+    ("20:14", [("Bo Berg: Coming right up! ", WHITE), ("*reaches for the jug*", ORANGE)]),
+    ("20:15", [("Aria Wind: You're a treasure. ", WHITE), ("<smiles>", ORANGE)]),
 ]
 
-TYPED = "/em stößt mit dem Krug an. \"Auf die Freundschaft!\""
-REPLY = ("20:15", [("Aria Wind stößt mit dem Krug an. ", ORANGE), ("\"Auf die Freundschaft!\"", WHITE)])
+TYPED = "/em raises the mug. \"To friendship!\""
+REPLY = ("20:15", [("Aria Wind raises the mug. ", ORANGE), ("\"To friendship!\"", WHITE)])
 
 
 def segments_of_typed(text):
@@ -157,13 +157,13 @@ def chat_frame(visible, typed, cursor):
 
     # Tabs: der aktive unterstrichen, ein ungelesener mit Punkt.
     x = 14
-    for index, name in enumerate(("RP", "Alle", "Gruppe", "Flüstern", "Community")):
+    for index, name in enumerate(("RP", "All", "Party", "Tell", "Community")):
         w = draw.textlength(name, font=BOLD) + 18
         if index == 0:
             draw.rounded_rectangle([x, 10, x + w, 38], radius=5, fill=(58, 35, 29))
             draw.rectangle([x + 9, 36, x + w - 9, 38], fill=ACCENT)
-        draw.text((x + 9, 13), name, font=BOLD, fill=WHITE if index == 0 else (GOLD if name == "Flüstern" else MUTED))
-        if name == "Flüstern":
+        draw.text((x + 9, 13), name, font=BOLD, fill=WHITE if index == 0 else (GOLD if name == "Tell" else MUTED))
+        if name == "Tell":
             draw.ellipse([x + w - 7, 12, x + w - 1, 18], fill=ACCENT)
         x += w + 4
     draw.line([(12, 46), (width - 12, 46)], fill=(70, 61, 47))
@@ -178,13 +178,13 @@ def chat_frame(visible, typed, cursor):
     # Eingabezeile.
     top = height - 44
     draw.rounded_rectangle([12, top, 88, top + 32], radius=7, fill=(51, 46, 70))
-    draw.text((28, top + 5), "Sagen", font=SMALL, fill=WHITE)
+    draw.text((36, top + 5), "Say", font=SMALL, fill=WHITE)
     draw.rounded_rectangle([96, top, width - 12, top + 32], radius=7, fill=(40, 37, 55))
     if typed:
         end = draw_segments(draw, 108, top + 3, segments_of_typed(typed))
     else:
         end = 108
-        draw.text((108, top + 3), "Nachricht schreiben ...", font=TEXT, fill=MUTED)
+        draw.text((108, top + 3), "Write a message ...", font=TEXT, fill=MUTED)
     if cursor:
         draw.line([(end + 1, top + 7), (end + 1, top + 25)], fill=WHITE, width=2)
     return image

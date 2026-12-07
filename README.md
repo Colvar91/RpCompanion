@@ -1,55 +1,56 @@
 <p align="center">
-  <img src="docs/banner.webp" alt="RP Companion – Deine Geschichte, deine Stimme" width="900">
+  <img src="docs/banner.webp" alt="RP Companion – Your story, your voice" width="900">
 </p>
 
 # RP Companion
 
-Ein Chatfenster für Rollenspieler in Final Fantasy XIV, als Plugin für Dalamud.
+A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 
 <p align="center">
-  <img src="docs/chat.webp" alt="Vorschau: Emotes in Orange, wörtliche Rede in Weiß, schon beim Tippen gefärbt" width="900">
+  <img src="docs/chat.webp" alt="Preview: emotes in orange, spoken words in white, coloured while you type" width="900">
   <br>
-  <sub>Gezeichnete Vorschau mit erfundenen Figuren</sub>
+  <sub>Illustrated preview with fictional characters</sub>
 </p>
 
-> **Frühe Version.** Vieles ist noch wenig im Spiel erprobt. Fehler bitte als
-> [Issue](https://github.com/Colvar91/RpCompanion/issues) melden.
+> **Early version.** Much of it has seen little testing in game. Please report bugs as an
+> [issue](https://github.com/Colvar91/RpCompanion/issues).
 
-## Funktionen
+## Features
 
-- Ersetzt den Chat des Spiels durch ein eigenes Fenster
-- Oberfläche auf Deutsch, Englisch, Französisch und Japanisch, passend zur Spielsprache
-- Eigene Tabs mit frei wählbaren Kanälen, Schriftgröße und festem Sendekanal
-- RP-Farben: Emotes orange mit weißer wörtlicher Rede; `*Handlungen*` und `<Handlungen>` orange
-- Lange Nachrichten bis 10.000 Zeichen, automatisch in mehrere Nachrichten geteilt
-  und im Verlauf als ein Block angezeigt
+- Replaces the game's chat with its own window
+- Interface in English, German, French and Japanese, following your game's language
+- Custom tabs with your choice of channels, font size and a fixed channel to write to
+- RP colouring: emotes in orange with spoken words in white; `*actions*` and `<actions>` in orange,
+  already coloured while you type
+- Long messages of up to 10,000 characters, split into several messages automatically
+  and shown as one block in your history
+- Stays out of the way during cutscenes, on the title screen and in character selection
 
 ## Installation
 
-Voraussetzung ist [XIVLauncher](https://goatcorp.github.io/) mit aktiviertem Dalamud.
+You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 
-1. Im Spiel `/xlsettings` öffnen und den Reiter **Experimental** wählen.
-2. Unter **Custom Plugin Repositories** diese Adresse eintragen, mit **+** hinzufügen und speichern:
+1. In game, open `/xlsettings` and select the **Experimental** tab.
+2. Under **Custom Plugin Repositories**, enter this address, add it with **+** and save:
 
    ```
    https://raw.githubusercontent.com/Colvar91/RpCompanion/master/repo.json
    ```
 
-3. `/xlplugins` öffnen, nach **RP Companion** suchen und installieren.
+3. Open `/xlplugins`, search for **RP Companion** and install it.
 
-## Befehle
+## Commands
 
-| Befehl      | Wirkung                          |
-|-------------|----------------------------------|
-| `/rpchat`   | Chatfenster öffnen oder schließen |
-| `/rpconfig` | Einstellungen                    |
+| Command     | Effect                          |
+|-------------|---------------------------------|
+| `/rpchat`   | Open or close the chat window   |
+| `/rpconfig` | Settings                        |
 
-## Hinweise
+## Please note
 
-- Plugins von Drittanbietern sind nach den Nutzungsbedingungen von FINAL FANTASY XIV
-  nicht erlaubt. Die Nutzung erfolgt auf eigenes Risiko.
-- Eine lange Nachricht wird nach einmal Enter als mehrere Nachrichten mit kurzen
-  Pausen gesendet. Der Versand lässt sich abbrechen. Bitte nimm in öffentlichen
-  Kanälen Rücksicht auf andere.
-- Dieses Plugin ist kein Teil des offiziellen Dalamud-Repositorys und steht in
-  keiner Verbindung zu Square Enix.
+- Third-party tools are not permitted by the FINAL FANTASY XIV terms of service.
+  Use this plugin at your own risk.
+- A long message is sent as several messages with short pauses after a single press
+  of Enter. You can cancel sending. Please be considerate of others in public channels.
+- This plugin is not part of the official Dalamud repository and is not affiliated
+  with Square Enix.
