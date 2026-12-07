@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Das Dalamud.NET.Sdk liefert TargetFramework (net10.0-windows), x64, Nullable,
+  alle Dalamud-Referenzen und den DalamudPackager. Hier steht nur Projektspezifisches.
+-->
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <AssemblyName>RpCompanion</AssemblyName>
+    <RootNamespace>RpCompanion</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Eigene Grafiken (erzeugt mit tools/make_images.py). -->
+    <Content Include="images\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

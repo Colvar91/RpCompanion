@@ -1,0 +1,113 @@
+using System.Text;
+
+namespace RpCompanion.Models;
+
+/// <summary>Ein zusammenhängendes, einfarbiges Stück an seiner Position.</summary>
+public readonly record struct TextRun(string Text, bool IsHighlighted, float X, int Line);
+
+/// <summary>
+/// Wortumbruch für Text mit wechselnden Farben, den ImGui selbst nicht kann.
+/// Die Breitenmessung wird übergeben, damit die Logik ohne ImGui auskommt.
+/// </summary>
+public static class TextLayout
+{
+    public static IReadOnlyList<TextRun> Wrap(
+        IReadOnlyList<TextSegment> segments,
+        float maxWidth,
+        Func<string, float> measure)
+    {
+        var runs = new List<TextRun>();
+        var x = 0f;
+        var line = 0;
+
+        foreach (var word in Words(segments))
+        {
+            // Nachfolgende Leerzeichen dürfen über den Rand hinausragen.
+            var visibleWidth = measure(string.Concat(word.Select(part => part.Text)).TrimEnd());
+
+            if (x > 0 && x + visibleWidth > maxWidth)
+                NewLine();
+
+            foreach (var part in word)
+            {
+                if (visibleWidth <= maxWidth)
+                {
+                    Place(part.Text, part.IsHighlighted);
+                    continue;
+                }
+
+                // Wort breiter als das Fenster: zeichenweise trennen.
+                foreach (var rune in part.Text.EnumerateRunes())
+                {
+                    var glyph = rune.ToString();
+                    if (x > 0 && !Rune.IsWhiteSpace(rune) && x + measure(glyph) > maxWidth)
+                        NewLine();
+
+                    Place(glyph, part.IsHighlighted);
+                }
+            }
+        }
+
+        return runs;
+
+        void NewLine()
+        {
+            x = 0;
+            line++;
+        }
+
+        void Place(string text, bool isHighlighted)
+        {
+            // Gleiche Farbe in derselben Zeile zusammenfassen spart Zeichenaufrufe.
+            if (runs.Count > 0 && runs[^1] is var last && last.Line == line && last.IsHighlighted == isHighlighted)
+            {
+                runs[^1] = last with { Text = last.Text + text };
+
+                // Das Ganze messen: ImGui rundet jede Messung auf, einzeln
+                // addiert entstünden vor dem nächsten Farbwechsel Lücken.
+                x = last.X + measure(runs[^1].Text);
+            }
+            else
+            {
+                runs.Add(new TextRun(text, isHighlighted, x, line));
+                x += measure(text);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Zerlegt in Wörter samt folgendem Leerraum. Ein Wort kann aus mehreren
+    /// Farbstücken bestehen, etwa bei <c>ruft"Halt!"</c>.
+    /// </summary>
+    private static IEnumerable<List<TextSegment>> Words(IReadOnlyList<TextSegment> segments)
+    {
+        var word = new List<TextSegment>();
+        var afterSpace = false;
+
+        foreach (var segment in segments)
+        {
+            var start = 0;
+            for (var i = 0; i < segment.Text.Length; i++)
+            {
+                var isSpace = segment.Text[i] == ' ';
+                if (afterSpace && !isSpace)
+                {
+                    if (i > start)
+                        word.Add(segment with { Text = segment.Text[start..i] });
+
+                    yield return word;
+                    word = [];
+                    start = i;
+                }
+
+                afterSpace = isSpace;
+            }
+
+            if (segment.Text.Length > start)
+                word.Add(segment with { Text = segment.Text[start..] });
+        }
+
+        if (word.Count > 0)
+            yield return word;
+    }
+}

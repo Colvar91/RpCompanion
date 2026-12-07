@@ -1,0 +1,160 @@
+namespace RpCompanion.Models;
+
+/// <summary>Ein Textstück in der Grundfarbe oder in der Hervorhebungsfarbe.</summary>
+public readonly record struct TextSegment(string Text, bool IsHighlighted);
+
+/// <summary>
+/// Zerlegt Chattext in normale und hervorgehobene Teile. Die Begrenzungszeichen
+/// gehören jeweils zum hervorgehobenen Teil.
+/// </summary>
+public static class HighlightSegmenter
+{
+    private static readonly string[] EmoteCommands = ["/em ", "/me ", "/emote "];
+
+    /// <summary>
+    /// Für den noch nicht gesendeten Text: Bei einem Emote-Befehl wird wie bei
+    /// <see cref="Speech"/> getrennt (der Befehl zählt zum Emote), sonst wie bei
+    /// <see cref="Actions"/>.
+    /// </summary>
+    /// <param name="emoteByDefault">Text ohne Befehl wird als Emote gesendet.</param>
+    public static (bool IsEmote, IReadOnlyList<TextSegment> Segments) Input(
+        string text,
+        bool emoteByDefault = false)
+    {
+        if (emoteByDefault && !text.StartsWith('/'))
+            return (true, Speech(text));
+
+        var command = EmoteCommands.FirstOrDefault(
+            candidate => text.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
+
+        return command is null
+            ? (false, Actions(text))
+            : (true, [new TextSegment(text[..command.Length], false), .. Speech(text[command.Length..])]);
+    }
+
+    /// <summary>
+    /// Wörtliche Rede in einem Emote. Fehlt das schließende Zeichen, gilt alles
+    /// bis zum Ende als Rede, wie bei auf mehrere Nachrichten verteilten Sätzen üblich.
+    /// </summary>
+    public static IReadOnlyList<TextSegment> Speech(string text)
+    {
+        var segments = new List<TextSegment>();
+        var start = 0;
+        string? closers = null; // null = außerhalb der Rede
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (closers is null)
+            {
+                // Ein alleinstehendes » oder « (oft als Fortsetzungszeichen benutzt) ist keine Rede.
+                var standsAlone = text[i] is '«' or '»'
+                    && (i + 1 >= text.Length || char.IsWhiteSpace(text[i + 1]));
+                closers = standsAlone ? null : QuoteClosersFor(text[i]);
+                if (closers is not null)
+                {
+                    Add(segments, text, start, i, highlighted: false);
+                    start = i;
+                }
+            }
+            else if (closers.Contains(text[i]))
+            {
+                Add(segments, text, start, i + 1, highlighted: true);
+                start = i + 1;
+                closers = null;
+            }
+        }
+
+        Add(segments, text, start, text.Length, highlighted: closers is not null);
+        return segments;
+    }
+
+    /// <summary>
+    /// Handlungen in gesprochenem Text: <c>*nickt*</c>, <c>**nickt**</c> oder
+    /// <c>&lt;nickt&gt;</c>. Anders als bei der Rede ist ein schließendes Zeichen
+    /// Pflicht, damit "&lt;3" oder eine Korrektur wie "*meine" nichts einfärben.
+    /// </summary>
+    public static IReadOnlyList<TextSegment> Actions(string text)
+    {
+        var segments = new List<TextSegment>();
+        var start = 0;
+        var i = 0;
+
+        while (i < text.Length)
+        {
+            var end = text[i] switch
+            {
+                '*' => EndOfStarAction(text, i),
+                '<' => EndOfBracketAction(text, i),
+                _ => -1,
+            };
+
+            if (end < 0)
+            {
+                // Sternchenfolgen als Ganzes überspringen.
+                i = text[i] == '*' ? SkipStars(text, i) : i + 1;
+                continue;
+            }
+
+            Add(segments, text, start, i, highlighted: false);
+            Add(segments, text, i, end, highlighted: true);
+            start = i = end;
+        }
+
+        Add(segments, text, start, text.Length, highlighted: false);
+        return segments;
+    }
+
+    /// <returns>Index hinter den schließenden Sternchen oder -1.</returns>
+    private static int EndOfStarAction(string text, int open)
+    {
+        var content = SkipStars(text, open);
+        if (content >= text.Length || char.IsWhiteSpace(text[content]))
+            return -1;
+
+        // Das nächste Sternchen entscheidet: Nach einem Leerzeichen beginnt es etwas Neues.
+        var close = text.IndexOf('*', content);
+        if (close < 0 || char.IsWhiteSpace(text[close - 1]))
+            return -1;
+
+        return SkipStars(text, close);
+    }
+
+    /// <returns>Index hinter der schließenden Klammer oder -1.</returns>
+    private static int EndOfBracketAction(string text, int open)
+    {
+        var content = open + 1;
+        if (content >= text.Length || char.IsWhiteSpace(text[content]))
+            return -1;
+
+        var close = text.IndexOfAny(['<', '>'], content);
+        if (close <= content || text[close] != '>' || char.IsWhiteSpace(text[close - 1]))
+            return -1;
+
+        return close + 1;
+    }
+
+    private static int SkipStars(string text, int index)
+    {
+        while (index < text.Length && text[index] == '*')
+            index++;
+
+        return index;
+    }
+
+    // Einfache Anführungszeichen fehlen bewusst: Sie wären nicht von Apostrophen zu unterscheiden.
+    private static string? QuoteClosersFor(char opener) => opener switch
+    {
+        '"' => "\"",
+        '„' => "“”\"", // „ … “
+        '“' => "”\"",       // “ … ”
+        '«' => "»",         // « … »
+        '»' => "«",         // » … «
+        _ => null,
+    };
+
+    private static void Add(List<TextSegment> segments, string text, int start, int end, bool highlighted)
+    {
+        if (end > start)
+            segments.Add(new TextSegment(text[start..end], highlighted));
+    }
+}

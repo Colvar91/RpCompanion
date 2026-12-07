@@ -1,0 +1,8 @@
+{
+  "Author": "RpCompanion",
+  "Name": "RP Companion",
+  "Punchline": "Ein RP-freundliches Chatfenster.",
+  "Description": "Chatfenster für Rollenspieler mit eigenen Tabs, RP-Farben und langen Nachrichten. Befehl: /rpchat",
+  "ApplicableVersion": "any",
+  "Tags": [ "roleplay", "rp", "chat" ]
+}

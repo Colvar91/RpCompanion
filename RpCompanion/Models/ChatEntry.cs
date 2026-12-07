@@ -1,0 +1,31 @@
+using Dalamud.Game.Text;
+
+namespace RpCompanion.Models;
+
+/// <summary>
+/// Eine empfangene Chatzeile als unveränderliche Kopie. SeString-Objekte werden
+/// nicht aufbewahrt, nur der daraus gewonnene Text.
+/// </summary>
+/// <param name="Id">Fortlaufende Nummer, Grundlage für den Ungelesen-Zähler.</param>
+/// <param name="Time">Lokale Empfangszeit.</param>
+/// <param name="Type">Kanal laut Spiel.</param>
+/// <param name="SenderName">Anzeigename; bei ausgehenden Tells der Empfänger.</param>
+/// <param name="SenderWorld">Heimatwelt, falls das Spiel sie mitliefert.</param>
+/// <param name="Text">Nachrichtentext ohne Formatierung, bei zusammengesetzten Blöcken der ganze.</param>
+public sealed record ChatEntry(
+    long Id,
+    DateTime Time,
+    XivChatType Type,
+    string SenderName,
+    string? SenderWorld,
+    string Text)
+{
+    /// <summary>Nummer des zuletzt angefügten Teils.</summary>
+    public long LastId { get; init; } = Id;
+
+    /// <summary>Empfangszeit des zuletzt angefügten Teils.</summary>
+    public DateTime LastTime { get; init; } = Time;
+
+    /// <summary>Länge des zuletzt angefügten Teils.</summary>
+    public int LastPartLength { get; init; } = Text.Length;
+}

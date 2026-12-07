@@ -1,0 +1,112 @@
+using Dalamud.Game.Chat;
+using Dalamud.Game.Text;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
+using Dalamud.Plugin.Services;
+using RpCompanion.Models;
+
+namespace RpCompanion.Services;
+
+/// <summary>
+/// Hört auf den Spielchat und hält die letzten Nachrichten im Speicher.
+/// Verändert oder unterdrückt den originalen Chat nicht.
+/// </summary>
+public sealed class ChatLogService : IDisposable
+{
+    private readonly IChatGui chatGui;
+    private readonly IPluginLog log;
+    private readonly Configuration configuration;
+
+    // Empfang und Zeichnen sind nicht garantiert derselbe Thread.
+    private readonly Lock sync = new();
+    private readonly List<ChatEntry> entries = [];
+    private IReadOnlyList<ChatEntry> snapshot = [];
+    private bool snapshotOutdated;
+    private long lastId;
+
+    public ChatLogService(IChatGui chatGui, IPluginLog log, Configuration configuration)
+    {
+        this.chatGui = chatGui;
+        this.log = log;
+        this.configuration = configuration;
+
+        chatGui.ChatMessage += OnChatMessage;
+    }
+
+    /// <summary>
+    /// Stand aller Nachrichten, älteste zuerst. Wird nur nach Änderungen neu
+    /// kopiert, kann also in jedem Frame ohne Allokation abgefragt werden.
+    /// </summary>
+    public IReadOnlyList<ChatEntry> GetEntries()
+    {
+        lock (sync)
+        {
+            if (snapshotOutdated)
+            {
+                snapshot = entries.ToArray();
+                snapshotOutdated = false;
+            }
+
+            return snapshot;
+        }
+    }
+
+    public void Clear()
+    {
+        lock (sync)
+        {
+            entries.Clear();
+            snapshotOutdated = true;
+        }
+    }
+
+    public void Dispose() => chatGui.ChatMessage -= OnChatMessage;
+
+    private void OnChatMessage(IHandleableChatMessage message)
+    {
+        // Eine Ausnahme hier darf den Chat des Spiels nicht stören.
+        try
+        {
+            var player = message.Sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
+
+            var entry = new ChatEntry(
+                0, // Wird beim Einreihen vergeben.
+                DateTime.Now,
+                message.LogKind,
+                // PlayerName ist frei von Symbolen wie Gruppennummer oder Freundesmarke.
+                (player?.PlayerName ?? message.Sender.TextValue).Trim(),
+                player?.World.ValueNullable?.Name.ExtractText(),
+                // Beim Emote setzt die Anzeige selbst das Leerzeichen nach dem Namen.
+                message.LogKind == XivChatType.CustomEmote
+                    ? message.Message.TextValue.TrimStart()
+                    : message.Message.TextValue);
+
+            Add(entry);
+        }
+        catch (Exception ex)
+        {
+            log.Error(ex, "Chatnachricht konnte nicht verarbeitet werden.");
+        }
+    }
+
+    private void Add(ChatEntry entry)
+    {
+        lock (sync)
+        {
+            var id = ++lastId;
+            entry = entry with { Id = id, LastId = id };
+
+            // Teile einer langen Nachricht wachsen zu einem Block zusammen.
+            var continued = MessageMerger.FindContinued(entries, entry);
+            if (continued >= 0)
+                entries[continued] = MessageMerger.Merge(entries[continued], entry);
+            else
+                entries.Add(entry);
+
+            var excess = entries.Count - Math.Max(1, configuration.MaxChatMessages);
+            if (excess > 0)
+                entries.RemoveRange(0, excess);
+
+            snapshotOutdated = true;
+        }
+    }
+}

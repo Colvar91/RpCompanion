@@ -1,0 +1,16 @@
+namespace RpCompanion.Services;
+
+/// <summary>Das eigene Chatfenster aus Sicht der Steuerung des Original-Chats.</summary>
+public interface IChatInputHost
+{
+    /// <summary>Soll das Fenster gerade den Original-Chat ersetzen?</summary>
+    bool WantsToReplaceNativeChat { get; }
+
+    /// <summary>
+    /// Wahr, wenn das Fenster sichtbar ist und kein ImGui-Textfeld gerade tippt,
+    /// Enter also in unser Eingabefeld führen darf.
+    /// </summary>
+    bool CanTakeEnter { get; }
+
+    void FocusInput();
+}
