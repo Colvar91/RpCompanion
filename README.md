@@ -44,11 +44,3 @@ Voraussetzung ist [XIVLauncher](https://goatcorp.github.io/) mit aktiviertem Dal
   Kanälen Rücksicht auf andere.
 - Dieses Plugin ist kein Teil des offiziellen Dalamud-Repositorys und steht in
   keiner Verbindung zu Square Enix.
-
-## Für Entwickler
-
-```
-dotnet build RpCompanion/RpCompanion.csproj     # bauen
-dotnet run --project RpCompanion.Tests          # Tests
-python tools/release.py 0.1.1.0                 # neue Version vorbereiten
-```
