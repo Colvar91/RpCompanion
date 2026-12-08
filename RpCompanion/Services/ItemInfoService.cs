@@ -20,7 +20,13 @@ public sealed record ItemInfo(
     string Jobs,
     IReadOnlyList<ItemStat> Values,
     IReadOnlyList<ItemStat> Bonuses,
-    string Description);
+    string Description)
+{
+    public bool IsEquipment { get; init; }
+
+    /// <summary>Questgegenstand.</summary>
+    public bool IsEventItem { get; init; }
+}
 
 /// <summary>Liest Gegenstände aus den Spieldaten, in der Sprache der Oberfläche.</summary>
 public sealed class ItemInfoService(IDataManager data, IPluginLog log)
@@ -71,7 +77,10 @@ public sealed class ItemInfoService(IDataManager data, IPluginLog log)
             return null;
 
         return new ItemInfo(
-            item.Name.ExtractText(), item.Icon, 1, false, string.Empty, 0, 0, string.Empty, [], [], string.Empty);
+            item.Name.ExtractText(), item.Icon, 1, false, string.Empty, 0, 0, string.Empty, [], [], string.Empty)
+        {
+            IsEventItem = true,
+        };
     }
 
     private ItemInfo? ReadItem(uint itemId, bool isHq)
@@ -122,7 +131,10 @@ public sealed class ItemInfoService(IDataManager data, IPluginLog log)
             isEquipment ? item.ClassJobCategory.ValueNullable?.Name.ExtractText() ?? string.Empty : string.Empty,
             values,
             bonuses,
-            item.Description.ExtractText().Trim());
+            item.Description.ExtractText().Trim())
+        {
+            IsEquipment = isEquipment,
+        };
 
         string NameOf(uint id) => parameters.GetRowOrDefault(id)?.Name.ExtractText() ?? "?";
 

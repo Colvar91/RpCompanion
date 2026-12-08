@@ -1,0 +1,44 @@
+using Dalamud.Game.Text;
+using RpCompanion.Models;
+
+namespace RpCompanion.Tests;
+
+/// <summary>Gil-Werbung erkennen, ohne normale Nachrichten zu treffen.</summary>
+public static class AdvertFilterTests
+{
+    public static void Run()
+    {
+        string[] adverts =
+        [
+            "------ Buy @ Sell cheap Gi| 10mins FAST-- looooK=2.2 e'UR------ XYZGOLD,COM ------NskkwP3",
+            "------looooK=2.2 eu'R------ |arge stock, 10min$---- XYZGOLD.COM      -ycay1isT",
+            "CHEAP GIL fast delivery, only 3$ per million",
+            "B U Y  cheap G I L at X Y Z G O L D . C O M fast",
+            "ｃｈｅａｐ ｇｉｌ ｆａｓｔ ｘｙｚｇｏｌｄ．ｃｏｍ",
+        ];
+
+        string[] normal =
+        [
+            "Verkaufe Materia für 50k Gil, schreibt mich an",
+            "Does anyone sell cheap crafting mats? Paying in gil",
+            "Our tavern sells drinks for 500 gil! More at silverstag.com",
+            "Kommissionen ab 5€, mehr auf meinekunst.com",
+            "Ich schenke dir mein Gold, sagt sie leise.",
+            "Sure, come with me, we can buy it fast.",
+            "Venue open tonight! aria.carrd.co - first drink free",
+        ];
+
+        foreach (var text in adverts)
+            Check.True($"Werbung erkannt: {text}", AdvertFilter.IsAdvert(XivChatType.Shout, text));
+
+        foreach (var text in normal)
+            Check.True($"Werbung nicht verdächtigt: {text}", !AdvertFilter.IsAdvert(XivChatType.Shout, text));
+
+        Check.True("Werbung: auch geflüstert", AdvertFilter.IsAdvert(XivChatType.TellIncoming, adverts[0]));
+        Check.True("Werbung: Gruppe bleibt unangetastet", !AdvertFilter.IsAdvert(XivChatType.Party, adverts[0]));
+
+        Check.Equal("Eingabe vom Spiel: Ziel vor den Entwurf", GamePlaceholders.Insert("hallo", "/tell A B "), "/tell A B hallo");
+        Check.Equal("Eingabe vom Spiel: Befehl ersetzt", GamePlaceholders.Insert("hallo", "/"), "/");
+        Check.Equal("Eingabe vom Spiel: Link hängt an", GamePlaceholders.Insert("hallo", "<item>"), "hallo <item>");
+    }
+}

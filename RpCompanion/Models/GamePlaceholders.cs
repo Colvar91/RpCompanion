@@ -24,6 +24,18 @@ public static class GamePlaceholders
         || name.StartsWith("se.", StringComparison.OrdinalIgnoreCase)
         || name.StartsWith("wait.", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Übernimmt, was das Spiel in sein Eingabefeld geschrieben hat. Ein Befehl mit Ziel
+    /// ("/tell Name ") kommt vor den Entwurf, ein angefangener Befehl ("/") ersetzt ihn.
+    /// </summary>
+    public static string Insert(string draft, string inserted)
+    {
+        if (!inserted.StartsWith('/'))
+            return Append(draft, inserted);
+
+        return inserted.EndsWith(' ') && !draft.StartsWith('/') ? inserted + draft : inserted;
+    }
+
     /// <summary>Hängt Eingefügtes an den Entwurf an, mit genau einem Leerzeichen dazwischen.</summary>
     public static string Append(string draft, string inserted) =>
         draft.Length == 0 || draft.EndsWith(' ') ? draft + inserted : $"{draft} {inserted}";

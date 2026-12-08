@@ -203,6 +203,7 @@ public sealed class SettingsWindow : ThemedWindow
 
         Toggle(L.OpenOnStart, configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
+        Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
         Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Toggle(L.ClampToScreen, configuration.ClampToScreen, v => configuration.ClampToScreen = v);
@@ -262,6 +263,7 @@ public sealed class SettingsWindow : ThemedWindow
             saveConfiguration();
 
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
+        Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
         Toggle(L.AnimateBanner, configuration.AnimateBanner, v => configuration.AnimateBanner = v);
         Hint(L.FontSizeHint);
 

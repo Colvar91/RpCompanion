@@ -20,32 +20,46 @@ public static class TextLayout
         var x = 0f;
         var line = 0;
 
-        foreach (var word in Words(segments))
+        foreach (var part in Words(segments))
         {
+            var word = part;
+
+            // Systemmeldungen können Zeilenumbrüche enthalten.
+            var breaksLine = word[^1].Text.EndsWith('\n');
+            if (breaksLine)
+            {
+                word[^1] = word[^1] with { Text = word[^1].Text.TrimEnd('\r', '\n') };
+                if (word[^1].Text.Length == 0)
+                    word.RemoveAt(word.Count - 1);
+            }
+
             // Nachfolgende Leerzeichen dürfen über den Rand hinausragen.
             var visibleWidth = measure(string.Concat(word.Select(part => part.Text)).TrimEnd());
 
             if (x > 0 && x + visibleWidth > maxWidth)
                 NewLine();
 
-            foreach (var part in word)
+            foreach (var piece in word)
             {
                 if (visibleWidth <= maxWidth)
                 {
-                    Place(part.Text, part.IsHighlighted, part.Link);
+                    Place(piece.Text, piece.IsHighlighted, piece.Link);
                     continue;
                 }
 
                 // Wort breiter als das Fenster: zeichenweise trennen.
-                foreach (var rune in part.Text.EnumerateRunes())
+                foreach (var rune in piece.Text.EnumerateRunes())
                 {
                     var glyph = rune.ToString();
                     if (x > 0 && !Rune.IsWhiteSpace(rune) && x + measure(glyph) > maxWidth)
                         NewLine();
 
-                    Place(glyph, part.IsHighlighted, part.Link);
+                    Place(glyph, piece.IsHighlighted, piece.Link);
                 }
             }
+
+            if (breaksLine)
+                NewLine();
         }
 
         return runs;
@@ -84,6 +98,7 @@ public static class TextLayout
     {
         var word = new List<TextSegment>();
         var afterSpace = false;
+        var afterBreak = false;
 
         foreach (var segment in segments)
         {
@@ -91,17 +106,20 @@ public static class TextLayout
             for (var i = 0; i < segment.Text.Length; i++)
             {
                 var isSpace = segment.Text[i] == ' ';
-                if (afterSpace && !isSpace)
+                if (afterBreak || (afterSpace && !isSpace))
                 {
                     if (i > start)
                         word.Add(segment with { Text = segment.Text[start..i] });
 
-                    yield return word;
+                    if (word.Count > 0)
+                        yield return word;
+
                     word = [];
                     start = i;
                 }
 
                 afterSpace = isSpace;
+                afterBreak = segment.Text[i] == '\n';
             }
 
             if (segment.Text.Length > start)

@@ -2,23 +2,25 @@ using Dalamud.Game.ClientState.Keys;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using RpCompanion.Models;
 
 namespace RpCompanion.Services;
 
 /// <summary>
-/// Blendet den Chat des Spiels aus, solange unser Fenster ihn ersetzt, und leitet
-/// Enter in unser Eingabefeld um.
+/// Schaltet den Chat des Spiels ab, solange unser Fenster ihn ersetzt: Er bleibt
+/// ausgeblendet, und was in seinem Eingabefeld landen würde (Enter, "/", "Flüstern"
+/// oder "Verlinken" aus einem Menü), geht in unseres.
 /// <para>
-/// Sobald das Spiel selbst ein Textfeld aktiviert (Taste "/", Rechtsklick auf
-/// "Flüstern", Marktsuche ...), wird der Original-Chat vorübergehend wieder
-/// gezeigt, damit niemand blind tippt.
+/// Nur wenn unser Fenster gerade nicht zu sehen ist und jemand in den Spielchat
+/// tippt, erscheint dieser kurz, damit niemand blind schreibt.
 /// </para>
 /// </summary>
 public sealed unsafe class NativeChatController : IDisposable
 {
     private static readonly string[] AddonNames =
         ["ChatLog", "ChatLogPanel_0", "ChatLogPanel_1", "ChatLogPanel_2", "ChatLogPanel_3"];
+
+    // So lange darf der Text nach dem Aktivieren des Feldes auf sich warten lassen ("/").
+    private const int EmptyFocusFrames = 3;
 
     private readonly IFramework framework;
     private readonly IClientState clientState;
@@ -30,6 +32,7 @@ public sealed unsafe class NativeChatController : IDisposable
     private readonly HashSet<string> hiddenByUs = [];
 
     private bool enterWasDown;
+    private int emptyFocusFrames;
 
     public NativeChatController(
         IFramework framework,
@@ -68,19 +71,27 @@ public sealed unsafe class NativeChatController : IDisposable
             return;
         }
 
-        if (host.IsShown)
-            TakeOverNativeInput();
+        var input = ChatInput();
+        var textInputActive = RaptureAtkModule.Instance()->IsTextInputActive();
 
-        if (RaptureAtkModule.Instance()->IsTextInputActive())
+        if (!host.IsShown)
         {
-            Restore();
+            if (textInputActive && input != null && HasFocus(input))
+                Restore();
+            else
+                Hide();
+
             return;
         }
 
         Hide();
 
-        // Alt+Enter (Vollbild) und Strg+Enter bleiben beim Spiel.
-        if (enterPressed && host.CanTakeEnter
+        if (input != null)
+            TakeOver(input, textInputActive);
+
+        // Alt+Enter (Vollbild) und Strg+Enter bleiben beim Spiel, ebenso Enter in
+        // anderen Textfeldern wie der Marktsuche.
+        if (enterPressed && !textInputActive && host.CanTakeEnter
             && !keyState[VirtualKey.MENU] && !keyState[VirtualKey.CONTROL])
         {
             keyState[VirtualKey.RETURN] = false;
@@ -88,28 +99,47 @@ public sealed unsafe class NativeChatController : IDisposable
         }
     }
 
-    /// <summary>
-    /// Beim Verlinken ("Verlinken" am Gegenstand, Kartenmarke ...) schreibt das Spiel
-    /// in sein eigenes, hier ausgeblendetes Eingabefeld. Das holen wir in unseres.
-    /// </summary>
-    private void TakeOverNativeInput()
+    private static AtkComponentTextInput* ChatInput()
     {
         var addon = (AddonChatLog*)RaptureAtkUnitManager.Instance()->GetAddonByName("ChatLog", 1);
-        if (addon == null || addon->TextInput == null)
-            return;
+        return addon == null ? null : addon->TextInput;
+    }
 
-        var text = addon->TextInput->RawString.ToString();
+    private static bool HasFocus(AtkComponentTextInput* input)
+    {
+        if (input->IsActive)
+            return true;
+
+        var focused = AtkStage.Instance()->AtkInputManager->FocusedNode;
+        return focused != null
+            && (focused == (AtkResNode*)input->CollisionNode || focused == (AtkResNode*)input->OwnerNode);
+    }
+
+    private void TakeOver(AtkComponentTextInput* input, bool textInputActive)
+    {
+        var text = input->RawString.ToString();
+
         if (text.Length == 0)
-            return;
+        {
+            // Das Feld ist aktiv, aber leer, etwa nach "Flüstern" aus einem Menü.
+            if (!textInputActive || !HasFocus(input))
+            {
+                emptyFocusFrames = 0;
+            }
+            else if (++emptyFocusFrames >= EmptyFocusFrames)
+            {
+                emptyFocusFrames = 0;
+                AtkStage.Instance()->ClearFocus();
+                host.FocusInput();
+            }
 
-        // Tippt jemand bewusst im Spielfeld (Taste "/"), nur beim Verlinken eingreifen.
-        var isTyping = RaptureAtkModule.Instance()->IsTextInputActive();
-        if (isTyping && !GamePlaceholders.ContainsLink(text))
             return;
+        }
 
+        emptyFocusFrames = 0;
         host.InsertText(text);
-        addon->TextInput->SetText(string.Empty);
-        if (isTyping)
+        input->SetText(string.Empty);
+        if (textInputActive)
             AtkStage.Instance()->ClearFocus();
     }
 

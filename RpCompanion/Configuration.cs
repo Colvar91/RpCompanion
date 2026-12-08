@@ -21,8 +21,14 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool ShowTimestamps { get; set; } = true;
 
+    /// <summary>Die Heimatwelt hinter Spielernamen zeigen.</summary>
+    public bool ShowWorldNames { get; set; } = true;
+
     /// <summary>Den Chat des Spiels ausblenden, solange unser Fenster offen ist.</summary>
     public bool ReplaceNativeChat { get; set; } = true;
+
+    /// <summary>Werbung von Gil-Händlern nicht anzeigen.</summary>
+    public bool HideGilAdverts { get; set; } = true;
 
     /// <summary>Maximale Anzahl Nachrichten, die im Speicher gehalten werden.</summary>
     public int MaxChatMessages { get; set; } = 500;

@@ -19,6 +19,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
     private readonly ItemTooltip itemTooltip;
+    private readonly ChatMenu chatMenu;
+    private readonly ChatActions chatActions;
     private readonly ConversationList conversations = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
@@ -27,6 +29,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private Guid activeTabId;
     private Guid menuTabId;
     private Guid lastRegularTabId;
+
+    // Aus dem Spiel gewünschtes Gespräch, wird beim nächsten Zeichnen geöffnet.
+    private (string Name, string? World)? requestedWhisper;
 
     private long lastDrawTick;
     private long lastTypingTick;
@@ -39,6 +44,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         SettingsWindow settings,
         ChatFonts fonts,
         ItemTooltip itemTooltip,
+        ChatMenu chatMenu,
+        ChatActions chatActions,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
@@ -50,6 +57,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.settings = settings;
         this.fonts = fonts;
         this.itemTooltip = itemTooltip;
+        this.chatMenu = chatMenu;
+        this.chatActions = chatActions;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         inputBar = new ChatInputBar(chatSender, saveConfiguration);
@@ -91,7 +100,19 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
 
-    public void InsertText(string text) => inputBar.Insert(text);
+    public void InsertText(string text)
+    {
+        // Den Empfänger übernimmt schon der Gesprächs-Tab.
+        if (requestedWhisper is null || !SendChannels.IsTell(text))
+            inputBar.Insert(text);
+    }
+
+    /// <summary>"Flüstern" wurde in einem Menü des Spiels gewählt.</summary>
+    public void RequestWhisper(string name, string? world)
+    {
+        if (WantsToReplaceNativeChat)
+            requestedWhisper = (name, world is { Length: > 0 } ? world : null);
+    }
 
     // Nur das Zeichnen entfällt; das Fenster bleibt offen und ist danach wieder da.
     // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
@@ -120,6 +141,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var tabs = configuration.Tabs;
         var entries = chatLog.GetEntries();
         conversations.Update(entries);
+
+        if (requestedWhisper is { } request)
+        {
+            requestedWhisper = null;
+            Whisper(request.Name, request.World, entries);
+        }
 
         if (tabs.All(tab => tab.Id != activeTabId) && ConversationOf(activeTabId) is null)
             activeTabId = tabs.Any(tab => tab.Id == lastRegularTabId) ? lastRegularTabId : tabs[0].Id;
@@ -233,7 +260,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         // Die Schriftgröße gilt nur für den Verlauf dieses Tabs.
         using var font = fonts.Push(tab.FontSize);
 
-        ItemLink? hoveredLink = null;
+        ChatLink? hoveredLink = null;
+        ChatEntry? hoveredEntry = null;
 
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
@@ -242,16 +270,26 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             if (!shows(entry))
                 continue;
 
-            hoveredLink = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, link => itemTooltip.ColorOf(link.ItemId, link.IsHq))
-                ?? hoveredLink;
+            var hit = ChatMessageRenderer.Draw(
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf);
+            if (hit.Hovered || hit.Link is not null)
+            {
+                hoveredEntry = entry;
+                hoveredLink = hit.Link;
+            }
+
             newest = Math.Max(newest, entry.LastId);
         }
 
         ImGui.PopTextWrapPos();
 
-        if (hoveredLink is not null)
-            itemTooltip.Draw(hoveredLink.ItemId, hoveredLink.IsHq);
+        if (hoveredLink is ItemLink item)
+            itemTooltip.Draw(item.ItemId, item.IsHq);
+
+        if (hoveredEntry is not null)
+            HandleClick(hoveredLink, hoveredEntry);
+
+        chatMenu.Draw(player => Whisper(player.Name, player.World, entries));
 
         var state = StateOf(tab, entries);
         if (wasAtBottom && newest != state.ScrolledId)
@@ -259,6 +297,54 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         state.ScrolledId = newest;
         state.SeenId = LatestId(entries);
+    }
+
+    private Vector4? ColorOf(ChatLink link) => link switch
+    {
+        ItemLink item => itemTooltip.ColorOf(item.ItemId, item.IsHq),
+        UrlLink => new Vector4(0.55f, 0.75f, 1f, 1f),
+        MapLink or PartyLink => Theme.Gold,
+        // Namen behalten die Farbe ihrer Zeile.
+        _ => null,
+    };
+
+    /// <summary>
+    /// Rechtsklick öffnet das Menü. Linksklick zeigt Karte und Gruppensuche direkt,
+    /// bei Namen, Gegenständen und Webadressen ebenfalls das Menü.
+    /// </summary>
+    private void HandleClick(ChatLink? link, ChatEntry entry)
+    {
+        if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
+        {
+            chatMenu.Open(link, entry);
+            return;
+        }
+
+        // Wer mit der Maus das Fenster verschiebt, klickt nichts an.
+        if (link is null || !ImGui.IsMouseReleased(ImGuiMouseButton.Left)
+            || ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).LengthSquared() > 0)
+        {
+            return;
+        }
+
+        switch (link)
+        {
+            case MapLink map:
+                chatActions.ShowOnMap(map);
+                break;
+            case PartyLink party:
+                chatActions.ShowPartyListing(party);
+                break;
+            default:
+                chatMenu.Open(link, entry);
+                break;
+        }
+    }
+
+    private void Whisper(string name, string? world, IReadOnlyList<ChatEntry> entries)
+    {
+        activeTabId = conversations.OpenWith(name, world, LatestId(entries)).Tab.Id;
+        inputBar.Focus();
     }
 
     // Ein weiter oben stehender Block kann den neuesten Teil enthalten.

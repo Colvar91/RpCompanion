@@ -31,6 +31,10 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static ITextureProvider TextureProvider { get; set; } = null!;
     [PluginService] private static ICondition Condition { get; set; } = null!;
     [PluginService] private static IDataManager DataManager { get; set; } = null!;
+    [PluginService] private static IObjectTable ObjectTable { get; set; } = null!;
+    [PluginService] private static ITargetManager TargetManager { get; set; } = null!;
+    [PluginService] private static IGameGui GameGui { get; set; } = null!;
+    [PluginService] private static IGameInteropProvider GameInterop { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly CommandInfo chatCommandInfo;
@@ -38,6 +42,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ChatLogService chatLog;
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
+    private readonly TellRequestWatcher tellRequests;
     private readonly WindowSystem windowSystem = new("RpCompanion");
     private readonly ChatWindow chatWindow;
     private readonly SettingsWindow settings;
@@ -64,17 +69,21 @@ public sealed class Plugin : IDalamudPlugin
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"));
         windowSystem.AddWindow(settings);
 
-        var itemTooltip = new ItemTooltip(new ItemInfoService(DataManager, Log), TextureProvider);
+        var items = new ItemInfoService(DataManager, Log);
+        var itemTooltip = new ItemTooltip(items, TextureProvider);
+        var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
+        var chatMenu = new ChatMenu(chatActions, items);
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, () => ClientState.IsLoggedIn, IsInCutscene)
+            fonts, itemTooltip, chatMenu, chatActions, () => ClientState.IsLoggedIn, IsInCutscene)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
         windowSystem.AddWindow(chatWindow);
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
+        tellRequests = new TellRequestWatcher(GameInterop, Log, chatWindow.RequestWhisper);
 
         chatCommandInfo = new CommandInfo(OnChatCommand) { HelpMessage = L.CommandChat };
         settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
@@ -98,6 +107,7 @@ public sealed class Plugin : IDalamudPlugin
         ClientState.Logout -= OnLogout;
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
+        tellRequests.Dispose();
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
         windowSystem.RemoveAllWindows();

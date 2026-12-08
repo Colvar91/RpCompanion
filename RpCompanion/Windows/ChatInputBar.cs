@@ -47,7 +47,13 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     public void Insert(string text)
     {
-        input = GamePlaceholders.Append(input, text);
+        var combined = GamePlaceholders.Insert(input, text);
+
+        // Verdrängter Entwurf bleibt mit Pfeil hoch erreichbar.
+        if (!combined.Contains(input, StringComparison.Ordinal))
+            history.Add(input);
+
+        input = combined;
         focusRequested = true;
     }
 

@@ -6,12 +6,22 @@ using RpCompanion.Models;
 
 namespace RpCompanion.Windows;
 
+/// <param name="Hovered">Die Maus steht auf der Nachricht.</param>
+/// <param name="Link">Der Link unter dem Mauszeiger.</param>
+public readonly record struct LineHit(bool Hovered, ChatLink? Link);
+
 /// <summary>Zeichnet eine Zeile des Chatverlaufs mit Farben und RP-Hervorhebung.</summary>
 public static class ChatMessageRenderer
 {
-    /// <returns>Der Gegenstandslink unter dem Mauszeiger, sonst null.</returns>
-    public static ItemLink? Draw(ChatEntry entry, bool showTimestamp, Func<ItemLink, Vector4> linkColor)
+    /// <returns>Ob die Maus auf der Zeile steht und dabei auf welchem Link.</returns>
+    public static LineHit Draw(
+        ChatEntry entry,
+        bool showTimestamp,
+        bool showWorld,
+        Func<ChatLink, Vector4?> linkColor)
     {
+        entry = ChatLinks.WithWorldNames(entry, showWorld);
+
         // Der Zeitstempel steht für sich: Umbrochene Zeilen rücken bündig unter den Text.
         if (showTimestamp)
         {
@@ -19,32 +29,42 @@ public static class ChatMessageRenderer
             ImGui.SameLine();
         }
 
-        var line = Format(entry);
+        var line = Format(entry, showWorld);
+        var links = ChatLinks.ForLine(entry, line);
         var (segments, highlightColor) = Highlights(entry);
+        var highlighted = segments.Any(segment => segment.IsHighlighted);
 
-        if ((entry.Links.Count > 0 || segments.Any(segment => segment.IsHighlighted))
-            && line.EndsWith(entry.Text, StringComparison.Ordinal))
+        if (links.Count == 0 && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
         {
-            if (segments.Count == 0)
-                segments = [new TextSegment(entry.Text, IsHighlighted: false)];
+            using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Of(entry.Type));
 
-            // Der Name davor bleibt in der Grundfarbe.
-            var prefix = new TextSegment(line[..^entry.Text.Length], IsHighlighted: false);
-            var hovered = DrawColored(
-                [prefix, .. ItemLinks.Mark(segments, entry.Links)],
-                ChatColors.Of(entry.Type),
-                highlightColor,
-                link => linkColor(entry.Links[link - 1]));
-
-            return hovered > 0 ? entry.Links[hovered - 1] : null;
+            // TextUnformatted: Spielertext darf nie als Format-String gelesen werden.
+            ImGui.TextUnformatted(line);
+            return new LineHit(IsLineHovered(), null);
         }
 
-        using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Of(entry.Type));
+        // Der Name davor bleibt in der Grundfarbe.
+        var all = new List<TextSegment>();
+        if (line.EndsWith(entry.Text, StringComparison.Ordinal))
+        {
+            all.Add(new TextSegment(line[..^entry.Text.Length], IsHighlighted: false));
+            all.AddRange(segments.Count > 0 ? segments : [new TextSegment(entry.Text, IsHighlighted: false)]);
+        }
+        else
+        {
+            all.Add(new TextSegment(line, IsHighlighted: false));
+        }
 
-        // TextUnformatted: Spielertext darf nie als Format-String gelesen werden.
-        ImGui.TextUnformatted(line);
-        return null;
+        var hovered = DrawColored(
+            ChatLinks.Mark(all, links),
+            ChatColors.Of(entry.Type),
+            highlightColor,
+            number => linkColor(links[number - 1]));
+
+        return new LineHit(IsLineHovered(), hovered > 0 ? links[hovered - 1] : null);
     }
+
+    private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
     /// <summary>
     /// In Emotes wird die Rede weiß, in gesprochenem Text werden Handlungen orange.
@@ -71,7 +91,7 @@ public static class ChatMessageRenderer
         IReadOnlyList<TextSegment> segments,
         Vector4 baseColor,
         Vector4 highlightColor,
-        Func<int, Vector4>? linkColor = null)
+        Func<int, Vector4?>? linkColor = null)
     {
         var width = ImGui.GetContentRegionAvail().X;
         var origin = ImGui.GetCursorScreenPos();
@@ -83,7 +103,7 @@ public static class ChatMessageRenderer
         var highlighted = ImGui.GetColorU32(highlightColor);
         var lines = 1;
         var hoveredLink = 0;
-        var windowHovered = ImGui.IsWindowHovered();
+        var windowHovered = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
         foreach (var run in runs)
         {
@@ -93,7 +113,10 @@ public static class ChatMessageRenderer
 
             if (run.Link > 0 && linkColor is not null)
             {
-                color = ImGui.GetColorU32(linkColor(run.Link));
+                // Ohne eigene Farbe (Namen) bleibt die der Zeile.
+                if (linkColor(run.Link) is { } own)
+                    color = ImGui.GetColorU32(own);
+
                 var end = position + new Vector2(ImGui.CalcTextSize(run.Text).X, lineHeight);
                 if (windowHovered && ImGui.IsMouseHoveringRect(position, end))
                 {
@@ -110,10 +133,10 @@ public static class ChatMessageRenderer
         return hoveredLink;
     }
 
-    private static string Format(ChatEntry entry)
+    private static string Format(ChatEntry entry, bool showWorld)
     {
         var sender = entry.SenderName;
-        if (sender.Length > 0 && entry.SenderWorld is { Length: > 0 } world)
+        if (showWorld && sender.Length > 0 && entry.SenderWorld is { Length: > 0 } world)
             sender = $"{sender} ({world})";
 
         return entry.Type switch

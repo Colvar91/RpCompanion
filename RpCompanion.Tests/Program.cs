@@ -9,6 +9,7 @@ LocalizationTests.Run();
 ScreenBoundsTests.Run();
 InputAndColorTests.Run();
 LinkAndConversationTests.Run();
+AdvertFilterTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

@@ -56,6 +56,60 @@ public static class L
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 
+    public static string HideGilAdverts => T(
+        "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
+        "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
+
+    // Menü zu Namen, Links und Nachrichten
+    public static string TellNotToSelf => T(
+        "Flüstern (nicht an dich selbst)", "Tell (not to yourself)",
+        "Message privé (pas à soi-même)", "Tell（自分には送れません）");
+
+    public static string InviteToParty => T(
+        "In die Gruppe einladen", "Invite to party", "Inviter dans l'équipe", "パーティに誘う");
+
+    public static string TargetPlayer => T(
+        "Anvisieren", "Target", "Cibler", "ターゲットする");
+
+    public static string Examine => T(
+        "Untersuchen", "Examine", "Examiner", "調べる");
+
+    public static string AdventurerPlate => T(
+        "Abenteurerplakette", "Adventurer plate", "Plaque d'aventurier", "アドベンチャラープレート");
+
+    public static string FriendRequest => T(
+        "Freundschaftsanfrage senden", "Send friend request", "Envoyer une demande d'ami", "フレンド申請");
+
+    public static string CopyName => T(
+        "Name kopieren", "Copy name", "Copier le nom", "名前をコピー");
+
+    public static string CopyMessage => T(
+        "Nachricht kopieren", "Copy message", "Copier le message", "メッセージをコピー");
+
+    public static string TryOn => T(
+        "Anprobieren", "Try on", "Essayer", "試着する");
+
+    public static string FindInInventory => T(
+        "Im Inventar suchen", "Search inventory", "Chercher dans l'inventaire", "所持品を検索");
+
+    public static string SearchRecipe => T(
+        "Rezept suchen", "Search recipe", "Chercher la recette", "製作手帳で検索");
+
+    public static string LinkInChat => T(
+        "Im Chat verlinken", "Link in chat", "Lier dans le chat", "チャットにリンク");
+
+    public static string ShowOnMap => T(
+        "Auf der Karte zeigen", "Show on map", "Afficher sur la carte", "マップに表示");
+
+    public static string ShowPartyListing => T(
+        "Gruppengesuch ansehen", "View party listing", "Voir l'annonce d'équipe", "パーティ募集を表示");
+
+    public static string OpenInBrowser => T(
+        "Im Browser öffnen", "Open in browser", "Ouvrir dans le navigateur", "ブラウザで開く");
+
+    public static string CopyAddress => T(
+        "Adresse kopieren", "Copy address", "Copier l'adresse", "アドレスをコピー");
+
     // Tooltip eines Gegenstands
     public static string ItemLevel(int level) => T(
         $"Gegenstandsstufe {level}", $"Item level {level}", $"Niveau d'objet {level}", $"アイテムレベル {level}");
@@ -213,6 +267,9 @@ public static class L
 
     public static string ShowTimestamps => T(
         "Zeitstempel anzeigen", "Show timestamps", "Afficher l'heure", "時刻を表示");
+
+    public static string ShowWorldNames => T(
+        "Servernamen anzeigen", "Show world names", "Afficher le nom du monde", "ワールド名を表示");
 
     public static string AnimateBanner => T("Banner animieren", "Animate banner", "Animer la bannière", "バナーを動かす");
 

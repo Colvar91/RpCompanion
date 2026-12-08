@@ -17,7 +17,7 @@ A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 
 ## Features
 
-- Replaces the game's chat with its own window
+- Replaces the game's chat with its own window; Enter, `/` and "Tell" from the game's menus land there
 - Interface in English, German, French and Japanese, following your game's language
 - Custom tabs with your choice of channels, font size and a fixed channel to write to
 - RP colouring: emotes in orange with spoken words in white; `*actions*` and `<actions>` in orange,
@@ -26,6 +26,9 @@ A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
   and shown as one block in your history
 - A tab for each tell conversation, separated from your other tabs
 - Item links: add them to your message from the game's menu, hover them in the chat for details
+- Click or right-click names, items, map flags, party listings and web addresses for the usual actions
+- Hides gil seller adverts (can be switched off)
+- World names behind player names can be shown or hidden
 - Your own chat colours, and the arrow keys bring back what you sent before
 - Stays out of the way during cutscenes, on the title screen and in character selection
 

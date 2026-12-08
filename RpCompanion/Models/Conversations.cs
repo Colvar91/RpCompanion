@@ -90,6 +90,18 @@ public sealed class ConversationList
         processedId = newest;
     }
 
+    /// <summary>Öffnet das Gespräch auf Wunsch, ohne dass schon etwas geflüstert wurde.</summary>
+    public Conversation OpenWith(string name, string? world, long seenId)
+    {
+        var conversation = open.Find(candidate => candidate.IsWith(name, world));
+        if (conversation is null)
+            open.Add(conversation = new Conversation(name, world, seenId));
+        else
+            conversation.LearnWorld(world);
+
+        return conversation;
+    }
+
     public void Close(Conversation conversation) => open.Remove(conversation);
 
     public void Clear() => open.Clear();

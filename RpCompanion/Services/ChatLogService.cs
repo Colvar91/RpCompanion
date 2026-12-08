@@ -72,6 +72,12 @@ public sealed class ChatLogService : IDisposable
             // Beim Emote setzt die Anzeige selbst das Leerzeichen nach dem Namen.
             var text = message.LogKind == XivChatType.CustomEmote ? raw.TrimStart() : raw;
 
+            if (configuration.HideGilAdverts && AdvertFilter.IsAdvert(message.LogKind, text))
+            {
+                log.Debug($"Gil-Werbung ausgeblendet ({message.LogKind}).");
+                return;
+            }
+
             var entry = new ChatEntry(
                 0, // Wird beim Einreihen vergeben.
                 DateTime.Now,
@@ -81,7 +87,10 @@ public sealed class ChatLogService : IDisposable
                 player?.World.ValueNullable?.Name.ExtractText(),
                 text)
             {
-                Links = ItemLinks.Shift(ItemLinks.Read(message.Message.Payloads), text.Length - raw.Length),
+                Links = ChatLinks.WithUrls(
+                    ChatLinks.Shift(ChatLinks.Read(message.Message.Payloads), text.Length - raw.Length),
+                    text),
+                SenderWorldId = player?.World.RowId ?? 0,
             };
 
             Add(entry);

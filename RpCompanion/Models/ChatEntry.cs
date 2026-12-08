@@ -29,6 +29,9 @@ public sealed record ChatEntry(
     /// <summary>Länge des zuletzt angefügten Teils.</summary>
     public int LastPartLength { get; init; } = Text.Length;
 
-    /// <summary>Verlinkte Gegenstände, Positionen bezogen auf <see cref="Text"/>.</summary>
-    public IReadOnlyList<ItemLink> Links { get; init; } = [];
+    /// <summary>Anklickbare Stellen, Positionen bezogen auf <see cref="Text"/>.</summary>
+    public IReadOnlyList<ChatLink> Links { get; init; } = [];
+
+    /// <summary>Heimatwelt des Absenders als Nummer; 0, wenn er kein anklickbarer Spieler ist.</summary>
+    public uint SenderWorldId { get; init; }
 }
