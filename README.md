@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner-en.webp" alt="RP Companion – Your story, your voice" width="900">
+  <img src="docs/banner-en-2.webp" alt="RP Companion – Your story, your voice" width="900">
 </p>
 
 # RP Companion
@@ -7,7 +7,7 @@
 A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 
 <p align="center">
-  <img src="docs/chat-en.webp" alt="Preview: emotes in orange, spoken words in white, coloured while you type" width="900">
+  <img src="docs/chat-en-2.webp" alt="Preview: chat tabs and a tell conversation, an item tooltip, a highlighted mention and the writing window colouring a long emote as it is typed" width="900">
   <br>
   <sub>Illustrated preview with fictional characters</sub>
 </p>
