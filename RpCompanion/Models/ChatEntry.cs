@@ -34,4 +34,10 @@ public sealed record ChatEntry(
 
     /// <summary>Heimatwelt des Absenders als Nummer; 0, wenn er kein anklickbarer Spieler ist.</summary>
     public uint SenderWorldId { get; init; }
+
+    /// <summary>Vom eigenen Charakter geschrieben.</summary>
+    public bool IsOwn { get; init; }
+
+    /// <summary>Jemand anderes hat den eigenen Namen genannt.</summary>
+    public bool IsMention { get; init; }
 }

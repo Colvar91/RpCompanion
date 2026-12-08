@@ -28,7 +28,7 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         [(630, 40, 12), (792, 68, 8), (513, 25, 6), (855, 22, 5)];
 
     /// <param name="width">Breite auf dem Bildschirm; die Höhe folgt dem Seitenverhältnis.</param>
-    public void Draw(float width, bool animate)
+    public void Draw(float width)
     {
         var origin = ImGui.GetCursorScreenPos();
         var scale = width / Width;
@@ -44,7 +44,7 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         if (sky is null || glow is null || front is null || emblem is null)
             return;
 
-        var time = animate ? (float)ImGui.GetTime() : 0f;
+        var time = (float)ImGui.GetTime();
         var draw = ImGui.GetWindowDrawList();
         Vector2 At(float x, float y) => origin + new Vector2(x, y) * scale;
 
@@ -56,8 +56,7 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
             Theme.WindowRounding * ImGuiHelpers.GlobalScale, ImDrawFlags.RoundCornersTop);
         DrawStars(time);
 
-        if (animate)
-            DrawMeteor(time);
+        DrawMeteor(time);
 
         var pulse = 0.5f + 0.5f * MathF.Sin(time * 1.3f);
         var radius = 150 + 14 * pulse;
@@ -70,10 +69,9 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         var clear = Color(Theme.WindowBackground, 0f);
         draw.AddRectFilledMultiColor(At(0, Height - 55), At(Width, Height), clear, clear, solid, solid);
 
-        if (animate)
-            DrawEmbers(time);
+        DrawEmbers(time);
 
-        var hover = animate ? MathF.Sin(time * 1.6f) * 4f : 0f;
+        var hover = MathF.Sin(time * 1.6f) * 4f;
         Image(emblem, At(22, 12 + hover), At(172, 162 + hover), 1f);
 
         draw.PopClipRect();

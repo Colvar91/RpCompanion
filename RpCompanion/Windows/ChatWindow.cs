@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using RpCompanion.Localization;
@@ -21,6 +22,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ItemTooltip itemTooltip;
     private readonly ChatMenu chatMenu;
     private readonly ChatActions chatActions;
+    private readonly Scene scene;
     private readonly ConversationList conversations = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
@@ -46,6 +48,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ItemTooltip itemTooltip,
         ChatMenu chatMenu,
         ChatActions chatActions,
+        Scene scene,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
@@ -59,9 +62,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.itemTooltip = itemTooltip;
         this.chatMenu = chatMenu;
         this.chatActions = chatActions;
+        this.scene = scene;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         inputBar = new ChatInputBar(chatSender, saveConfiguration);
+        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions());
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -74,6 +79,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         // Escape soll den Chat nicht schließen.
         RespectCloseHotkey = false;
     }
+
+    /// <summary>Das Schreibfenster; muss mit angemeldet werden.</summary>
+    public EditorWindow Editor { get; }
 
     public bool WantsToReplaceNativeChat => IsOpen && configuration.ReplaceNativeChat;
 
@@ -96,6 +104,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         inputBar.Reset();
         conversations.Clear();
+        scene.Clear();
     }
 
     public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
@@ -159,8 +168,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
                 UnreadIn(conversation, entries)))
             .ToList();
 
-        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers);
+        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene);
         activeTabId = strip.ActiveId;
+        if (strip.SceneToggled)
+            scene.OnlyScene = !scene.OnlyScene;
 
         if (ConversationOf(strip.CloseId) is { } closed)
             Close(closed);
@@ -189,7 +200,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
         DrawMessages(activeTab, shows, entries, inputBar.HeightFor(activeTab));
+        inputBar.HidePreview = Editor.IsOpen;
+        inputBar.UseWindow = configuration.UseWritingWindow;
         inputBar.Draw(activeTab);
+        Editor.Follow(activeTab);
+        if (inputBar.TakeWindowRequest())
+            Editor.Write();
     }
 
     private Conversation? ConversationOf(Guid tabId) =>
@@ -223,7 +239,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         var state = StateOf(tab, entries);
         return tab.ShowUnread && tab.Id != activeTabId
-            ? entries.Count(entry => entry.LastId > state.SeenId && tab.Shows(entry.Type))
+            ? entries.Count(entry => entry.LastId > state.SeenId && tab.Shows(entry.Type) && !scene.Hides(entry))
             : 0;
     }
 
@@ -267,11 +283,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ImGui.PushTextWrapPos(0f);
         foreach (var entry in entries)
         {
-            if (!shows(entry))
+            if (!shows(entry) || scene.Hides(entry))
                 continue;
 
+            var top = ImGui.GetCursorScreenPos().Y;
             var hit = ChatMessageRenderer.Draw(
                 entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf);
+            MarkLine(entry, top);
             if (hit.Hovered || hit.Link is not null)
             {
                 hoveredEntry = entry;
@@ -297,6 +315,29 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         state.ScrolledId = newest;
         state.SeenId = LatestId(entries);
+    }
+
+    /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
+    private void MarkLine(ChatEntry entry, float top)
+    {
+        var mention = entry.IsMention && configuration.HighlightMentions;
+        if (!mention && !scene.IsMember(entry))
+            return;
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var left = ImGui.GetWindowPos().X + 2 * scale;
+        var bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
+        var color = mention ? Theme.Gold : Theme.Accent;
+        var draw = ImGui.GetWindowDrawList();
+
+        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + 3 * scale, bottom), ImGui.GetColorU32(color));
+
+        if (mention)
+        {
+            var right = ImGui.GetWindowPos().X + ImGui.GetWindowSize().X;
+            draw.AddRectFilled(
+                new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(color with { W = 0.12f }));
+        }
     }
 
     private Vector4? ColorOf(ChatLink link) => link switch
@@ -368,6 +409,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             settings.AddTab(ChatTab.Empty());
 
         ImGui.Separator();
+        if (scene.Count > 0 && ImGui.Selectable(L.EndScene))
+            scene.Clear();
+
         if (ImGui.Selectable(L.ClearChat))
         {
             chatLog.Clear();

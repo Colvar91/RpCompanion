@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 using RpCompanion.Localization;
@@ -30,6 +31,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private string sentFrom = string.Empty;
     private bool inputActive;
     private bool cursorToEnd;
+    private int caret;
+    private double caretMovedAt;
     private string input = string.Empty;
     private string? error;
     private (string Text, string Draft, Task<string?> Result)? pendingSend;
@@ -44,6 +47,52 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private static float PreviewHeight => ImGui.GetTextLineHeightWithSpacing() * PreviewLines;
 
     public void Focus() => focusRequested = true;
+
+    /// <summary>Der Text, an dem gerade geschrieben wird.</summary>
+    public string Draft
+    {
+        get => input;
+        set => input = value;
+    }
+
+    /// <summary>Das Schreibfenster ist offen und zeigt den Text selbst.</summary>
+    public bool HidePreview { get; set; }
+
+    /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
+    public bool UseWindow { get; set; }
+
+    private bool windowRequested;
+
+    /// <summary>Wahr, wenn seit der letzten Abfrage jemand zu schreiben begonnen hat.</summary>
+    public bool TakeWindowRequest()
+    {
+        var requested = windowRequested;
+        windowRequested = false;
+        return requested;
+    }
+
+    public string? OlderEntry() => history.Older(input);
+
+    public string? NewerEntry() => history.Newer();
+
+    /// <summary>Wohin Text in diesem Tab geht, für Menschen.</summary>
+    public string TargetLabel(ChatTab tab)
+    {
+        if (SendChannels.IsTell(tab.SendCommand))
+            return L.WhisperHint(tab.Name);
+
+        var label = tab.SendCommand.Length > 0
+            ? SendChannels.LabelFor(tab.SendCommand)
+            : chatSender.CurrentChannelLabel;
+        return label.Length > 0 ? label : L.Channel;
+    }
+
+    public string CounterFor(ChatTab tab)
+    {
+        var parts = SplitFor(tab).Parts.Count;
+        var count = $"{input.Length}/{MessageSplitter.MaxInputChars}";
+        return parts > 1 ? $"{count} ({L.MessageCount(parts)})" : count;
+    }
 
     public void Insert(string text)
     {
@@ -99,9 +148,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         DrawChannelButton(tab);
 
         var split = SplitFor(tab);
-        var counter = split.Parts.Count > 1
-            ? $"{input.Length}/{MessageSplitter.MaxInputChars} ({L.MessageCount(split.Parts.Count)})"
-            : $"{input.Length}/{MessageSplitter.MaxInputChars}";
+        var counter = CounterFor(tab);
 
         // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt.
         var showCounter = input.Length >= 200 || split.Parts.Count > 1;
@@ -109,6 +156,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         ImGui.SameLine();
         ImGui.SetNextItemWidth(
             showCounter ? -(ImGui.CalcTextSize(counter).X + ImGui.GetStyle().ItemSpacing.X) : -1f);
+
+        if (focusRequested && UseWindow)
+        {
+            focusRequested = false;
+            windowRequested = true;
+        }
 
         if (focusRequested)
         {
@@ -142,7 +195,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         }
     }
 
-    private SplitResult SplitFor(ChatTab tab)
+    public SplitResult SplitFor(ChatTab tab)
     {
         var text = SendChannels.Compose(input, tab.SendCommand);
         if (cachedSplit is not { } cached || cached.Text != text)
@@ -156,7 +209,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     // Bei langem Text oder mehreren Teilen: Das einzeilige Feld zeigt nicht mehr alles.
     private bool ShowsPreview(ChatTab tab) =>
-        input.Length > 0 && (overflows || SplitFor(tab).Parts.Count > 1);
+        !HidePreview && input.Length > 0 && (overflows || SplitFor(tab).Parts.Count > 1);
 
     /// <summary>Der ganze Text umbrochen und gefärbt, als ein Block wie später im Verlauf.</summary>
     private void DrawPreview(ChatTab tab)
@@ -166,15 +219,20 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             return;
 
         var wasAtBottom = ImGui.GetScrollY() >= ImGui.GetScrollMaxY() - 1f;
+        DrawColoredDraft(tab);
+
+        // Beim Tippen am Ende bleiben, außer der Nutzer hat hochgescrollt.
+        if (wasAtBottom)
+            ImGui.SetScrollHereY(1f);
+    }
+
+    public void DrawColoredDraft(ChatTab tab)
+    {
         var (isEmote, segments) = HighlightSegmenter.Input(SendChannels.Compose(input, tab.SendCommand));
         ChatMessageRenderer.DrawColored(
             segments,
             isEmote ? ChatColors.Emote : ChatColors.Speech,
             isEmote ? ChatColors.Speech : ChatColors.Emote);
-
-        // Beim Tippen am Ende bleiben, außer der Nutzer hat hochgescrollt.
-        if (wasAtBottom)
-            ImGui.SetScrollHereY(1f);
     }
 
     private void DrawProgress()
@@ -257,9 +315,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private bool DrawHighlightedInput(ChatTab tab)
     {
         var emoteByDefault = tab.SendCommand == "/em";
-        var isEmote = HighlightSegmenter.Input(input, emoteByDefault).IsEmote;
 
-        using (ImRaii.PushColor(ImGuiCol.Text, isEmote ? ChatColors.Emote : ChatColors.Speech))
+        // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
+        using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
         {
             var clipboard = PreparePaste();
 
@@ -278,13 +336,17 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         inputActive = ImGui.IsItemActive();
 
+        // Auch ein Klick in die Zeile öffnet das Schreibfenster.
+        if (UseWindow && ImGui.IsItemActivated())
+            windowRequested = true;
+
         var submitted = ImGui.IsItemDeactivated()
             && (ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter));
 
         overflows = ImGui.CalcTextSize(input).X
             > ImGui.GetItemRectSize().X - ImGui.GetStyle().FramePadding.X * 2;
 
-        DrawHighlights(emoteByDefault);
+        DrawText(emoteByDefault);
         return submitted;
     }
 
@@ -323,6 +385,13 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
                 data.SelectionEnd = data.BufTextLen;
             }
 
+            var position = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
+            if (position != caret)
+            {
+                caret = position;
+                caretMovedAt = ImGui.GetTime();
+            }
+
             return 0;
         }
 
@@ -342,53 +411,38 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         return 0;
     }
 
-    private void DrawHighlights(bool emoteByDefault)
+    /// <summary>Zeichnet Text und Cursor über das unsichtbare Feld.</summary>
+    private void DrawText(bool emoteByDefault)
     {
-        var (isEmote, segments) = HighlightSegmenter.Input(input, emoteByDefault);
-        if (!segments.Any(segment => segment.IsHighlighted))
-            return;
-
         var frameMin = ImGui.GetItemRectMin();
         var frameMax = ImGui.GetItemRectMax();
         var textOrigin = frameMin + ImGui.GetStyle().FramePadding;
+        var active = ImGui.IsItemActive();
 
         // Langer Text ist nur bei aktivem Feld seitlich verschoben.
-        if (ImGui.IsItemActive())
+        if (active)
         {
             var state = ImGuiP.GetInputTextState(ImGuiP.GetItemID());
             if (!state.IsNull)
                 textOrigin.X -= state.ScrollX;
         }
 
-        var drawList = ImGui.GetWindowDrawList();
-        var color = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
-        var start = 0;
+        var (isEmote, segments) = HighlightSegmenter.Input(input, emoteByDefault);
+        var normal = ImGui.GetColorU32(isEmote ? ChatColors.Emote : ChatColors.Speech);
+        var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
 
-        foreach (var segment in segments)
+        InputTextPainter.DrawLine(textOrigin, input, 0, segments, normal, highlighted, frameMin, frameMax);
+
+        if (active)
         {
-            var end = start + segment.Text.Length;
-            if (segment.IsHighlighted)
-            {
-                var left = Math.Max(frameMin.X, textOrigin.X + ImGui.CalcTextSize(input[..start]).X);
-                var right = Math.Min(frameMax.X, textOrigin.X + ImGui.CalcTextSize(input[..end]).X);
-                if (left < right)
-                {
-                    // Immer den ganzen Text zeichnen und nur den Abschnitt sichtbar lassen:
-                    // So liegen die Zeichen exakt auf denen des Eingabefelds.
-                    drawList.PushClipRect(new Vector2(left, frameMin.Y), new Vector2(right, frameMax.Y), true);
-
-                    // Zweimal, damit an den Kanten nicht die Grundfarbe durchschimmert.
-                    drawList.AddText(textOrigin, color, input);
-                    drawList.AddText(textOrigin, color, input);
-                    drawList.PopClipRect();
-                }
-            }
-
-            start = end;
+            var draw = ImGui.GetWindowDrawList();
+            draw.PushClipRect(frameMin, frameMax, true);
+            InputTextPainter.DrawCaret(textOrigin, input, caret, normal, caretMovedAt);
+            draw.PopClipRect();
         }
     }
 
-    private void Submit(ChatTab tab)
+    public void Submit(ChatTab tab)
     {
         // Enter bei leerem Feld verlässt nur die Eingabe, wie im Spiel.
         if (string.IsNullOrWhiteSpace(input) || pendingSend is not null)

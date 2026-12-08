@@ -45,6 +45,7 @@ public static class MessageMerger
     public static ChatEntry Merge(ChatEntry block, ChatEntry next) => block with
     {
         Text = $"{block.Text} {next.Text}",
+        IsMention = block.IsMention || next.IsMention,
         Links = [.. block.Links, .. ChatLinks.Shift(next.Links, block.Text.Length + 1)],
         LastId = next.LastId,
         LastTime = next.LastTime,

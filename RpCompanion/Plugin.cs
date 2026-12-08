@@ -6,6 +6,7 @@ using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using RpCompanion.Localization;
+using RpCompanion.Models;
 using RpCompanion.Services;
 using RpCompanion.Windows;
 
@@ -57,7 +58,8 @@ public sealed class Plugin : IDalamudPlugin
         ApplyCutsceneSetting();
         ScreenClamp.Enabled = configuration.ClampToScreen;
 
-        chatLog = new ChatLogService(ChatGui, Log, configuration);
+        var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
+        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
 
         chatSender = new ChatSender(Framework, ClientState, Log);
         fonts = new ChatFonts(PluginInterface.UiBuilder.FontAtlas);
@@ -66,21 +68,24 @@ public sealed class Plugin : IDalamudPlugin
             configuration,
             SaveConfiguration,
             TextureProvider,
-            Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"));
+            Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
+            archive);
         windowSystem.AddWindow(settings);
 
         var items = new ItemInfoService(DataManager, Log);
         var itemTooltip = new ItemTooltip(items, TextureProvider);
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
-        var chatMenu = new ChatMenu(chatActions, items);
+        var scene = new Scene();
+        var chatMenu = new ChatMenu(chatActions, items, scene);
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, () => ClientState.IsLoggedIn, IsInCutscene)
+            fonts, itemTooltip, chatMenu, chatActions, scene, () => ClientState.IsLoggedIn, IsInCutscene)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
         windowSystem.AddWindow(chatWindow);
+        windowSystem.AddWindow(chatWindow.Editor);
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
         tellRequests = new TellRequestWatcher(GameInterop, Log, chatWindow.RequestWhisper);
@@ -151,6 +156,11 @@ public sealed class Plugin : IDalamudPlugin
     // Haken auch "sichtbar lassen" bedeuten kann, wird das dann abgeschaltet.
     private void ApplyCutsceneSetting() =>
         PluginInterface.UiBuilder.DisableCutsceneUiHide = !configuration.HideInCutscenes;
+
+    private static (string Name, string World)? OwnCharacter() =>
+        ObjectTable.LocalPlayer is { } me
+            ? (me.Name.TextValue, me.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty)
+            : null;
 
     private static bool IsInCutscene() =>
         Condition[ConditionFlag.OccupiedInCutSceneEvent]

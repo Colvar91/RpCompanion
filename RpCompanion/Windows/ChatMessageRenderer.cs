@@ -29,7 +29,7 @@ public static class ChatMessageRenderer
             ImGui.SameLine();
         }
 
-        var line = Format(entry, showWorld);
+        var line = ChatLine.Format(entry, showWorld);
         var links = ChatLinks.ForLine(entry, line);
         var (segments, highlightColor) = Highlights(entry);
         var highlighted = segments.Any(segment => segment.IsHighlighted);
@@ -131,23 +131,5 @@ public static class ChatMessageRenderer
         // Platz im Layout belegen, damit Abstände und Scrollen stimmen.
         ImGui.Dummy(new Vector2(width, lines * lineHeight));
         return hoveredLink;
-    }
-
-    private static string Format(ChatEntry entry, bool showWorld)
-    {
-        var sender = entry.SenderName;
-        if (showWorld && sender.Length > 0 && entry.SenderWorld is { Length: > 0 } world)
-            sender = $"{sender} ({world})";
-
-        return entry.Type switch
-        {
-            _ when sender.Length == 0 => entry.Text,
-            // Bei Standard-Emotes enthält der Text den Namen bereits.
-            XivChatType.StandardEmote => entry.Text,
-            XivChatType.CustomEmote => $"{sender} {entry.Text}",
-            XivChatType.TellOutgoing => $">> {sender}: {entry.Text}",
-            XivChatType.TellIncoming => $"{sender} >> {entry.Text}",
-            _ => $"{sender}: {entry.Text}",
-        };
     }
 }

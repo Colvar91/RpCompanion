@@ -22,12 +22,24 @@ public sealed class ChatLogService : IDisposable
     private IReadOnlyList<ChatEntry> snapshot = [];
     private bool snapshotOutdated;
     private long lastId;
+    private long lastSoundTick;
 
-    public ChatLogService(IChatGui chatGui, IPluginLog log, Configuration configuration)
+    private readonly Func<(string Name, string World)?> character;
+    private readonly ChatArchive archive;
+
+    /// <param name="character">Der eigene Charakter, null wenn keiner angemeldet ist.</param>
+    public ChatLogService(
+        IChatGui chatGui,
+        IPluginLog log,
+        Configuration configuration,
+        Func<(string Name, string World)?> character,
+        ChatArchive archive)
     {
         this.chatGui = chatGui;
         this.log = log;
         this.configuration = configuration;
+        this.character = character;
+        this.archive = archive;
 
         chatGui.ChatMessage += OnChatMessage;
     }
@@ -93,12 +105,49 @@ public sealed class ChatLogService : IDisposable
                 SenderWorldId = player?.World.RowId ?? 0,
             };
 
+            if (character() is { } me)
+            {
+                entry = Recognize(entry, me.Name);
+
+                // Jeder Teil einzeln, so wie er ankommt.
+                if (configuration.SaveHistory)
+                    archive.Write(entry, $"{me.Name} {me.World}");
+            }
+
+            Notify(entry);
             Add(entry);
         }
         catch (Exception ex)
         {
             log.Error(ex, "Chatnachricht konnte nicht verarbeitet werden.");
         }
+    }
+
+    /// <summary>Merkt sich, ob die Nachricht von einem selbst ist oder einen anspricht.</summary>
+    private ChatEntry Recognize(ChatEntry entry, string ownName)
+    {
+        var isOwn = entry.Type == XivChatType.TellOutgoing || entry.SenderName == ownName;
+        var isMention = !isOwn && ChatLinks.SenderOf(entry) is not null
+            && MentionFinder.Mentions(entry.Text, MentionFinder.NamesFor(ownName, configuration.MentionWords));
+
+        return entry with { IsOwn = isOwn, IsMention = isMention };
+    }
+
+    private void Notify(ChatEntry entry)
+    {
+        if (configuration.NotificationSound == 0
+            || !(entry.IsMention || entry.Type == XivChatType.TellIncoming))
+        {
+            return;
+        }
+
+        // Mehrteilige Nachrichten sollen nur einmal klingen.
+        var now = Environment.TickCount64;
+        if (now - lastSoundTick < 4000)
+            return;
+
+        lastSoundTick = now;
+        GameSound.Play(configuration.NotificationSound);
     }
 
     private void Add(ChatEntry entry)

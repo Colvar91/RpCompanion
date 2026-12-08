@@ -1,0 +1,255 @@
+using System.Numerics;
+using System.Text;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
+using Dalamud.Interface.Windowing;
+using RpCompanion.Localization;
+using RpCompanion.Models;
+
+namespace RpCompanion.Windows;
+
+/// <summary>
+/// Das Schreibfenster: ein verschiebbares, mehrzeiliges Eingabefeld, das schon beim
+/// Tippen färbt. Oben stehen Kanal und Zahl der Nachrichten, Enter sendet, Escape
+/// schließt. Es bearbeitet denselben Entwurf wie die Eingabezeile.
+/// </summary>
+public sealed class EditorWindow : ThemedWindow
+{
+    private const string TextBoxId = "##editor";
+
+    private readonly ChatInputBar inputBar;
+    private readonly Func<bool> isEnabled;
+    private readonly Func<bool> isVisible;
+
+    private ChatTab? target;
+    private bool focusRequested;
+    private bool cursorToEnd;
+    private int caret;
+    private double caretMovedAt;
+
+    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible)
+        : base("RP Editor###RpCompanionEditor")
+    {
+        this.inputBar = inputBar;
+        this.isEnabled = isEnabled;
+        this.isVisible = isVisible;
+
+        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+        Size = new Vector2(460, 170);
+        SizeCondition = ImGuiCond.FirstUseEver;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(310, 120),
+            MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
+        };
+
+        // Escape behandelt das Textfeld selbst.
+        RespectCloseHotkey = false;
+    }
+
+    /// <summary>Öffnet das Fenster zum Schreiben, mit dem Cursor am Ende.</summary>
+    public void Write()
+    {
+        IsOpen = true;
+        focusRequested = true;
+    }
+
+    /// <summary>Jeden Frame vom Chatfenster aufgerufen: Das Fenster folgt dem gewählten Tab.</summary>
+    public void Follow(ChatTab tab)
+    {
+        target = tab;
+        if (!isEnabled())
+            IsOpen = false;
+    }
+
+    public override bool DrawConditions() => isVisible();
+
+    public override void PreDraw()
+    {
+        // Beim ersten Mal in der Mitte, danach dort, wohin man es geschoben hat.
+        ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.FirstUseEver, new Vector2(0.5f, 0.5f));
+        base.PreDraw();
+    }
+
+    public override void Draw()
+    {
+        if (target is null)
+            return;
+
+        DrawHeader(target);
+        DrawTextBox(target, ImGui.GetContentRegionAvail());
+    }
+
+    /// <summary>Links wohin der Text geht, rechts wie viel es wird, dazu das Schließkreuz.</summary>
+    private void DrawHeader(ChatTab tab)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var split = inputBar.SplitFor(tab);
+        var failed = split.Error is not null && inputBar.Draft.Length > 0;
+
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextColored(ColorFor(tab, inputBar.Draft), inputBar.TargetLabel(tab));
+
+        var counter = inputBar.CounterFor(tab);
+        var closeWidth = ImGui.GetFrameHeight();
+        var right = ImGui.GetWindowContentRegionMax().X;
+
+        ImGui.SameLine(right - closeWidth - ImGui.CalcTextSize(counter).X - 8 * scale);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextColored(failed ? ChatColors.Error : Theme.Muted, counter);
+        if (failed && ImGui.IsItemHovered())
+        {
+            using var tooltip = ImRaii.Tooltip();
+            ImGui.TextUnformatted(split.Error!);
+        }
+
+        ImGui.SameLine(right - closeWidth);
+        if (ImGui.Button("×##close", new Vector2(closeWidth, closeWidth)))
+            IsOpen = false;
+    }
+
+    private void DrawTextBox(ChatTab tab, Vector2 size)
+    {
+        var style = ImGui.GetStyle();
+        var wrapWidth = size.X - style.FramePadding.X * 2 - style.ScrollbarSize - 4 * ImGuiHelpers.GlobalScale;
+        static float Measure(string text) => ImGui.CalcTextSize(text).X;
+
+        var before = inputBar.Draft;
+        var text = SoftWrap.Apply(before, wrapWidth, Measure);
+
+        if (focusRequested)
+        {
+            focusRequested = false;
+            cursorToEnd = true;
+            ImGui.SetWindowFocus();
+            ImGui.SetKeyboardFocusHere();
+        }
+
+        // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
+        using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
+        {
+            ImGui.InputTextMultiline(
+                TextBoxId,
+                ref text,
+                MessageSplitter.MaxInputChars * 4,
+                size,
+                // Enter sendet; Strg+Enter ergäbe einen Umbruch, den das Spiel nicht kennt.
+                ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine,
+                (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, wrapWidth));
+        }
+
+        var active = ImGui.IsItemActive();
+        var left = ImGui.IsItemDeactivated();
+        var cancelled = left && ImGui.IsKeyPressed(ImGuiKey.Escape);
+        var send = left && !cancelled
+            && (ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter));
+
+        // Escape würde sonst alles seit dem Anklicken verwerfen.
+        var draft = cancelled ? before : text.Replace("\r", string.Empty).Replace('\n', ' ');
+        inputBar.Draft = draft;
+
+        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active);
+
+        if (cancelled)
+            IsOpen = false;
+        else if (send)
+            Send(tab);
+    }
+
+    private int OnTextEvent(ImGuiInputTextCallbackDataPtr data, float wrapWidth)
+    {
+        // Alt+Pfeil blättert durch Gesendetes; ohne Alt bewegen die Pfeile den Cursor.
+        if (ImGui.GetIO().KeyAlt)
+        {
+            var entry = ImGui.IsKeyPressed(ImGuiKey.UpArrow) ? inputBar.OlderEntry()
+                : ImGui.IsKeyPressed(ImGuiKey.DownArrow) ? inputBar.NewerEntry()
+                : null;
+
+            if (entry is not null)
+            {
+                data.DeleteChars(0, data.BufTextLen);
+                data.InsertChars(0, entry);
+            }
+        }
+
+        if (SoftWrap.Apply(data.BufTextSpan, wrapWidth, text => ImGui.CalcTextSize(text).X))
+            data.BufDirty = true;
+
+        if (cursorToEnd)
+        {
+            cursorToEnd = false;
+            data.CursorPos = data.SelectionStart = data.SelectionEnd = data.BufTextLen;
+        }
+
+        var position = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
+        if (position != caret)
+        {
+            caret = position;
+            caretMovedAt = ImGui.GetTime();
+        }
+
+        return 0;
+    }
+
+    private static Vector4 ColorFor(ChatTab tab, string draft) =>
+        HighlightSegmenter.Input(draft, tab.SendCommand == "/em").IsEmote ? ChatColors.Emote : ChatColors.Speech;
+
+    /// <summary>Zeichnet Text und Cursor im selben Scrollbereich, in dem das Feld liegt.</summary>
+    private void DrawText(ChatTab tab, string wrapped, bool active)
+    {
+        var padding = ImGui.GetStyle().FramePadding;
+
+        // Öffnet den Scrollbereich des Textfelds erneut, um hineinzuzeichnen.
+        using var child = ImRaii.Child(TextBoxId);
+        if (!child.Success)
+            return;
+
+        var (isEmote, segments) = HighlightSegmenter.Input(wrapped, tab.SendCommand == "/em");
+        var normal = ImGui.GetColorU32(isEmote ? ChatColors.Emote : ChatColors.Speech);
+        var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
+
+        var clipMin = ImGui.GetWindowPos();
+        var clipMax = clipMin + ImGui.GetWindowSize();
+        var origin = clipMin + padding - new Vector2(0, ImGui.GetScrollY());
+        var lineHeight = ImGui.GetTextLineHeight();
+        var lines = wrapped.Split('\n');
+        var lineStart = 0;
+
+        for (var number = 0; number < lines.Length; number++)
+        {
+            var line = lines[number];
+            var position = origin + new Vector2(0, number * lineHeight);
+
+            // Nur zeichnen, was zu sehen ist.
+            if (position.Y + lineHeight >= clipMin.Y && position.Y <= clipMax.Y)
+            {
+                InputTextPainter.DrawLine(
+                    position, line, lineStart, segments, normal, highlighted, clipMin, clipMax);
+
+                if (active && caret >= lineStart && caret <= lineStart + line.Length)
+                    InputTextPainter.DrawCaret(position, line, caret - lineStart, normal, caretMovedAt);
+            }
+
+            lineStart += line.Length + 1;
+        }
+    }
+
+    private void Send(ChatTab tab)
+    {
+        // Enter bei leerem Feld schließt nur, wie im Spiel.
+        if (!string.IsNullOrWhiteSpace(inputBar.Draft))
+        {
+            // Was nicht gesendet werden kann, bleibt stehen.
+            if (inputBar.SplitFor(tab).Error is not null)
+            {
+                Write();
+                return;
+            }
+
+            inputBar.Submit(tab);
+        }
+
+        IsOpen = false;
+    }
+}

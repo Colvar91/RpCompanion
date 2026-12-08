@@ -60,6 +60,55 @@ public static class L
         "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
 
+    // Verlauf, Ansprache und Szene
+    public static string SaveHistory => T(
+        "Chatverlauf als Textdateien speichern", "Save chat history to text files", "Enregistrer le chat dans des fichiers texte", "チャットログをテキストに保存");
+
+    public static string SaveHistoryHint => T(
+        "Auch was andere schreiben, samt Flüstern. Die Dateien bleiben auf deinem Rechner.", "Includes what others write, tells too. The files stay on your computer.", "Contient aussi les messages des autres, privés compris. Les fichiers restent sur votre ordinateur.", "他の人の発言（Tellを含む）も保存します。ファイルはこのPCにのみ置かれます。");
+
+    public static string OpenFolder => T(
+        "Ordner öffnen", "Open folder", "Ouvrir le dossier", "フォルダーを開く");
+
+    public static string MentionHeading => T(
+        "Ansprache", "Mentions", "Mentions", "呼びかけ");
+
+    public static string HighlightMentions => T(
+        "Nachrichten mit deinem Namen hervorheben", "Highlight messages with your name", "Surligner les messages avec votre nom", "自分の名前を含む発言を強調");
+
+    public static string MentionWords => T(
+        "Weitere Namen (mit Komma)", "More names (comma separated)", "Autres noms (virgules)", "その他の名前（カンマ区切り）");
+
+    public static string NotificationSound => T(
+        "Ton bei Ansprache und Flüstern", "Sound for mentions and tells", "Son pour mentions et messages privés", "呼びかけ・Tellの効果音");
+
+    public static string SoundOff => T(
+        "Kein Ton", "No sound", "Aucun son", "なし");
+
+    public static string AddToScene => T(
+        "Zur Szene hinzufügen", "Add to scene", "Ajouter à la scène", "シーンに追加");
+
+    public static string RemoveFromScene => T(
+        "Aus der Szene entfernen", "Remove from scene", "Retirer de la scène", "シーンから外す");
+
+    public static string ShowEveryone => T(
+        "Wieder alle zeigen", "Show everyone again", "Afficher tout le monde", "全員を表示");
+
+    public static string EndScene => T(
+        "Szene beenden", "End scene", "Terminer la scène", "シーンを終了");
+
+    public static string OnlyScene(int count) => T(
+        $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
+        $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
+
+    // Großes Schreibfenster
+    public static string EditorTitle => T(
+        "Schreibfenster", "Writing window", "Fenêtre d'écriture", "入力ウィンドウ");
+
+    public static string UseWritingWindow => T(
+        "Zum Schreiben ein eigenes Fenster öffnen", "Open a separate window for writing",
+        "Écrire dans une fenêtre à part", "入力用のウィンドウを開く");
+
     // Menü zu Namen, Links und Nachrichten
     public static string TellNotToSelf => T(
         "Flüstern (nicht an dich selbst)", "Tell (not to yourself)",
@@ -247,12 +296,6 @@ public static class L
     public static string MessagesInMemory => T(
         "Nachrichten im Speicher", "Messages kept", "Messages conservés", "保持するメッセージ数");
 
-    public static string HistoryNotSaved => T(
-        "Der Verlauf wird nicht dauerhaft gespeichert.",
-        "The history is not saved permanently.",
-        "L'historique n'est pas enregistré de façon permanente.",
-        "ログは永続的に保存されません。");
-
     // Die Überschrift bleibt auch in fremder Sprache auffindbar.
     public static string LanguageHeading => T("Sprache / Language", "Language", "Langue / Language", "言語 / Language");
 
@@ -270,8 +313,6 @@ public static class L
 
     public static string ShowWorldNames => T(
         "Servernamen anzeigen", "Show world names", "Afficher le nom du monde", "ワールド名を表示");
-
-    public static string AnimateBanner => T("Banner animieren", "Animate banner", "Animer la bannière", "バナーを動かす");
 
     public static string FontSizeHint => T(
         "Die Schriftgröße stellst du je Tab unter \"Chat-Tabs\" ein.",

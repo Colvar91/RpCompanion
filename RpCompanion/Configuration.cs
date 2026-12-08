@@ -30,6 +30,21 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Werbung von Gil-Händlern nicht anzeigen.</summary>
     public bool HideGilAdverts { get; set; } = true;
 
+    /// <summary>Zum Schreiben das große, verschiebbare Fenster öffnen.</summary>
+    public bool UseWritingWindow { get; set; } = true;
+
+    /// <summary>Den Chat zusätzlich in Textdateien schreiben.</summary>
+    public bool SaveHistory { get; set; }
+
+    /// <summary>Nachrichten hervorheben, in denen der eigene Name fällt.</summary>
+    public bool HighlightMentions { get; set; } = true;
+
+    /// <summary>Weitere Namen, auf die geachtet wird, mit Komma getrennt.</summary>
+    public string MentionWords { get; set; } = string.Empty;
+
+    /// <summary>Ton bei Ansprache und Flüstern: 1 bis 16 wie &lt;se.1&gt;, 0 = keiner.</summary>
+    public int NotificationSound { get; set; }
+
     /// <summary>Maximale Anzahl Nachrichten, die im Speicher gehalten werden.</summary>
     public int MaxChatMessages { get; set; } = 500;
 
@@ -41,9 +56,6 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Das Chatfenster während Zwischensequenzen ausblenden.</summary>
     public bool HideInCutscenes { get; set; } = true;
-
-    /// <summary>Bewegung im Banner der Einstellungen.</summary>
-    public bool AnimateBanner { get; set; } = true;
 
     /// <summary>Verschieben und Größenänderung des Chatfensters sperren.</summary>
     public bool LockWindow { get; set; }

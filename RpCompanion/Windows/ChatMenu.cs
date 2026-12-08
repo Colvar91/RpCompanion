@@ -10,7 +10,7 @@ namespace RpCompanion.Windows;
 /// Das Menü zu einem angeklickten Namen, Link oder einer Nachricht. Wer neben die
 /// Links klickt, bekommt die Aktionen zur Person, die geschrieben hat.
 /// </summary>
-public sealed class ChatMenu(ChatActions actions, ItemInfoService items)
+public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene scene)
 {
     private const string PopupId = "##chatmenu";
 
@@ -99,6 +99,19 @@ public sealed class ChatMenu(ChatActions actions, ItemInfoService items)
                 actions.OpenAdventurerPlate(player);
             if (ImGui.Selectable(L.FriendRequest))
                 actions.SendFriendRequest(player);
+        }
+
+        if (!possible.IsSelf)
+        {
+            if (scene.Contains(player.Name, player.World))
+            {
+                if (ImGui.Selectable(L.RemoveFromScene))
+                    scene.Remove(player.Name, player.World);
+            }
+            else if (ImGui.Selectable(L.AddToScene))
+            {
+                scene.Add(player.Name, player.World);
+            }
         }
 
         if (ImGui.Selectable(L.CopyName))

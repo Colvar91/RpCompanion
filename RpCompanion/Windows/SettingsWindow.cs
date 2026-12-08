@@ -32,6 +32,7 @@ public sealed class SettingsWindow : ThemedWindow
 
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
+    private readonly ChatArchive archive;
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
@@ -43,11 +44,13 @@ public sealed class SettingsWindow : ThemedWindow
         Configuration configuration,
         Action saveConfiguration,
         ITextureProvider textures,
-        string imageDirectory)
+        string imageDirectory,
+        ChatArchive archive)
         : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
         this.saveConfiguration = saveConfiguration;
+        this.archive = archive;
         this.textures = textures;
         this.imageDirectory = imageDirectory;
         tabsPage = new TabsPage(configuration, saveConfiguration);
@@ -110,7 +113,7 @@ public sealed class SettingsWindow : ThemedWindow
 
         var width = ImGui.GetWindowWidth();
         var bannerBottom = width * AnimatedBanner.Height / AnimatedBanner.Width;
-        banner.Draw(width, configuration.AnimateBanner);
+        banner.Draw(width);
         DrawCloseButton(width);
 
         ImGui.SetCursorPos(new Vector2(margin, bannerBottom));
@@ -204,6 +207,7 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.OpenOnStart, configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
         Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
+        Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
         Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Toggle(L.ClampToScreen, configuration.ClampToScreen, v => configuration.ClampToScreen = v);
@@ -217,9 +221,44 @@ public sealed class SettingsWindow : ThemedWindow
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
-        Hint(L.HistoryNotSaved);
+        Toggle(L.SaveHistory, configuration.SaveHistory, v => configuration.SaveHistory = v);
+        Hint(L.SaveHistoryHint);
+        if (ImGui.Button(L.OpenFolder))
+            archive.OpenFolder();
 
+        DrawMentions();
         DrawLanguage();
+    }
+
+    private void DrawMentions()
+    {
+        Theme.Heading(L.MentionHeading);
+
+        Toggle(L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v);
+
+        var words = configuration.MentionWords;
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        if (ImGui.InputText(L.MentionWords, ref words, 200))
+            configuration.MentionWords = words;
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            saveConfiguration();
+
+        static string Name(int sound) => sound == 0 ? L.SoundOff : $"<se.{sound}>";
+
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        using var combo = ImRaii.Combo(L.NotificationSound, Name(configuration.NotificationSound));
+        if (!combo.Success)
+            return;
+
+        for (var sound = 0; sound <= GameSound.Count; sound++)
+        {
+            if (!ImGui.Selectable(Name(sound), sound == configuration.NotificationSound))
+                continue;
+
+            configuration.NotificationSound = sound;
+            saveConfiguration();
+            GameSound.Play(sound);
+        }
     }
 
     private void DrawLanguage()
@@ -264,7 +303,6 @@ public sealed class SettingsWindow : ThemedWindow
 
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
-        Toggle(L.AnimateBanner, configuration.AnimateBanner, v => configuration.AnimateBanner = v);
         Hint(L.FontSizeHint);
 
         DrawColors();

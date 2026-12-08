@@ -16,12 +16,14 @@ public readonly record struct WhisperTab(Guid Id, string Label, string FullName,
 /// <param name="MenuTabId">Auf welchen Tab sich das Menü bezieht.</param>
 /// <param name="SettingsRequested">Zahnrad: Einstellungen öffnen.</param>
 /// <param name="CloseId">Flüstergespräch, das geschlossen werden soll, sonst leer.</param>
+/// <param name="SceneToggled">Auge: zwischen "alle" und "nur die Szene" wechseln.</param>
 public readonly record struct TabStripResult(
     Guid ActiveId,
     bool MenuRequested,
     Guid MenuTabId,
     bool SettingsRequested,
-    Guid CloseId);
+    Guid CloseId,
+    bool SceneToggled = false);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -34,7 +36,8 @@ public static class ChatTabStrip
         IReadOnlyList<ChatTab> tabs,
         Guid activeId,
         Func<ChatTab, int> unreadOf,
-        IReadOnlyList<WhisperTab> whispers)
+        IReadOnlyList<WhisperTab> whispers,
+        Scene scene)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = ImGui.GetTextLineHeight() + 9 * scale;
@@ -46,7 +49,7 @@ public static class ChatTabStrip
         {
             using var strip = ImRaii.Child(
                 "##tabstrip",
-                new Vector2(width - height - gap, height),
+                new Vector2(width - (height + gap) * (scene.Count > 0 ? 2 : 1), height),
                 false,
                 ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
 
@@ -75,8 +78,16 @@ public static class ChatTabStrip
             }
         }
 
+        if (scene.Count > 0)
+        {
+            ImGui.SameLine(0, gap);
+            var tooltip = scene.OnlyScene ? L.ShowEveryone : L.OnlyScene(scene.Count);
+            if (DrawIconButton("##scene", FontAwesomeIcon.Eye, height, scene.OnlyScene, tooltip))
+                result = result with { SceneToggled = true };
+        }
+
         ImGui.SameLine(0, gap);
-        if (DrawGear(height))
+        if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, null))
             result = result with { SettingsRequested = true };
 
         ImGui.Separator();
@@ -208,22 +219,28 @@ public static class ChatTabStrip
         }
     }
 
-    /// <summary>Quadratischer Knopf mit mittig gezeichnetem Zahnrad.</summary>
-    private static bool DrawGear(float side)
+    /// <summary>Quadratischer Knopf mit mittig gezeichnetem Symbol.</summary>
+    private static bool DrawIconButton(string id, FontAwesomeIcon symbol, float side, bool isOn, string? tooltip)
     {
-        var clicked = ImGui.InvisibleButton("##gear", new Vector2(side, side));
+        var clicked = ImGui.InvisibleButton(id, new Vector2(side, side));
         var hovered = ImGui.IsItemHovered();
         var min = ImGui.GetItemRectMin();
         var draw = ImGui.GetWindowDrawList();
 
-        if (hovered)
+        if (hovered || isOn)
             draw.AddRectFilled(min, ImGui.GetItemRectMax(), Color(Theme.Accent, 0.20f), 4 * ImGuiHelpers.GlobalScale);
+
+        if (hovered && tooltip is not null)
+        {
+            using var hint = ImRaii.Tooltip();
+            ImGui.TextUnformatted(tooltip);
+        }
 
         using (ImRaii.PushFont(UiBuilder.IconFont))
         {
-            var icon = FontAwesomeIcon.Cog.ToIconString();
+            var icon = symbol.ToIconString();
             var position = min + (new Vector2(side, side) - ImGui.CalcTextSize(icon)) / 2;
-            draw.AddText(position, Color(hovered ? Theme.Gold : Theme.Muted, 1f), icon);
+            draw.AddText(position, Color(hovered || isOn ? Theme.Gold : Theme.Muted, 1f), icon);
         }
 
         return clicked;

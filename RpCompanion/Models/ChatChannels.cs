@@ -1,4 +1,5 @@
 using Dalamud.Game.Text;
+using RpCompanion.Localization;
 
 namespace RpCompanion.Models;
 
@@ -42,6 +43,25 @@ public enum ChatChannelKind
 
 public static class ChatChannels
 {
+    public static string LabelOf(ChatChannelKind kind) => kind switch
+    {
+        ChatChannelKind.Say => L.Say,
+        ChatChannelKind.Yell => L.Yell,
+        ChatChannelKind.Shout => L.Shout,
+        ChatChannelKind.CustomEmote or ChatChannelKind.StandardEmote => L.Emote,
+        ChatChannelKind.Tell => L.Tell,
+        ChatChannelKind.Party => L.Party,
+        ChatChannelKind.Alliance => L.Alliance,
+        ChatChannelKind.PvpTeam => L.PvpTeam,
+        ChatChannelKind.FreeCompany => L.FreeCompany,
+        ChatChannelKind.NoviceNetwork => L.NoviceNetwork,
+        >= ChatChannelKind.Ls1 and <= ChatChannelKind.Ls8 => L.Linkshell(kind - ChatChannelKind.Ls1 + 1),
+        >= ChatChannelKind.Cwls1 and <= ChatChannelKind.Cwls8 =>
+            L.CrossWorldLinkshell(kind - ChatChannelKind.Cwls1 + 1),
+        ChatChannelKind.Echo => L.Echo,
+        _ => L.SystemAndOther,
+    };
+
     public static ChatChannelKind KindOf(XivChatType type) => type switch
     {
         XivChatType.Say => ChatChannelKind.Say,
