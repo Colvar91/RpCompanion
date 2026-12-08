@@ -49,6 +49,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
 
+    // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
+    private (string Name, string World)? ownCharacter;
+
     public Plugin()
     {
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
@@ -126,8 +129,10 @@ public sealed class Plugin : IDalamudPlugin
     // Beim Charakterwechsel soll der nächste weder Verlauf noch Eingaben sehen.
     private void OnLogout(int type, int code)
     {
+        chatSender.Reset();
         chatLog.Clear();
         chatWindow.ResetSession();
+        ownCharacter = null;
     }
 
     private void SaveConfiguration()
@@ -157,10 +162,13 @@ public sealed class Plugin : IDalamudPlugin
     private void ApplyCutsceneSetting() =>
         PluginInterface.UiBuilder.DisableCutsceneUiHide = !configuration.HideInCutscenes;
 
-    private static (string Name, string World)? OwnCharacter() =>
-        ObjectTable.LocalPlayer is { } me
-            ? (me.Name.TextValue, me.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty)
-            : null;
+    private (string Name, string World)? OwnCharacter()
+    {
+        if (ObjectTable.LocalPlayer is { } me)
+            ownCharacter = (me.Name.TextValue, me.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty);
+
+        return ownCharacter;
+    }
 
     private static bool IsInCutscene() =>
         Condition[ConditionFlag.OccupiedInCutSceneEvent]

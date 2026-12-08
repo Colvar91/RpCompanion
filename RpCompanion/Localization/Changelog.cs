@@ -1,0 +1,197 @@
+namespace RpCompanion.Localization;
+
+/// <summary>Eine Änderung in allen vier Sprachen.</summary>
+public sealed record Change(string De, string En, string Fr, string Ja)
+{
+    public string Text => L.Current switch
+    {
+        UiLanguage.German => De,
+        UiLanguage.French => Fr,
+        UiLanguage.Japanese => Ja,
+        _ => En,
+    };
+}
+
+public sealed record Release(string Version, DateOnly Date, params Change[] Changes);
+
+/// <summary>
+/// Was sich je Version geändert hat, neueste zuerst. Vor jeder Veröffentlichung oben
+/// ergänzen; die Tests verlangen, dass der oberste Eintrag zur Versionsnummer passt.
+/// </summary>
+public static class Changelog
+{
+    public static readonly IReadOnlyList<Release> Releases =
+    [
+        new("0.5.1.0", new DateOnly(2026, 12, 8),
+            new Change(
+                "Neue Seite \"Änderungen\" in den Einstellungen.",
+                "New \"Changelog\" page in the settings.",
+                "Nouvelle page « Nouveautés » dans les réglages.",
+                "設定に「更新履歴」ページを追加。"),
+            new Change(
+                "Kampf- und Systemmeldungen verdrängen Gespräche nicht mehr aus dem Verlauf.",
+                "Combat and system messages no longer push conversations out of the history.",
+                "Les messages de combat et système ne chassent plus les conversations de l'historique.",
+                "戦闘・システムメッセージで会話が履歴から消えないようになりました。"),
+            new Change(
+                "Wer hochgescrollt hat, bleibt an der Stelle, auch wenn der Verlauf voll ist.",
+                "Scrolled up, you now stay where you are even when the history is full.",
+                "En remontant le chat, on reste au même endroit même quand l'historique est plein.",
+                "履歴がいっぱいでも、さかのぼって読んでいる位置がずれなくなりました。"),
+            new Change(
+                "Der Chat bleibt unten, auch beim Öffnen eines Tabs oder nach Ändern der Fenstergröße.",
+                "The chat stays at the bottom, also when opening a tab or resizing the window.",
+                "Le chat reste en bas, même à l'ouverture d'un onglet ou après redimensionnement.",
+                "タブを開いたときやサイズ変更後も、最新の発言まで表示されます。"),
+            new Change(
+                "Lange japanische Nachrichten erscheinen als ein Block.",
+                "Long Japanese messages show up as one block.",
+                "Les longs messages en japonais apparaissent en un seul bloc.",
+                "長い日本語のメッセージが一つにまとまって表示されます。"),
+            new Change(
+                "Was andere Plugins aus dem Chat filtern, erscheint auch hier nicht mehr.",
+                "Messages other plugins filter out of the chat no longer appear here either.",
+                "Les messages filtrés par d'autres plugins n'apparaissent plus ici non plus.",
+                "他のプラグインが除外したメッセージはここにも表示されません。"),
+            new Change(
+                "Bei vollem Verlauf läuft der Chat deutlich flüssiger.",
+                "The chat runs much more smoothly with a full history.",
+                "Le chat est bien plus fluide avec un historique rempli.",
+                "履歴が多いときの動作が大幅に軽くなりました。"),
+            new Change(
+                "Ungesendeter Text bleibt nach dem Ausloggen nicht mehr für den nächsten Charakter liegen.",
+                "Unsent text is no longer kept for the next character after logging out.",
+                "Le texte non envoyé n'est plus conservé pour le personnage suivant après la déconnexion.",
+                "ログアウト後、未送信の文章が次のキャラクターに残らないようになりました。"),
+            new Change(
+                "Eine länger gehaltene Enter-Taste sendet keinen alten Entwurf mehr.",
+                "Holding Enter no longer sends an old draft.",
+                "Maintenir Entrée n'envoie plus un ancien brouillon.",
+                "Enterを長押ししても下書きが送信されないようになりました。"),
+            new Change(
+                "Kleinere Fehler im Schreibfenster, beim Rechtsklick und beim Speichern des Verlaufs behoben.",
+                "Fixed smaller problems in the writing window, with right-clicking and with saving the history.",
+                "Correction de petits problèmes de la fenêtre d'écriture, du clic droit et de l'enregistrement.",
+                "入力ウィンドウ・右クリック・ログ保存の不具合を修正。")),
+
+        new("0.5.0.0", new DateOnly(2026, 12, 8),
+            new Change(
+                "Verschiebbares Schreibfenster, das beim Tippen umbricht und färbt (abschaltbar).",
+                "Movable writing window that wraps and colours as you type (can be switched off).",
+                "Fenêtre d'écriture déplaçable, avec retour à la ligne et couleurs (désactivable).",
+                "入力中に折り返しと色分けをする移動可能な入力ウィンドウ（オフ可）。"),
+            new Change(
+                "Chatverlauf auf Wunsch als Textdateien speichern.",
+                "Optionally save the chat history to text files.",
+                "Enregistrement facultatif du chat dans des fichiers texte.",
+                "チャットログのテキスト保存（任意）。"),
+            new Change(
+                "Hervorhebung und Ton, wenn dein Name fällt.",
+                "Highlighting and an optional sound when your name comes up.",
+                "Surlignage et son quand votre nom est cité.",
+                "名前を呼ばれたときの強調と効果音。"),
+            new Change(
+                "Szene: Mitspieler markieren und alle anderen ausblenden.",
+                "Scene: mark your partners and hide everyone else.",
+                "Scène : marquez vos partenaires et masquez les autres.",
+                "シーン機能：相手を指定して他の人を隠せます。"),
+            new Change(
+                "Farbiger Text beim Tippen wirkt nicht mehr fett.",
+                "Coloured text no longer looks bold while typing.",
+                "Le texte coloré n'apparaît plus en gras pendant la saisie.",
+                "入力中の色付き文字が太く見える問題を修正。")),
+
+        new("0.4.0.0", new DateOnly(2026, 12, 8),
+            new Change(
+                "Namen, Gegenstände, Karten, Gruppengesuche und Webadressen sind anklickbar.",
+                "Names, items, maps, party listings and web addresses can be clicked.",
+                "Noms, objets, cartes, annonces d'équipe et adresses web sont cliquables.",
+                "名前・アイテム・マップ・募集・URLがクリックできます。"),
+            new Change(
+                "\"Flüstern\" aus den Menüs des Spiels öffnet den Gesprächs-Tab.",
+                "\"Tell\" from the game's menus opens the conversation tab.",
+                "« Message privé » dans les menus du jeu ouvre l'onglet de conversation.",
+                "ゲームのメニューのTellで会話タブが開きます。"),
+            new Change(
+                "Der Chat des Spiels bleibt vollständig ausgeblendet.",
+                "The game's chat stays hidden completely.",
+                "Le chat du jeu reste entièrement masqué.",
+                "ゲーム側のチャットは完全に非表示になります。"),
+            new Change(
+                "Werbung von Gil-Händlern wird ausgeblendet.",
+                "Gil seller adverts are hidden.",
+                "Les publicités des vendeurs de gils sont masquées.",
+                "ギル販売の宣伝を非表示。"),
+            new Change(
+                "Servernamen lassen sich ein- und ausschalten.",
+                "World names can be switched on and off.",
+                "Les noms de monde peuvent être affichés ou masqués.",
+                "ワールド名の表示を切り替え可能。")),
+
+        new("0.3.0.0", new DateOnly(2026, 12, 8),
+            new Change(
+                "Eigener Tab für jedes Flüstergespräch.",
+                "A tab for every tell conversation.",
+                "Un onglet pour chaque conversation privée.",
+                "Tellの相手ごとの会話タブ。"),
+            new Change(
+                "Gegenstände verlinken und per Tooltip ansehen.",
+                "Link items and see them in a tooltip.",
+                "Lier des objets et les consulter au survol.",
+                "アイテムのリンクとツールチップ表示。"),
+            new Change(
+                "Eigene Chatfarben und Eingabeverlauf mit den Pfeiltasten.",
+                "Your own chat colours and input history with the arrow keys.",
+                "Couleurs personnalisées et historique de saisie avec les flèches.",
+                "チャット色の変更と矢印キーでの入力履歴。")),
+
+        new("0.2.1.0", new DateOnly(2026, 12, 8),
+            new Change(
+                "Fenster lassen sich nicht mehr aus dem Bild schieben.",
+                "Windows can no longer be dragged off screen.",
+                "Les fenêtres ne peuvent plus sortir de l'écran.",
+                "ウィンドウが画面外に出ないようになりました。")),
+
+        new("0.2.0.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Oberfläche auf Deutsch, Englisch, Französisch und Japanisch.",
+                "Interface in English, German, French and Japanese.",
+                "Interface en français, anglais, allemand et japonais.",
+                "日本語・英語・ドイツ語・フランス語に対応。")),
+
+        new("0.1.4.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Banner als Kopf des Einstellungsfensters.",
+                "The banner is now the header of the settings window.",
+                "La bannière forme l'en-tête des réglages.",
+                "バナーを設定ウィンドウの見出しに。")),
+
+        new("0.1.3.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Chat in Zwischensequenzen, im Titelmenü und in der Charakterauswahl ausgeblendet.",
+                "Chat hidden during cutscenes, on the title screen and in character selection.",
+                "Chat masqué pendant les cinématiques, à l'écran titre et au choix du personnage.",
+                "カットシーン・タイトル画面・キャラ選択ではチャットを非表示。")),
+
+        new("0.1.2.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Kanalname sitzt mittig im Knopf.",
+                "The channel name is centred in its button.",
+                "Le nom du canal est centré dans son bouton.",
+                "チャンネル名をボタンの中央に配置。")),
+
+        new("0.1.1.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Das Zahnrad öffnet direkt die Einstellungen.",
+                "The gear opens the settings directly.",
+                "La roue dentée ouvre directement les réglages.",
+                "歯車ボタンから直接設定を開きます。")),
+
+        new("0.1.0.0", new DateOnly(2026, 12, 7),
+            new Change(
+                "Erste Version: eigenes Chatfenster mit Tabs, RP-Farben und langen Nachrichten.",
+                "First version: own chat window with tabs, RP colouring and long messages.",
+                "Première version : fenêtre de chat avec onglets, couleurs RP et longs messages.",
+                "最初のバージョン：タブ・RPの色分け・長文対応のチャット。")),
+    ];
+}

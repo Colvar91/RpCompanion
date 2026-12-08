@@ -118,7 +118,7 @@ public sealed class EditorWindow : ThemedWindow
         var before = inputBar.Draft;
         var text = SoftWrap.Apply(before, wrapWidth, Measure);
 
-        if (focusRequested)
+        if (focusRequested && !ChatInputBar.IsEnterHeld())
         {
             focusRequested = false;
             cursorToEnd = true;
@@ -143,13 +143,13 @@ public sealed class EditorWindow : ThemedWindow
         var left = ImGui.IsItemDeactivated();
         var cancelled = left && ImGui.IsKeyPressed(ImGuiKey.Escape);
         var send = left && !cancelled
-            && (ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter));
+            && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false));
 
         // Escape würde sonst alles seit dem Anklicken verwerfen.
         var draft = cancelled ? before : text.Replace("\r", string.Empty).Replace('\n', ' ');
         inputBar.Draft = draft;
 
-        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active);
+        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId));
 
         if (cancelled)
             IsOpen = false;
@@ -196,9 +196,18 @@ public sealed class EditorWindow : ThemedWindow
         HighlightSegmenter.Input(draft, tab.SendCommand == "/em").IsEmote ? ChatColors.Emote : ChatColors.Speech;
 
     /// <summary>Zeichnet Text und Cursor im selben Scrollbereich, in dem das Feld liegt.</summary>
-    private void DrawText(ChatTab tab, string wrapped, bool active)
+    private void DrawText(ChatTab tab, string wrapped, bool active, uint fieldId)
     {
         var padding = ImGui.GetStyle().FramePadding;
+
+        // Was breiter als das Fenster ist, schiebt das Feld seitlich; wir ziehen mit.
+        var scrolledX = 0f;
+        if (active)
+        {
+            var state = ImGuiP.GetInputTextState(fieldId);
+            if (!state.IsNull)
+                scrolledX = state.ScrollX;
+        }
 
         // Öffnet den Scrollbereich des Textfelds erneut, um hineinzuzeichnen.
         using var child = ImRaii.Child(TextBoxId);
@@ -211,7 +220,7 @@ public sealed class EditorWindow : ThemedWindow
 
         var clipMin = ImGui.GetWindowPos();
         var clipMax = clipMin + ImGui.GetWindowSize();
-        var origin = clipMin + padding - new Vector2(0, ImGui.GetScrollY());
+        var origin = clipMin + padding - new Vector2(scrolledX, ImGui.GetScrollY());
         var lineHeight = ImGui.GetTextLineHeight();
         var lines = wrapped.Split('\n');
         var lineStart = 0;

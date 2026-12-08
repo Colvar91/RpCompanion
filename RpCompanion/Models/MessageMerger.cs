@@ -1,3 +1,4 @@
+using System.Text;
 using Dalamud.Game.Text;
 
 namespace RpCompanion.Models;
@@ -11,6 +12,10 @@ public static class MessageMerger
 {
     /// <summary>Kürzere Nachrichten gelten als abgeschlossen.</summary>
     public const int FullPartChars = 180;
+
+    // Japanisch und Co. brauchen drei Bytes je Zeichen: Dort ist ein Teil schon mit
+    // rund 165 Zeichen voll, weil das Spiel nach Bytes begrenzt.
+    private const int FullPartBytes = 350;
 
     public static readonly TimeSpan MaxPause = TimeSpan.FromSeconds(6);
 
@@ -34,13 +39,17 @@ public static class MessageMerger
             }
 
             // Nur die neueste Nachricht dieses Absenders kann fortgesetzt werden.
-            return candidate.LastPartLength >= FullPartChars && next.Time - candidate.LastTime <= MaxPause
+            return WasFull(candidate) && next.Time - candidate.LastTime <= MaxPause
                 ? i
                 : -1;
         }
 
         return -1;
     }
+
+    private static bool WasFull(ChatEntry entry) =>
+        entry.LastPartLength >= FullPartChars
+        || Encoding.UTF8.GetByteCount(entry.Text.AsSpan(entry.Text.Length - entry.LastPartLength)) >= FullPartBytes;
 
     public static ChatEntry Merge(ChatEntry block, ChatEntry next) => block with
     {

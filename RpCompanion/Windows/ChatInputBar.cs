@@ -27,6 +27,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     // Jedes Flüstergespräch hat seinen eigenen Entwurf, alle anderen Tabs teilen sich einen
     // (Schlüssel ""). So landet Privates nicht versehentlich in einem öffentlichen Kanal.
     private readonly Dictionary<string, string> parkedDrafts = [];
+    private readonly Dictionary<Guid, string> keyOfTab = [];
     private string draftKey = string.Empty;
     private string sentFrom = string.Empty;
     private bool inputActive;
@@ -110,6 +111,15 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     public void Select(ChatTab tab)
     {
         var key = SendChannels.IsTell(tab.SendCommand) ? tab.SendCommand : string.Empty;
+
+        // Wird die Welt erst später bekannt, ändert sich der Befehl: den Entwurf mitnehmen.
+        if (keyOfTab.TryGetValue(tab.Id, out var previous) && previous != key
+            && previous.Length > 0 && key.Length > 0)
+        {
+            Rekey(previous, key);
+        }
+
+        keyOfTab[tab.Id] = key;
         if (key == draftKey)
             return;
 
@@ -120,6 +130,17 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         error = null;
     }
 
+    private void Rekey(string from, string to)
+    {
+        if (draftKey == from)
+            draftKey = to;
+        else if (parkedDrafts.Remove(from, out var text))
+            parkedDrafts[to] = text;
+
+        if (sentFrom == from)
+            sentFrom = to;
+    }
+
     /// <summary>Beim Ausloggen: Ein anderer Charakter soll nichts davon sehen.</summary>
     public void Reset()
     {
@@ -127,7 +148,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         error = null;
         history.Clear();
         parkedDrafts.Clear();
+        keyOfTab.Clear();
         draftKey = string.Empty;
+        sentFrom = string.Empty;
+        pendingSend = null;
+        focusRequested = false;
+        windowRequested = false;
     }
 
     public void Draw(ChatTab tab)
@@ -163,7 +189,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             windowRequested = true;
         }
 
-        if (focusRequested)
+        if (focusRequested && !IsEnterHeld())
         {
             ImGui.SetWindowFocus();
             ImGui.SetKeyboardFocusHere();
@@ -194,6 +220,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             ImGui.TextDisabled(counter);
         }
     }
+
+    /// <summary>
+    /// Solange Enter noch gedrückt ist, bekommt kein Textfeld den Fokus: Die
+    /// Tastenwiederholung würde den Entwurf sofort absenden.
+    /// </summary>
+    public static bool IsEnterHeld() => ImGui.IsKeyDown(ImGuiKey.Enter) || ImGui.IsKeyDown(ImGuiKey.KeypadEnter);
 
     public SplitResult SplitFor(ChatTab tab)
     {
@@ -307,9 +339,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     }
 
     /// <summary>
-    /// Eingabefeld, das schon beim Tippen färbt. ImGui kennt je Feld nur eine
-    /// Textfarbe: Es zeichnet den Text in der Grundfarbe, die hervorgehobenen
-    /// Stellen werden deckungsgleich darübergelegt. Cursor und Auswahl bleiben so erhalten.
+    /// Eingabefeld, das schon beim Tippen färbt. ImGui liefert Auswahl und Tastatur,
+    /// den Text zeichnet <see cref="InputTextPainter"/>.
     /// </summary>
     /// <returns>true, wenn die Eingabe mit Enter abgeschlossen wurde.</returns>
     private bool DrawHighlightedInput(ChatTab tab)
@@ -341,7 +372,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             windowRequested = true;
 
         var submitted = ImGui.IsItemDeactivated()
-            && (ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter));
+            && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false));
 
         overflows = ImGui.CalcTextSize(input).X
             > ImGui.GetItemRectSize().X - ImGui.GetStyle().FramePadding.X * 2;
@@ -444,6 +475,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     public void Submit(ChatTab tab)
     {
+        // Das Ergebnis davor auch dann abholen, wenn das Chatfenster nicht gezeichnet wurde.
+        HandleSendResult();
+
         // Enter bei leerem Feld verlässt nur die Eingabe, wie im Spiel.
         if (string.IsNullOrWhiteSpace(input) || pendingSend is not null)
             return;

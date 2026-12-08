@@ -1,0 +1,143 @@
+using Dalamud.Game.Text;
+using RpCompanion.Localization;
+using RpCompanion.Models;
+using RpCompanion.Windows;
+
+namespace RpCompanion.Tests;
+
+/// <summary>Gefundene Fehler, damit sie nicht zurückkommen.</summary>
+public static class BugfixTests
+{
+    public static void Run()
+    {
+        CombatDoesNotPushOutChat();
+        AbbreviatedOwnName();
+        WhisperDraftSurvivesWorld();
+        ChangelogMatchesVersion();
+        JapanesePartsMerge();
+        ScrolledPlaceSurvivesTrimming();
+    }
+
+    private static void JapanesePartsMerge()
+    {
+        int Blocks(string text)
+        {
+            var entries = new List<ChatEntry>();
+            foreach (var part in MessageSplitter.Split(text).Parts)
+            {
+                var next = new ChatEntry(entries.Count + 1, DateTime.Now, XivChatType.CustomEmote, "A B", null, part.Source);
+                var at = MessageMerger.FindContinued(entries, next);
+                if (at >= 0)
+                    entries[at] = MessageMerger.Merge(entries[at], next);
+                else
+                    entries.Add(next);
+            }
+
+            return entries.Count;
+        }
+
+        Check.Equal("Zusammenfügen: japanisch", Blocks("/em " + new string('あ', 600)), 1);
+        Check.Equal(
+            "Zusammenfügen: japanisch mit langem Flüsterziel",
+            Blocks("/tell Abcdefghijklmn Opqrstuvwxyzab@Cerberus " + new string('あ', 600)),
+            1);
+
+        // Zwei kurze Nachrichten bleiben getrennt.
+        var short1 = new ChatEntry(1, DateTime.Now, XivChatType.Say, "A B", null, new string('あ', 60));
+        var short2 = short1 with { Id = 2 };
+        Check.Equal("Zusammenfügen: kurz bleibt getrennt", MessageMerger.FindContinued([short1], short2), -1);
+    }
+
+    private static void ScrolledPlaceSurvivesTrimming()
+    {
+        ChatEntry Entry(long id) => new(id, DateTime.Now, XivChatType.Say, "A B", null, "x");
+        var before = Enumerable.Range(1, 10).Select(id => Entry(id)).ToList();
+        float Removed(IEnumerable<ChatEntry> now, float scroll) =>
+            ScrollAnchor.RemovedAbove(before, now.ToList(), _ => 20f, scroll);
+
+        Check.Equal("Scrollen: oben fällt eine weg", Removed(before.Skip(1).Append(Entry(11)), 100), 20f);
+        Check.Equal("Scrollen: nur Neues verschiebt nichts", Removed(before.Append(Entry(11)), 100), 0f);
+        Check.Equal("Scrollen: weiter unten Entferntes zählt nicht", Removed(before.Where(e => e.Id != 8), 100), 0f);
+        Check.Equal("Scrollen: halb sichtbare nur bis zum Rand", Removed(before.Skip(1), 5), 5f);
+        Check.Equal(
+            "Scrollen: gewachsener Block ist nicht weg",
+            Removed(before.Select(e => e.Id == 2 ? e with { Text = "xx" } : e), 100),
+            0f);
+    }
+
+    private static void ChangelogMatchesVersion()
+    {
+        var releases = Changelog.Releases;
+        var versions = releases.Select(release => Version.Parse(release.Version)).ToList();
+
+        Check.Equal(
+            "Änderungen: oberster Eintrag passt zur Versionsnummer",
+            releases[0].Version,
+            typeof(Configuration).Assembly.GetName().Version!.ToString());
+        Check.True("Änderungen: neueste zuerst", versions.SequenceEqual(versions.OrderByDescending(v => v)));
+        Check.True("Änderungen: in allen Sprachen ausgefüllt", releases.All(release => release.Changes.Length > 0
+            && release.Changes.All(change => new[] { change.De, change.En, change.Fr, change.Ja }
+                .All(text => !string.IsNullOrWhiteSpace(text)))));
+    }
+
+    private static void CombatDoesNotPushOutChat()
+    {
+        ChatEntry Entry(long id, XivChatType type) => new(id, DateTime.Now, type, "A B", null, "x");
+        var entries = new List<ChatEntry> { Entry(1, XivChatType.Say), Entry(2, XivChatType.CustomEmote) };
+        for (var id = 3; id <= 50; id++)
+        {
+            entries.Add(Entry(id, (XivChatType)41));
+            HistoryLimit.Apply(entries, 10);
+        }
+
+        Check.Equal("Verlauf: Gespräch bleibt trotz Kampf", string.Join(",", entries.Take(2).Select(e => e.Id)), "1,2");
+        Check.Equal("Verlauf: Kampfzeilen begrenzt", entries.Count, 12);
+        Check.Equal("Verlauf: neueste Kampfzeilen bleiben", entries[2].Id, 41L);
+
+        for (var id = 51; id <= 70; id++)
+        {
+            entries.Add(Entry(id, XivChatType.Say));
+            HistoryLimit.Apply(entries, 10);
+        }
+
+        Check.Equal("Verlauf: auch Gespräch begrenzt", entries.Count(e => e.Type == XivChatType.Say), 10);
+        Check.Equal("Verlauf: Reihenfolge bleibt", entries.Select(e => e.Id).SequenceEqual(entries.Select(e => e.Id).Order()), true);
+    }
+
+    private static void AbbreviatedOwnName()
+    {
+        foreach (var shown in new[] { "Aria Wind", "A. Wind", "Aria W.", "A. W." })
+            Check.True($"Eigener Name: {shown}", OwnName.Matches(shown, "Aria Wind"));
+
+        foreach (var shown in new[] { "Bo Wind", "A. Stein", "Aria", "", "Händler" })
+            Check.True($"Nicht der eigene: {shown}", !OwnName.Matches(shown, "Aria Wind"));
+    }
+
+    private static void WhisperDraftSurvivesWorld()
+    {
+        var bar = new ChatInputBar(null!, () => { });
+        var say = new ChatTab();
+        var conversation = new Conversation("Aria Wind", null, 0);
+
+        bar.Select(conversation.Tab);
+        bar.Draft = "nur für dich";
+        conversation.LearnWorld("Shiva");
+        bar.Select(conversation.Tab);
+        Check.Equal("Entwurf: bleibt, wenn die Welt bekannt wird", bar.Draft, "nur für dich");
+
+        bar.Select(say);
+        Check.Equal("Entwurf: nicht im öffentlichen Tab", bar.Draft, "");
+
+        var other = new Conversation("Bo Stone", null, 0);
+        bar.Select(other.Tab);
+        bar.Draft = "an Bo";
+        bar.Select(say);
+        other.LearnWorld("Odin");
+        bar.Select(other.Tab);
+        Check.Equal("Entwurf: auch abgelegt bleibt er", bar.Draft, "an Bo");
+
+        bar.Reset();
+        bar.Select(conversation.Tab);
+        Check.Equal("Entwurf: nach dem Ausloggen leer", bar.Draft, "");
+    }
+}

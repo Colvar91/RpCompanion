@@ -41,7 +41,9 @@ public sealed class ChatLogService : IDisposable
         this.character = character;
         this.archive = archive;
 
-        chatGui.ChatMessage += OnChatMessage;
+        // Erst nachdem alle Plugins dran waren: Was ein Filter aus dem Spielchat
+        // entfernt hat, soll auch hier nicht erscheinen.
+        chatGui.ChatMessageUnhandled += OnChatMessage;
     }
 
     /// <summary>
@@ -71,9 +73,9 @@ public sealed class ChatLogService : IDisposable
         }
     }
 
-    public void Dispose() => chatGui.ChatMessage -= OnChatMessage;
+    public void Dispose() => chatGui.ChatMessageUnhandled -= OnChatMessage;
 
-    private void OnChatMessage(IHandleableChatMessage message)
+    private void OnChatMessage(IChatMessage message)
     {
         // Eine Ausnahme hier darf den Chat des Spiels nicht stören.
         try
@@ -107,7 +109,7 @@ public sealed class ChatLogService : IDisposable
 
             if (character() is { } me)
             {
-                entry = Recognize(entry, me.Name);
+                entry = Recognize(entry, me.Name, hasPlayerLink: player is not null);
 
                 // Jeder Teil einzeln, so wie er ankommt.
                 if (configuration.SaveHistory)
@@ -124,9 +126,11 @@ public sealed class ChatLogService : IDisposable
     }
 
     /// <summary>Merkt sich, ob die Nachricht von einem selbst ist oder einen anspricht.</summary>
-    private ChatEntry Recognize(ChatEntry entry, string ownName)
+    private ChatEntry Recognize(ChatEntry entry, string ownName, bool hasPlayerLink)
     {
-        var isOwn = entry.Type == XivChatType.TellOutgoing || entry.SenderName == ownName;
+        // Der eigene Name kommt ohne Link und je nach Spieleinstellung abgekürzt.
+        var isOwn = entry.Type == XivChatType.TellOutgoing || entry.SenderName == ownName
+            || (!hasPlayerLink && OwnName.Matches(entry.SenderName, ownName));
         var isMention = !isOwn && ChatLinks.SenderOf(entry) is not null
             && MentionFinder.Mentions(entry.Text, MentionFinder.NamesFor(ownName, configuration.MentionWords));
 
@@ -164,9 +168,7 @@ public sealed class ChatLogService : IDisposable
             else
                 entries.Add(entry);
 
-            var excess = entries.Count - Math.Max(1, configuration.MaxChatMessages);
-            if (excess > 0)
-                entries.RemoveRange(0, excess);
+            HistoryLimit.Apply(entries, configuration.MaxChatMessages);
 
             snapshotOutdated = true;
         }

@@ -261,6 +261,8 @@ public static class L
 
     public static string PageTabs => T("Chat-Tabs", "Chat tabs", "Onglets", "チャットタブ");
 
+    public static string PageChanges => T("Änderungen", "Changelog", "Nouveautés", "更新履歴");
+
     public static string PageAbout => T("Über", "About", "À propos", "情報");
 
     public static string ChatWindowHeading => T("Chatfenster", "Chat window", "Fenêtre de chat", "チャットウィンドウ");

@@ -24,6 +24,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatActions chatActions;
     private readonly Scene scene;
     private readonly ConversationList conversations = new();
+    private readonly LineHeights lineHeights = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
 
@@ -34,6 +35,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     // Aus dem Spiel gewünschtes Gespräch, wird beim nächsten Zeichnen geöffnet.
     private (string Name, string? World)? requestedWhisper;
+
+    // Rechte Taste auf dem Verlauf gedrückt; Kameradrehen beginnt woanders.
+    private bool rightPressedOnChat;
 
     private long lastDrawTick;
     private long lastTypingTick;
@@ -105,6 +109,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         inputBar.Reset();
         conversations.Clear();
         scene.Clear();
+        requestedWhisper = null;
+        Editor.IsOpen = false;
     }
 
     public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
@@ -122,6 +128,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (WantsToReplaceNativeChat)
             requestedWhisper = (name, world is { Length: > 0 } ? world : null);
     }
+
+    // Ohne Chatfenster gäbe es weder Rückmeldung zum Senden noch Tabs.
+    public override void OnClose() => Editor.IsOpen = false;
 
     // Nur das Zeichnen entfällt; das Fenster bleibt offen und ist danach wieder da.
     // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
@@ -264,20 +273,41 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         IReadOnlyList<ChatEntry> entries,
         float footerHeight)
     {
+        var state = StateOf(tab, entries);
+        KeepPlace(state, shows, entries);
+
         // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
         using var child = ImRaii.Child($"##messages{tab.Id}", new Vector2(0, -footerHeight), true);
         if (!child.Success)
             return;
 
-        // Vor dem Zeichnen messen: Wer hochgescrollt hat, soll dort bleiben.
-        var wasAtBottom = ImGui.GetScrollY() >= ImGui.GetScrollMaxY() - 1f;
-        long newest = 0;
+        // Wer hochgescrollt hat, soll dort bleiben, alle anderen folgen dem Ende. Nur
+        // eine Bewegung nach oben löst davon: Bricht der Text neu um (Tab zum ersten Mal
+        // offen, Fenstergröße geändert), wächst bloß der Verlauf unter einem.
+        var scroll = ImGui.GetScrollY();
+        if (scroll >= ImGui.GetScrollMaxY() - 1f)
+            state.Following = true;
+        else if (scroll < state.LastScroll - 1f)
+            state.Following = false;
+
+        state.LastScroll = scroll;
+        state.ScrollY = state.Following ? 0 : scroll;
+        state.Drawn = entries;
 
         // Die Schriftgröße gilt nur für den Verlauf dieses Tabs.
         using var font = fonts.Push(tab.FontSize);
 
         ChatLink? hoveredLink = null;
         ChatEntry? hoveredEntry = null;
+
+        var width = ImGui.GetContentRegionAvail().X;
+        var shape = new LineShape(
+            width,
+            ImGui.CalcTextSize("Mg 0123").X,
+            ImGui.GetFontSize(),
+            configuration.ShowTimestamps,
+            configuration.ShowWorldNames);
+        state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
@@ -286,17 +316,23 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             if (!shows(entry) || scene.Hides(entry))
                 continue;
 
+            // Außerhalb des Sichtbaren genügt es, den Platz zu belegen.
+            if (lineHeights.TryGet(entry, shape, out var height) && !ImGui.IsRectVisible(new Vector2(width, height)))
+            {
+                ImGui.Dummy(new Vector2(width, height));
+                continue;
+            }
+
             var top = ImGui.GetCursorScreenPos().Y;
             var hit = ChatMessageRenderer.Draw(
                 entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf);
             MarkLine(entry, top);
+            lineHeights.Set(entry, shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
             if (hit.Hovered || hit.Link is not null)
             {
                 hoveredEntry = entry;
                 hoveredLink = hit.Link;
             }
-
-            newest = Math.Max(newest, entry.LastId);
         }
 
         ImGui.PopTextWrapPos();
@@ -305,16 +341,45 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             itemTooltip.Draw(item.ItemId, item.IsHq);
 
         if (hoveredEntry is not null)
+        {
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+                rightPressedOnChat = true;
+
             HandleClick(hoveredLink, hoveredEntry);
+        }
+
+        if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
+            rightPressedOnChat = false;
 
         chatMenu.Draw(player => Whisper(player.Name, player.World, entries));
 
-        var state = StateOf(tab, entries);
-        if (wasAtBottom && newest != state.ScrolledId)
+        if (state.Following)
             ImGui.SetScrollHereY(1f);
 
-        state.ScrolledId = newest;
         state.SeenId = LatestId(entries);
+    }
+
+    /// <summary>
+    /// Fallen oben alte Nachrichten weg, rückt die Ansicht mit. Vor dem Öffnen des
+    /// Scrollbereichs aufrufen, sonst springt der Text für ein Bild.
+    /// </summary>
+    private void KeepPlace(TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
+    {
+        // Am Ende (0) folgt die Ansicht ohnehin den neuen Nachrichten.
+        if (state.ScrollY <= 0 || ReferenceEquals(state.Drawn, entries))
+            return;
+
+        var spacing = ImGui.GetStyle().ItemSpacing.Y;
+        var removed = ScrollAnchor.RemovedAbove(
+            state.Drawn,
+            entries,
+            entry => shows(entry) && !scene.Hides(entry) && lineHeights.TryGet(entry, state.Shape, out var height)
+                ? height + spacing
+                : 0,
+            state.ScrollY);
+
+        if (removed > 0)
+            ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
     }
 
     /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
@@ -357,7 +422,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
         {
-            chatMenu.Open(link, entry);
+            if (rightPressedOnChat && ImGui.GetMouseDragDelta(ImGuiMouseButton.Right).LengthSquared() == 0)
+                chatMenu.Open(link, entry);
+
             return;
         }
 
@@ -428,7 +495,18 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         /// <summary>Neueste Nachricht, als der Tab zuletzt sichtbar war.</summary>
         public long SeenId { get; set; }
 
-        /// <summary>Neueste im Tab gezeigte Nachricht, für das automatische Scrollen.</summary>
-        public long ScrolledId { get; set; }
+        /// <summary>Die Ansicht bleibt bei der neuesten Nachricht.</summary>
+        public bool Following { get; set; } = true;
+
+        /// <summary>Scrollstand im vorigen Bild, um ein Hochscrollen zu bemerken.</summary>
+        public float LastScroll { get; set; }
+
+        /// <summary>Scrollstand beim letzten Zeichnen, 0 wenn am Ende.</summary>
+        public float ScrollY { get; set; }
+
+        /// <summary>Die damals gezeichneten Nachrichten und womit ihre Höhe gemessen wurde.</summary>
+        public IReadOnlyList<ChatEntry> Drawn { get; set; } = [];
+
+        public LineShape Shape { get; set; }
     }
 }

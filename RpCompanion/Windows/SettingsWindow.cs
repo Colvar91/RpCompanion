@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -19,6 +20,7 @@ public sealed class SettingsWindow : ThemedWindow
         General,
         Display,
         Tabs,
+        Changes,
         About,
     }
 
@@ -27,6 +29,7 @@ public sealed class SettingsWindow : ThemedWindow
         (Page.General, FontAwesomeIcon.SlidersH, () => L.PageGeneral),
         (Page.Display, FontAwesomeIcon.Palette, () => L.PageDisplay),
         (Page.Tabs, FontAwesomeIcon.Comments, () => L.PageTabs),
+        (Page.Changes, FontAwesomeIcon.ClipboardList, () => L.PageChanges),
         (Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout),
     ];
 
@@ -142,6 +145,9 @@ public sealed class SettingsWindow : ThemedWindow
                 break;
             case Page.Tabs:
                 tabsPage.Draw();
+                break;
+            case Page.Changes:
+                DrawChanges();
                 break;
             case Page.About:
                 DrawAbout();
@@ -358,6 +364,30 @@ public sealed class SettingsWindow : ThemedWindow
         {
             colorsChanged = false;
             saveConfiguration();
+        }
+    }
+
+    /// <summary>Alle Versionen, neueste zuerst und aufgeklappt.</summary>
+    private static void DrawChanges()
+    {
+        var culture = CultureInfo.GetCultureInfo(L.Code);
+
+        foreach (var release in Changelog.Releases)
+        {
+            var open = release == Changelog.Releases[0] ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
+            if (!ImGui.CollapsingHeader(
+                    $"{release.Version}  ·  {release.Date.ToString("d", culture)}###{release.Version}", open))
+            {
+                continue;
+            }
+
+            foreach (var change in release.Changes)
+            {
+                ImGui.Bullet();
+                Theme.Wrapped(change.Text);
+            }
+
+            ImGui.Spacing();
         }
     }
 

@@ -1,0 +1,30 @@
+using System.Runtime.CompilerServices;
+using RpCompanion.Models;
+
+namespace RpCompanion.Windows;
+
+/// <summary>Wovon die Höhe einer Nachricht abhängt. Ändert sich etwas, wird neu gemessen.</summary>
+/// <param name="Sample">Breite eines Probetexts: bemerkt eine andere Schrift.</param>
+public readonly record struct LineShape(float Width, float Sample, float FontSize, bool Timestamps, bool Worlds);
+
+/// <summary>
+/// Merkt sich, wie hoch jede Nachricht ist. Was nicht zu sehen ist, muss dann weder
+/// umbrochen noch gezeichnet werden; das kostet bei vollem Verlauf sonst die Bildrate.
+/// </summary>
+public sealed class LineHeights
+{
+    // Nach der Nachricht als Objekt: Wächst ein Block, ist es ein neues. Alte verfallen von selbst.
+    private readonly ConditionalWeakTable<ChatEntry, Measured> measured = new();
+
+    public bool TryGet(ChatEntry entry, LineShape shape, out float height)
+    {
+        var found = measured.TryGetValue(entry, out var value) && value.Shape == shape;
+        height = found ? value!.Height : 0;
+        return found;
+    }
+
+    public void Set(ChatEntry entry, LineShape shape, float height) =>
+        measured.AddOrUpdate(entry, new Measured(shape, height));
+
+    private sealed record Measured(LineShape Shape, float Height);
+}

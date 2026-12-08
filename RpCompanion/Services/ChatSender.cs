@@ -68,6 +68,16 @@ public sealed unsafe class ChatSender : IDisposable
 
     public Task CancelAsync() => framework.RunOnFrameworkThread(() => Stop(L.SendingCancelled));
 
+    /// <summary>
+    /// Beim Ausloggen: Reste verwerfen, statt sie zurückzugeben. Sonst stünden sie beim
+    /// nächsten Charakter wieder im Eingabefeld.
+    /// </summary>
+    public void Reset()
+    {
+        Finish();
+        pendingAbort = null;
+    }
+
     public void Dispose()
     {
         framework.Update -= OnFrameworkUpdate;
