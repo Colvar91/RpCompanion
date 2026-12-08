@@ -1,3 +1,4 @@
+using System.Numerics;
 using Dalamud.Configuration;
 using RpCompanion.Localization;
 using RpCompanion.Models;
@@ -25,6 +26,9 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Maximale Anzahl Nachrichten, die im Speicher gehalten werden.</summary>
     public int MaxChatMessages { get; set; } = 500;
+
+    /// <summary>Selbst gewählte Chatfarben; was fehlt, nutzt die Vorgabe.</summary>
+    public Dictionary<ChatColor, Vector4> Colors { get; set; } = [];
 
     /// <summary>Fenster nicht aus dem sichtbaren Bereich schieben lassen.</summary>
     public bool ClampToScreen { get; set; } = true;

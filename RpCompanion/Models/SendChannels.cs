@@ -28,8 +28,12 @@ public static class SendChannels
         .. Enumerable.Range(1, 8).Select(i => new SendChannel($"/cwl{i}")),
     ];
 
+    /// <summary>Ein Befehl, der an eine bestimmte Person flüstert.</summary>
+    public static bool IsTell(string command) => command.StartsWith("/tell ", StringComparison.Ordinal);
+
     public static string LabelFor(string command) => command switch
     {
+        _ when IsTell(command) => L.PresetName(TabPreset.Tell),
         "/s" => L.Say,
         "/em" => L.Emote,
         "/y" => L.Yell,

@@ -53,7 +53,20 @@ public static class L
     public static string Unread(int count) => T(
         $"{count} ungelesen", $"{count} unread", $"{count} non lu(s)", $"未読 {count}件");
 
+    public static string CloseConversation => T(
+        "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
+
+    // Tooltip eines Gegenstands
+    public static string ItemLevel(int level) => T(
+        $"Gegenstandsstufe {level}", $"Item level {level}", $"Niveau d'objet {level}", $"アイテムレベル {level}");
+
+    public static string RequiredLevel(int level) => T(
+        $"ab Stufe {level}", $"level {level}", $"niveau {level}", $"Lv {level}～");
+
     // Eingabezeile
+    public static string WhisperHint(string name) => T(
+        $"An {name} ...", $"To {name} ...", $"À {name} ...", $"{name} へ ...");
+
     public static string InputHint => T(
         "Nachricht schreiben ...", "Write a message ...", "Écrire un message ...", "メッセージを入力 ...");
 
@@ -209,7 +222,26 @@ public static class L
         "La taille du texte se règle par onglet dans « Onglets ».",
         "文字サイズは「チャットタブ」でタブごとに設定します。");
 
-    public static string ColorsHeading => T("RP-Farben", "RP colours", "Couleurs RP", "RPの色分け");
+    public static string ColorsHeading => T("Farben", "Colours", "Couleurs", "色");
+
+    public static string ColorName(ChatColor color) => color switch
+    {
+        ChatColor.Speech => T("Sagen und wörtliche Rede", "Say and spoken words", "Dire et paroles", "Say・セリフ"),
+        ChatColor.Emote => T("Emotes und Handlungen", "Emotes and actions", "Emotes et actions", "エモート・動作"),
+        ChatColor.Yell => Yell,
+        ChatColor.Shout => Shout,
+        ChatColor.Party => T("Gruppe und Allianz", "Party and alliance", "Équipe et alliance", "パーティ・アライアンス"),
+        ChatColor.Tell => Tell,
+        ChatColor.FreeCompany => FreeCompany,
+        ChatColor.Linkshell => Linkshells,
+        ChatColor.System => T("System und Übriges", "System and other", "Système et divers", "システムなど"),
+        _ => "?",
+    };
+
+    public static string Reset => T("Zurücksetzen", "Reset", "Réinitialiser", "戻す");
+
+    public static string ResetAllColors => T(
+        "Alle Farben zurücksetzen", "Reset all colours", "Réinitialiser toutes les couleurs", "すべての色を戻す");
 
     public static string SampleAction => T("Aria lächelt. ", "Aria smiles. ", "Aria sourit. ", "Ariaは微笑んだ。");
 

@@ -24,6 +24,9 @@ A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
   already coloured while you type
 - Long messages of up to 10,000 characters, split into several messages automatically
   and shown as one block in your history
+- A tab for each tell conversation, separated from your other tabs
+- Item links: add them to your message from the game's menu, hover them in the chat for details
+- Your own chat colours, and the arrow keys bring back what you sent before
 - Stays out of the way during cutscenes, on the title screen and in character selection
 
 ## Installation

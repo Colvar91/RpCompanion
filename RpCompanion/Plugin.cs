@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IKeyState KeyState { get; set; } = null!;
     [PluginService] private static ITextureProvider TextureProvider { get; set; } = null!;
     [PluginService] private static ICondition Condition { get; set; } = null!;
+    [PluginService] private static IDataManager DataManager { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly CommandInfo chatCommandInfo;
@@ -47,6 +48,7 @@ public sealed class Plugin : IDalamudPlugin
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         ApplyLanguage();
         configuration.EnsureTabs();
+        ChatColors.Chosen = configuration.Colors;
         ApplyCutsceneSetting();
         ScreenClamp.Enabled = configuration.ClampToScreen;
 
@@ -62,9 +64,11 @@ public sealed class Plugin : IDalamudPlugin
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"));
         windowSystem.AddWindow(settings);
 
+        var itemTooltip = new ItemTooltip(new ItemInfoService(DataManager, Log), TextureProvider);
+
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, () => ClientState.IsLoggedIn, IsInCutscene)
+            fonts, itemTooltip, () => ClientState.IsLoggedIn, IsInCutscene)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
@@ -77,6 +81,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.AddHandler(ChatCommand, chatCommandInfo);
         CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
 
+        ClientState.Logout += OnLogout;
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settings.Toggle;
@@ -90,6 +95,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenConfigUi -= settings.Toggle;
         PluginInterface.UiBuilder.OpenMainUi -= chatWindow.Toggle;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        ClientState.Logout -= OnLogout;
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
         // Zuerst den Original-Chat zurückholen.
@@ -101,6 +107,13 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     private void OnChatCommand(string command, string arguments) => chatWindow.Toggle();
+
+    // Beim Charakterwechsel soll der nächste weder Verlauf noch Eingaben sehen.
+    private void OnLogout(int type, int code)
+    {
+        chatLog.Clear();
+        chatWindow.ResetSession();
+    }
 
     private void SaveConfiguration()
     {

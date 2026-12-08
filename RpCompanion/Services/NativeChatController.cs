@@ -1,6 +1,8 @@
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using RpCompanion.Models;
 
 namespace RpCompanion.Services;
 
@@ -66,6 +68,9 @@ public sealed unsafe class NativeChatController : IDisposable
             return;
         }
 
+        if (host.IsShown)
+            TakeOverNativeInput();
+
         if (RaptureAtkModule.Instance()->IsTextInputActive())
         {
             Restore();
@@ -81,6 +86,31 @@ public sealed unsafe class NativeChatController : IDisposable
             keyState[VirtualKey.RETURN] = false;
             host.FocusInput();
         }
+    }
+
+    /// <summary>
+    /// Beim Verlinken ("Verlinken" am Gegenstand, Kartenmarke ...) schreibt das Spiel
+    /// in sein eigenes, hier ausgeblendetes Eingabefeld. Das holen wir in unseres.
+    /// </summary>
+    private void TakeOverNativeInput()
+    {
+        var addon = (AddonChatLog*)RaptureAtkUnitManager.Instance()->GetAddonByName("ChatLog", 1);
+        if (addon == null || addon->TextInput == null)
+            return;
+
+        var text = addon->TextInput->RawString.ToString();
+        if (text.Length == 0)
+            return;
+
+        // Tippt jemand bewusst im Spielfeld (Taste "/"), nur beim Verlinken eingreifen.
+        var isTyping = RaptureAtkModule.Instance()->IsTextInputActive();
+        if (isTyping && !GamePlaceholders.ContainsLink(text))
+            return;
+
+        host.InsertText(text);
+        addon->TextInput->SetText(string.Empty);
+        if (isTyping)
+            AtkStage.Instance()->ClearFocus();
     }
 
     private void Hide()

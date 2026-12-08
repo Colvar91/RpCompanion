@@ -13,4 +13,10 @@ public interface IChatInputHost
     bool CanTakeEnter { get; }
 
     void FocusInput();
+
+    /// <summary>Wahr, wenn das Fenster gerade auf dem Bildschirm ist.</summary>
+    bool IsShown { get; }
+
+    /// <summary>Hängt Text an die Eingabe an und setzt den Cursor dahinter.</summary>
+    void InsertText(string text);
 }

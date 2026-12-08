@@ -37,11 +37,16 @@ public static class LocalizationTests
                 {
                     var type when type == typeof(int) => (object)7,
                     var type when type == typeof(TabPreset) => TabPreset.All,
+                    var type when type == typeof(ChatColor) => ChatColor.System,
                     _ => "x",
                 }).ToArray();
 
                 Check.True($"Text {method.Name} in {language}", !string.IsNullOrWhiteSpace((string?)method.Invoke(null, arguments)));
             }
+
+            Check.True(
+                $"Farbnamen in {language}",
+                Enum.GetValues<ChatColor>().All(color => L.ColorName(color) is { Length: > 0 } name && name != "?"));
 
             Check.True(
                 $"Kanalnamen in {language}",

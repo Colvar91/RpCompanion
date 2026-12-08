@@ -21,9 +21,18 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     // Ob der Text breiter als das Eingabefeld ist (Stand des letzten Frames).
     private bool overflows;
 
+    private readonly InputHistory history = new();
+
+    // Jedes Flüstergespräch hat seinen eigenen Entwurf, alle anderen Tabs teilen sich einen
+    // (Schlüssel ""). So landet Privates nicht versehentlich in einem öffentlichen Kanal.
+    private readonly Dictionary<string, string> parkedDrafts = [];
+    private string draftKey = string.Empty;
+    private string sentFrom = string.Empty;
+    private bool inputActive;
+    private bool cursorToEnd;
     private string input = string.Empty;
     private string? error;
-    private (string Text, Task<string?> Result)? pendingSend;
+    private (string Text, string Draft, Task<string?> Result)? pendingSend;
     private bool focusRequested;
 
     /// <summary>Platz, den der Bereich am unteren Fensterrand braucht.</summary>
@@ -35,6 +44,36 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private static float PreviewHeight => ImGui.GetTextLineHeightWithSpacing() * PreviewLines;
 
     public void Focus() => focusRequested = true;
+
+    public void Insert(string text)
+    {
+        input = GamePlaceholders.Append(input, text);
+        focusRequested = true;
+    }
+
+    /// <summary>Holt den Entwurf, der zum Tab gehört. Vor dem Zeichnen aufrufen.</summary>
+    public void Select(ChatTab tab)
+    {
+        var key = SendChannels.IsTell(tab.SendCommand) ? tab.SendCommand : string.Empty;
+        if (key == draftKey)
+            return;
+
+        parkedDrafts[draftKey] = input;
+        input = parkedDrafts.GetValueOrDefault(key, string.Empty);
+        parkedDrafts.Remove(key);
+        draftKey = key;
+        error = null;
+    }
+
+    /// <summary>Beim Ausloggen: Ein anderer Charakter soll nichts davon sehen.</summary>
+    public void Reset()
+    {
+        input = string.Empty;
+        error = null;
+        history.Clear();
+        parkedDrafts.Clear();
+        draftKey = string.Empty;
+    }
 
     public void Draw(ChatTab tab)
     {
@@ -70,6 +109,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             ImGui.SetWindowFocus();
             ImGui.SetKeyboardFocusHere();
             focusRequested = false;
+
+            // ImGui markiert beim Fokussieren alles; der nächste Tastendruck würde es überschreiben.
+            cursorToEnd = true;
         }
 
         if (DrawHighlightedInput(tab))
@@ -147,6 +189,15 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     /// </summary>
     private void DrawChannelButton(ChatTab tab)
     {
+        // Im Gespräch steht der Empfänger fest.
+        if (SendChannels.IsTell(tab.SendCommand))
+        {
+            if (ImGui.Button($"{SendChannels.LabelFor(tab.SendCommand)}###channel"))
+                focusRequested = true;
+
+            return;
+        }
+
         var isFixed = tab.SendCommand.Length > 0;
         var label = isFixed ? SendChannels.LabelFor(tab.SendCommand) : chatSender.CurrentChannelLabel;
 
@@ -204,9 +255,22 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         using (ImRaii.PushColor(ImGuiCol.Text, isEmote ? ChatColors.Emote : ChatColors.Speech))
         {
+            var clipboard = PreparePaste();
+
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
-            ImGui.InputTextWithHint("##input", L.InputHint, ref input, InputBufferSize);
+            ImGui.InputTextWithHint(
+                "##input",
+                SendChannels.IsTell(tab.SendCommand) ? L.WhisperHint(tab.Name) : L.InputHint,
+                ref input,
+                InputBufferSize,
+                ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackAlways,
+                OnInputEvent);
+
+            if (clipboard is not null)
+                ImGui.SetClipboardText(clipboard);
         }
+
+        inputActive = ImGui.IsItemActive();
 
         var submitted = ImGui.IsItemDeactivated()
             && (ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter));
@@ -216,6 +280,60 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         DrawHighlights(emoteByDefault);
         return submitted;
+    }
+
+    /// <summary>
+    /// Vor dem Einfügen mehrzeiliger Texte die Umbrüche durch Leerzeichen ersetzen.
+    /// </summary>
+    /// <returns>Der ursprüngliche Inhalt der Zwischenablage zum Wiederherstellen, sonst null.</returns>
+    private string? PreparePaste()
+    {
+        var io = ImGui.GetIO();
+        var pasting = inputActive
+            && ((io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.V)) || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Insert)));
+        if (!pasting)
+            return null;
+
+        var original = ImGui.GetClipboardText();
+        if (string.IsNullOrEmpty(original) || original.AsSpan().IndexOfAny('\r', '\n') < 0)
+            return null;
+
+        ImGui.SetClipboardText(PasteText.Flatten(original));
+        return original;
+    }
+
+    /// <summary>
+    /// Pfeil hoch/runter blättert durch Gesendetes; nach dem Fokussieren geht der Cursor ans Ende.
+    /// </summary>
+    private int OnInputEvent(ImGuiInputTextCallbackDataPtr data)
+    {
+        if (data.EventFlag != ImGuiInputTextFlags.CallbackHistory)
+        {
+            if (cursorToEnd)
+            {
+                cursorToEnd = false;
+                data.CursorPos = data.BufTextLen;
+                data.SelectionStart = data.BufTextLen;
+                data.SelectionEnd = data.BufTextLen;
+            }
+
+            return 0;
+        }
+
+        var entry = data.EventKey switch
+        {
+            ImGuiKey.UpArrow => history.Older(input),
+            ImGuiKey.DownArrow => history.Newer(),
+            _ => null,
+        };
+
+        if (entry is not null)
+        {
+            data.DeleteChars(0, data.BufTextLen);
+            data.InsertChars(0, entry);
+        }
+
+        return 0;
     }
 
     private void DrawHighlights(bool emoteByDefault)
@@ -271,7 +389,13 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             return;
 
         error = null;
-        pendingSend = (input, chatSender.SendAsync(SendChannels.Compose(input, tab.SendCommand)));
+        var message = SendChannels.Compose(input, tab.SendCommand);
+
+        // Geflüstertes samt Empfänger merken, damit es beim Zurückblättern privat bleibt.
+        history.Add(SendChannels.IsTell(tab.SendCommand) ? message : input);
+
+        sentFrom = draftKey;
+        pendingSend = (input, draftKey, chatSender.SendAsync(message));
         input = string.Empty;
     }
 
@@ -282,8 +406,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             error = abort.Reason;
 
             // Den Rest zurückgeben, aber nichts überschreiben, was inzwischen getippt wurde.
-            if (input.Length == 0)
-                input = abort.Unsent;
+            if (DraftOf(sentFrom).Length == 0)
+                SetDraft(sentFrom, abort.Unsent);
         }
 
         if (pendingSend is not { Result.IsCompleted: true } pending)
@@ -299,7 +423,17 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         // Abgelehnten Text zurückgeben, damit er nicht verloren geht.
         error = result;
-        input = pending.Text;
+        SetDraft(pending.Draft, pending.Text);
         focusRequested = true;
+    }
+
+    private string DraftOf(string key) => key == draftKey ? input : parkedDrafts.GetValueOrDefault(key, string.Empty);
+
+    private void SetDraft(string key, string text)
+    {
+        if (key == draftKey)
+            input = text;
+        else
+            parkedDrafts[key] = text;
     }
 }

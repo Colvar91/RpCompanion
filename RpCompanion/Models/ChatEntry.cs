@@ -28,4 +28,7 @@ public sealed record ChatEntry(
 
     /// <summary>Länge des zuletzt angefügten Teils.</summary>
     public int LastPartLength { get; init; } = Text.Length;
+
+    /// <summary>Verlinkte Gegenstände, Positionen bezogen auf <see cref="Text"/>.</summary>
+    public IReadOnlyList<ItemLink> Links { get; init; } = [];
 }

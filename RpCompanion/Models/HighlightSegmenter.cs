@@ -1,7 +1,8 @@
 namespace RpCompanion.Models;
 
 /// <summary>Ein Textstück in der Grundfarbe oder in der Hervorhebungsfarbe.</summary>
-public readonly record struct TextSegment(string Text, bool IsHighlighted);
+/// <param name="Link">Nummer des Gegenstandslinks ab 1, 0 für normalen Text.</param>
+public readonly record struct TextSegment(string Text, bool IsHighlighted, int Link = 0);
 
 /// <summary>
 /// Zerlegt Chattext in normale und hervorgehobene Teile. Die Begrenzungszeichen
@@ -128,6 +129,10 @@ public static class HighlightSegmenter
 
         var close = text.IndexOfAny(['<', '>'], content);
         if (close <= content || text[close] != '>' || char.IsWhiteSpace(text[close - 1]))
+            return -1;
+
+        // <item>, <t> und Co. ersetzt das Spiel selbst; das sind keine Handlungen.
+        if (GamePlaceholders.IsPlaceholder(text[content..close]))
             return -1;
 
         return close + 1;

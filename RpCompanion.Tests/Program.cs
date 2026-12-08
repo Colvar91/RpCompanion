@@ -7,6 +7,8 @@ MessageMergerTests.Run();
 TabAndConfigurationTests.Run();
 LocalizationTests.Run();
 ScreenBoundsTests.Run();
+InputAndColorTests.Run();
+LinkAndConversationTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

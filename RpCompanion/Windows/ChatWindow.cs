@@ -1,5 +1,6 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Text;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using RpCompanion.Localization;
@@ -17,12 +18,15 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly SettingsWindow settings;
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
+    private readonly ItemTooltip itemTooltip;
+    private readonly ConversationList conversations = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
 
     private readonly Dictionary<Guid, TabState> tabStates = [];
     private Guid activeTabId;
     private Guid menuTabId;
+    private Guid lastRegularTabId;
 
     private long lastDrawTick;
     private long lastTypingTick;
@@ -34,6 +38,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Action saveConfiguration,
         SettingsWindow settings,
         ChatFonts fonts,
+        ItemTooltip itemTooltip,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
@@ -44,6 +49,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.saveConfiguration = saveConfiguration;
         this.settings = settings;
         this.fonts = fonts;
+        this.itemTooltip = itemTooltip;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         inputBar = new ChatInputBar(chatSender, saveConfiguration);
@@ -76,6 +82,17 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public void FocusInput() => inputBar.Focus();
 
+    /// <summary>Beim Ausloggen: Eingaben und Gespräche vergessen.</summary>
+    public void ResetSession()
+    {
+        inputBar.Reset();
+        conversations.Clear();
+    }
+
+    public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
+
+    public void InsertText(string text) => inputBar.Insert(text);
+
     // Nur das Zeichnen entfällt; das Fenster bleibt offen und ist danach wieder da.
     // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
     public override bool DrawConditions() =>
@@ -102,13 +119,32 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         configuration.EnsureTabs();
         var tabs = configuration.Tabs;
         var entries = chatLog.GetEntries();
+        conversations.Update(entries);
 
-        if (tabs.All(tab => tab.Id != activeTabId))
-            activeTabId = tabs[0].Id;
+        if (tabs.All(tab => tab.Id != activeTabId) && ConversationOf(activeTabId) is null)
+            activeTabId = tabs.Any(tab => tab.Id == lastRegularTabId) ? lastRegularTabId : tabs[0].Id;
 
-        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries));
+        var whispers = conversations.Open
+            .Select(conversation => new WhisperTab(
+                conversation.Tab.Id,
+                conversations.LabelFor(conversation),
+                conversation.FullName,
+                UnreadIn(conversation, entries)))
+            .ToList();
+
+        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers);
         activeTabId = strip.ActiveId;
-        var activeTab = tabs.First(tab => tab.Id == activeTabId);
+
+        if (ConversationOf(strip.CloseId) is { } closed)
+            Close(closed);
+
+        var conversation = ConversationOf(activeTabId);
+        var activeTab = conversation?.Tab ?? tabs.First(tab => tab.Id == activeTabId);
+        if (conversation is null)
+            lastRegularTabId = activeTabId;
+        else // Schriftgröße wie im Tab, der sonst das Geflüsterte zeigt.
+            conversation.Tab.FontSize = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell)?.FontSize
+                ?? tabs[0].FontSize;
 
         if (strip.SettingsRequested)
             settings.Open(SettingsWindow.Page.General);
@@ -121,8 +157,27 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
 
         DrawOptions();
-        DrawMessages(activeTab, entries, inputBar.HeightFor(activeTab));
+        inputBar.Select(activeTab);
+        Func<ChatEntry, bool> shows = conversation is null
+            ? entry => activeTab.Shows(entry.Type)
+            : conversation.Shows;
+        DrawMessages(activeTab, shows, entries, inputBar.HeightFor(activeTab));
         inputBar.Draw(activeTab);
+    }
+
+    private Conversation? ConversationOf(Guid tabId) =>
+        conversations.Open.FirstOrDefault(conversation => conversation.Tab.Id == tabId);
+
+    private void Close(Conversation conversation)
+    {
+        conversations.Close(conversation);
+        tabStates.Remove(conversation.Tab.Id);
+        if (activeTabId == conversation.Tab.Id)
+            activeTabId = lastRegularTabId;
+
+        // Ein offenes Gespräch darf nicht ohne Tab zurückbleiben.
+        if (configuration.Tabs.All(tab => tab.Id != activeTabId) && ConversationOf(activeTabId) is null)
+            activeTabId = configuration.Tabs[0].Id;
     }
 
     private TabState StateOf(ChatTab tab, IReadOnlyList<ChatEntry> entries)
@@ -145,7 +200,26 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             : 0;
     }
 
-    private void DrawMessages(ChatTab tab, IReadOnlyList<ChatEntry> entries, float footerHeight)
+    private int UnreadIn(Conversation conversation, IReadOnlyList<ChatEntry> entries)
+    {
+        if (!tabStates.TryGetValue(conversation.Tab.Id, out var state))
+        {
+            // Anders als bei normalen Tabs zählt die Nachricht, die ihn geöffnet hat.
+            state = new TabState { SeenId = conversation.SeenId };
+            tabStates[conversation.Tab.Id] = state;
+        }
+
+        return conversation.Tab.Id != activeTabId
+            ? entries.Count(entry => entry.LastId > state.SeenId
+                && entry.Type == XivChatType.TellIncoming && conversation.Shows(entry))
+            : 0;
+    }
+
+    private void DrawMessages(
+        ChatTab tab,
+        Func<ChatEntry, bool> shows,
+        IReadOnlyList<ChatEntry> entries,
+        float footerHeight)
     {
         // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
         using var child = ImRaii.Child($"##messages{tab.Id}", new Vector2(0, -footerHeight), true);
@@ -159,18 +233,25 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         // Die Schriftgröße gilt nur für den Verlauf dieses Tabs.
         using var font = fonts.Push(tab.FontSize);
 
+        ItemLink? hoveredLink = null;
+
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
         foreach (var entry in entries)
         {
-            if (!tab.Shows(entry.Type))
+            if (!shows(entry))
                 continue;
 
-            ChatMessageRenderer.Draw(entry, configuration.ShowTimestamps);
+            hoveredLink = ChatMessageRenderer.Draw(
+                entry, configuration.ShowTimestamps, link => itemTooltip.ColorOf(link.ItemId, link.IsHq))
+                ?? hoveredLink;
             newest = Math.Max(newest, entry.LastId);
         }
 
         ImGui.PopTextWrapPos();
+
+        if (hoveredLink is not null)
+            itemTooltip.Draw(hoveredLink.ItemId, hoveredLink.IsHq);
 
         var state = StateOf(tab, entries);
         if (wasAtBottom && newest != state.ScrolledId)
@@ -190,6 +271,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (!popup.Success)
             return;
 
+        if (ConversationOf(menuTabId) is { } conversation && ImGui.Selectable(L.CloseConversation))
+            Close(conversation);
+
         var menuTab = configuration.Tabs.FirstOrDefault(tab => tab.Id == menuTabId);
         if (menuTab is not null && ImGui.Selectable(L.EditTab(menuTab.DisplayName())))
             settings.OpenTab(menuTab.Id);
@@ -199,7 +283,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         ImGui.Separator();
         if (ImGui.Selectable(L.ClearChat))
+        {
             chatLog.Clear();
+            conversations.Clear();
+        }
 
         if (ImGui.Selectable(L.CloseWindow))
             IsOpen = false;

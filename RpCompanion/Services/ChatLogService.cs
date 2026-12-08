@@ -68,17 +68,21 @@ public sealed class ChatLogService : IDisposable
         {
             var player = message.Sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
 
+            var raw = message.Message.TextValue;
+            // Beim Emote setzt die Anzeige selbst das Leerzeichen nach dem Namen.
+            var text = message.LogKind == XivChatType.CustomEmote ? raw.TrimStart() : raw;
+
             var entry = new ChatEntry(
                 0, // Wird beim Einreihen vergeben.
                 DateTime.Now,
                 message.LogKind,
                 // PlayerName ist frei von Symbolen wie Gruppennummer oder Freundesmarke.
-                (player?.PlayerName ?? message.Sender.TextValue).Trim(),
+                (player?.PlayerName ?? SendChannels.CleanLabel(message.Sender.TextValue)).Trim(),
                 player?.World.ValueNullable?.Name.ExtractText(),
-                // Beim Emote setzt die Anzeige selbst das Leerzeichen nach dem Namen.
-                message.LogKind == XivChatType.CustomEmote
-                    ? message.Message.TextValue.TrimStart()
-                    : message.Message.TextValue);
+                text)
+            {
+                Links = ItemLinks.Shift(ItemLinks.Read(message.Message.Payloads), text.Length - raw.Length),
+            };
 
             Add(entry);
         }

@@ -8,30 +8,39 @@ using RpCompanion.Models;
 
 namespace RpCompanion.Windows;
 
+/// <summary>Ein Flüstergespräch hinter dem Trennstrich.</summary>
+public readonly record struct WhisperTab(Guid Id, string Label, string FullName, int Unread);
+
 /// <param name="ActiveId">Der nach diesem Frame gewählte Tab.</param>
 /// <param name="MenuRequested">Rechtsklick auf einen Tab: Menü öffnen.</param>
 /// <param name="MenuTabId">Auf welchen Tab sich das Menü bezieht.</param>
 /// <param name="SettingsRequested">Zahnrad: Einstellungen öffnen.</param>
+/// <param name="CloseId">Flüstergespräch, das geschlossen werden soll, sonst leer.</param>
 public readonly record struct TabStripResult(
     Guid ActiveId,
     bool MenuRequested,
     Guid MenuTabId,
-    bool SettingsRequested);
+    bool SettingsRequested,
+    Guid CloseId);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
-/// Ungelesenes als Punkt, rechts das Zahnrad. Passen nicht alle hin, scrollt
-/// das Mausrad.
+/// Ungelesenes als Punkt, rechts das Zahnrad. Hinter einem Trennstrich stehen die
+/// Flüstergespräche. Passen nicht alle hin, scrollt das Mausrad.
 /// </summary>
 public static class ChatTabStrip
 {
-    public static TabStripResult Draw(IReadOnlyList<ChatTab> tabs, Guid activeId, Func<ChatTab, int> unreadOf)
+    public static TabStripResult Draw(
+        IReadOnlyList<ChatTab> tabs,
+        Guid activeId,
+        Func<ChatTab, int> unreadOf,
+        IReadOnlyList<WhisperTab> whispers)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = ImGui.GetTextLineHeight() + 9 * scale;
         var gap = 4 * scale;
         var width = ImGui.GetContentRegionAvail().X;
-        var result = new TabStripResult(activeId, false, activeId, false);
+        var result = new TabStripResult(activeId, false, activeId, false, Guid.Empty);
 
         using (ImRaii.PushColor(ImGuiCol.ChildBg, Vector4.Zero))
         {
@@ -53,6 +62,15 @@ public static class ChatTabStrip
                         ImGui.SameLine(0, 2 * scale);
 
                     DrawTab(tabs[i], tabs[i].Id == activeId, unreadOf(tabs[i]), height, ref result);
+                }
+
+                if (whispers.Count > 0)
+                    DrawDivider(height);
+
+                for (var i = 0; i < whispers.Count; i++)
+                {
+                    ImGui.SameLine(0, i == 0 ? 6 * scale : 2 * scale);
+                    DrawWhisper(whispers[i], whispers[i].Id == activeId, height, ref result);
                 }
             }
         }
@@ -94,7 +112,7 @@ public static class ChatTabStrip
                 Color(Theme.Accent, 1f));
         }
 
-        var textColor = isActive ? ChatColors.Speech : unread > 0 ? Theme.Gold : Theme.Muted;
+        var textColor = isActive ? Vector4.One : unread > 0 ? Theme.Gold : Theme.Muted;
         var textPosition = min + new Vector2(padding, (height - ImGui.GetTextLineHeight()) / 2);
         draw.AddText(textPosition, Color(textColor, 1f), name);
 
@@ -108,6 +126,85 @@ public static class ChatTabStrip
                 using var tooltip = ImRaii.Tooltip();
                 ImGui.TextUnformatted(L.Unread(unread));
             }
+        }
+    }
+
+    private static void DrawDivider(float height)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        ImGui.SameLine(0, 6 * scale);
+
+        var top = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(scale, height));
+        ImGui.GetWindowDrawList().AddRectFilled(
+            top + new Vector2(0, 4 * scale),
+            top + new Vector2(scale, height - 4 * scale),
+            Color(Theme.Muted, 0.7f));
+    }
+
+    /// <summary>
+    /// Wie ein Tab, in der Farbe des Flüsterns. Rechts erscheint beim Zeigen ein
+    /// Kreuz, auch die mittlere Maustaste schließt.
+    /// </summary>
+    private static void DrawWhisper(WhisperTab whisper, bool isActive, float height, ref TabStripResult result)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var padding = 7 * scale;
+        var closeWidth = 12 * scale;
+        var size = new Vector2(ImGui.CalcTextSize(whisper.Label).X + padding * 2 + closeWidth, height);
+        var tellColor = ChatColors.Get(ChatColor.Tell);
+
+        var clicked = ImGui.InvisibleButton($"##{whisper.Id}", size);
+        var hovered = ImGui.IsItemHovered();
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var draw = ImGui.GetWindowDrawList();
+        var overClose = hovered && ImGui.GetIO().MousePos.X >= max.X - closeWidth - padding / 2;
+
+        if (clicked)
+            result = overClose ? result with { CloseId = whisper.Id } : result with { ActiveId = whisper.Id };
+
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Middle))
+            result = result with { CloseId = whisper.Id };
+
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            result = result with { MenuRequested = true, MenuTabId = whisper.Id };
+
+        if (isActive || hovered)
+            draw.AddRectFilled(min, max, Color(tellColor, isActive ? 0.20f : 0.12f), 4 * scale);
+
+        if (isActive)
+        {
+            draw.AddRectFilled(
+                new Vector2(min.X + padding, max.Y - 2 * scale),
+                new Vector2(max.X - padding, max.Y),
+                Color(tellColor, 1f));
+        }
+
+        var textColor = isActive ? Vector4.One : whisper.Unread > 0 ? tellColor : Theme.Muted;
+        var textPosition = min + new Vector2(padding, (height - ImGui.GetTextLineHeight()) / 2);
+        draw.AddText(textPosition, Color(textColor, 1f), whisper.Label);
+
+        // Derselbe Platz: ungelesen ein Punkt, beim Zeigen oder im offenen Tab das Kreuz.
+        var center = new Vector2(max.X - padding / 2 - closeWidth / 2, min.Y + height / 2);
+        if (whisper.Unread > 0 && !hovered)
+        {
+            draw.AddCircleFilled(center, 3 * scale, Color(tellColor, 1f));
+        }
+        else if (hovered || isActive)
+        {
+            var arm = 3 * scale;
+            var cross = Color(overClose ? Theme.Gold : Theme.Muted, 1f);
+            draw.AddLine(center - new Vector2(arm, arm), center + new Vector2(arm, arm), cross, 1.5f * scale);
+            draw.AddLine(center + new Vector2(-arm, arm), center + new Vector2(arm, -arm), cross, 1.5f * scale);
+        }
+
+        if (hovered)
+        {
+            using var tooltip = ImRaii.Tooltip();
+            ImGui.TextUnformatted(overClose ? L.CloseConversation : whisper.FullName);
+            if (!overClose && whisper.Unread > 0)
+                ImGui.TextUnformatted(L.Unread(whisper.Unread));
         }
     }
 

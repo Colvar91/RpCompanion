@@ -3,7 +3,7 @@ using System.Text;
 namespace RpCompanion.Models;
 
 /// <summary>Ein zusammenhängendes, einfarbiges Stück an seiner Position.</summary>
-public readonly record struct TextRun(string Text, bool IsHighlighted, float X, int Line);
+public readonly record struct TextRun(string Text, bool IsHighlighted, float X, int Line, int Link = 0);
 
 /// <summary>
 /// Wortumbruch für Text mit wechselnden Farben, den ImGui selbst nicht kann.
@@ -32,7 +32,7 @@ public static class TextLayout
             {
                 if (visibleWidth <= maxWidth)
                 {
-                    Place(part.Text, part.IsHighlighted);
+                    Place(part.Text, part.IsHighlighted, part.Link);
                     continue;
                 }
 
@@ -43,7 +43,7 @@ public static class TextLayout
                     if (x > 0 && !Rune.IsWhiteSpace(rune) && x + measure(glyph) > maxWidth)
                         NewLine();
 
-                    Place(glyph, part.IsHighlighted);
+                    Place(glyph, part.IsHighlighted, part.Link);
                 }
             }
         }
@@ -56,10 +56,11 @@ public static class TextLayout
             line++;
         }
 
-        void Place(string text, bool isHighlighted)
+        void Place(string text, bool isHighlighted, int link)
         {
             // Gleiche Farbe in derselben Zeile zusammenfassen spart Zeichenaufrufe.
-            if (runs.Count > 0 && runs[^1] is var last && last.Line == line && last.IsHighlighted == isHighlighted)
+            if (runs.Count > 0 && runs[^1] is var last && last.Line == line
+                && last.IsHighlighted == isHighlighted && last.Link == link)
             {
                 runs[^1] = last with { Text = last.Text + text };
 
@@ -69,7 +70,7 @@ public static class TextLayout
             }
             else
             {
-                runs.Add(new TextRun(text, isHighlighted, x, line));
+                runs.Add(new TextRun(text, isHighlighted, x, line, link));
                 x += measure(text);
             }
         }

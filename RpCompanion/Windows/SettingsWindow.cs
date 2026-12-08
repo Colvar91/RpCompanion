@@ -265,13 +265,60 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.AnimateBanner, configuration.AnimateBanner, v => configuration.AnimateBanner = v);
         Hint(L.FontSizeHint);
 
-        Theme.Heading(L.ColorsHeading);
+        DrawColors();
+
+        ImGui.Spacing();
         ImGui.TextColored(ChatColors.Emote, L.SampleAction);
         ImGui.SameLine(0, 0);
         ImGui.TextColored(ChatColors.Speech, L.SampleSpeech);
         ImGui.TextColored(ChatColors.Speech, L.SampleFarewell);
         ImGui.SameLine(0, 0);
         ImGui.TextColored(ChatColors.Emote, L.SampleWave);
+    }
+
+    // Beim Ziehen in der Farbauswahl ändert sich der Wert ständig; gespeichert wird beim Loslassen.
+    private bool colorsChanged;
+
+    private void DrawColors()
+    {
+        Theme.Heading(L.ColorsHeading);
+
+        foreach (var key in Enum.GetValues<ChatColor>())
+        {
+            using var id = ImRaii.PushId((int)key);
+
+            var color = ChatColors.Get(key);
+            if (ImGui.ColorEdit4(L.ColorName(key), ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))
+            {
+                configuration.Colors[key] = color;
+                colorsChanged = true;
+            }
+
+            if (configuration.Colors.ContainsKey(key))
+            {
+                ImGui.SameLine();
+                if (ImGui.SmallButton(L.Reset))
+                {
+                    configuration.Colors.Remove(key);
+                    colorsChanged = true;
+                }
+            }
+        }
+
+        using (ImRaii.Disabled(configuration.Colors.Count == 0))
+        {
+            if (ImGui.Button(L.ResetAllColors))
+            {
+                configuration.Colors.Clear();
+                colorsChanged = true;
+            }
+        }
+
+        if (colorsChanged && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
+        {
+            colorsChanged = false;
+            saveConfiguration();
+        }
     }
 
     private void DrawAbout()
