@@ -48,6 +48,7 @@ public sealed class Plugin : IDalamudPlugin
         ApplyLanguage();
         configuration.EnsureTabs();
         ApplyCutsceneSetting();
+        ScreenClamp.Enabled = configuration.ClampToScreen;
 
         chatLog = new ChatLogService(ChatGui, Log, configuration);
 
@@ -106,6 +107,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.SavePluginConfig(configuration);
         ApplyCutsceneSetting();
         ApplyLanguage();
+        ScreenClamp.Enabled = configuration.ClampToScreen;
 
         chatCommandInfo.HelpMessage = L.CommandChat;
         settingsCommandInfo.HelpMessage = L.HelpSettings;

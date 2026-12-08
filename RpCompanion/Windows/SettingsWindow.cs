@@ -205,6 +205,7 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
         Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
+        Toggle(L.ClampToScreen, configuration.ClampToScreen, v => configuration.ClampToScreen = v);
 
         Theme.Heading(L.HistoryHeading);
 

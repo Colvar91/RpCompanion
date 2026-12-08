@@ -169,6 +169,12 @@ public static class L
         "Verrouiller la fenêtre (ni déplacement ni redimensionnement)",
         "ウィンドウを固定（移動・サイズ変更不可）");
 
+    public static string ClampToScreen => T(
+        "Fenster im Bildschirm halten",
+        "Keep windows on screen",
+        "Garder les fenêtres à l'écran",
+        "ウィンドウを画面内に保つ");
+
     public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
 
     public static string MessagesInMemory => T(

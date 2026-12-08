@@ -99,7 +99,18 @@ public static class Theme
 public abstract class ThemedWindow(string name) : Window(name)
 {
     // PreDraw/PostDraw, weil Rundungen und Ränder schon beim Öffnen des Fensters gelten müssen.
-    public override void PreDraw() => Theme.Push();
+    public override void PreDraw()
+    {
+        // Festgestellt wird nur über unsere eigene Option. Ein von Dalamud gemerktes
+        // "angeheftet" oder "durchklickbar" ließe sich ohne Titelleiste nicht mehr lösen.
+        AllowPinning = false;
+        AllowClickthrough = false;
+        IsPinned = false;
+        IsClickthrough = false;
+
+        ScreenClamp.Apply(WindowName);
+        Theme.Push();
+    }
 
     public override void PostDraw() => Theme.Pop();
 }
