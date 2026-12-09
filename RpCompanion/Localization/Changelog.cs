@@ -34,6 +34,11 @@ public static class Changelog
                 "Les messages de combat et système ne chassent plus les conversations de l'historique.",
                 "戦闘・システムメッセージで会話が履歴から消えないようになりました。"),
             new Change(
+                "Fenster des Spiels (Inventar, Karte und so weiter) liegen jetzt über dem Chat statt darunter; abschaltbar.",
+                "Game windows (inventory, map and so on) now stay above the chat instead of below it; can be switched off.",
+                "Les fenêtres du jeu (inventaire, carte, etc.) passent maintenant au-dessus du chat ; désactivable.",
+                "ゲームのウィンドウ（インベントリやマップなど）がチャットより前面に表示されます。オフにもできます。"),
+            new Change(
                 "Wer hochgescrollt hat, bleibt an der Stelle, auch wenn der Verlauf voll ist.",
                 "Scrolled up, you now stay where you are even when the history is full.",
                 "En remontant le chat, on reste au même endroit même quand l'historique est plein.",

@@ -27,6 +27,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly LineHeights lineHeights = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
+    private readonly WindowOcclusion occlusion;
 
     private readonly Dictionary<Guid, TabState> tabStates = [];
     private Guid activeTabId;
@@ -54,7 +55,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ChatActions chatActions,
         Scene scene,
         Func<bool> isLoggedIn,
-        Func<bool> isInCutscene)
+        Func<bool> isInCutscene,
+        WindowOcclusion occlusion)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
         : base("RP Chat###RpCompanionChat")
     {
@@ -69,8 +71,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.scene = scene;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
+        this.occlusion = occlusion;
         inputBar = new ChatInputBar(chatSender, saveConfiguration);
-        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions());
+        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), occlusion);
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -144,6 +147,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Flags = ImGuiWindowFlags.NoTitleBar;
         if (configuration.LockWindow)
             Flags |= ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize;
+
+        // Liegt ein Spielfenster davor, gehören die Mausklicks dem Spiel.
+        if (occlusion.PointerOverGameWindow)
+            Flags |= ImGuiWindowFlags.NoMouseInputs;
 
         BgAlpha = configuration.WindowOpacity;
         base.PreDraw();

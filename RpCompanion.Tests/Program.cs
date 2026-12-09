@@ -12,6 +12,7 @@ LinkAndConversationTests.Run();
 AdvertFilterTests.Run();
 SceneAndEditorTests.Run();
 BugfixTests.Run();
+FreeSpaceTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

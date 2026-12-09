@@ -56,6 +56,10 @@ public static class L
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 
+    public static string GameWindowsAboveChat => T(
+        "Fenster des Spiels liegen über dem Chat", "Game windows stay above the chat",
+        "Les fenêtres du jeu restent au-dessus du chat", "ゲームのウィンドウをチャットより前面に表示");
+
     public static string HideGilAdverts => T(
         "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");

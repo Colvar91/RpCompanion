@@ -27,6 +27,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Den Chat des Spiels ausblenden, solange unser Fenster offen ist.</summary>
     public bool ReplaceNativeChat { get; set; } = true;
 
+    /// <summary>Fenster des Spiels (Inventar, Karte ...) liegen über dem Chat, nicht darunter.</summary>
+    public bool GameWindowsAboveChat { get; set; } = true;
+
     /// <summary>Werbung von Gil-Händlern nicht anzeigen.</summary>
     public bool HideGilAdverts { get; set; } = true;
 

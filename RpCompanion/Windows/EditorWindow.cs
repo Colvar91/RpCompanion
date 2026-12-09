@@ -18,9 +18,13 @@ public sealed class EditorWindow : ThemedWindow
 {
     private const string TextBoxId = "##editor";
 
+    private const ImGuiWindowFlags BaseFlags =
+        ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+
     private readonly ChatInputBar inputBar;
     private readonly Func<bool> isEnabled;
     private readonly Func<bool> isVisible;
+    private readonly WindowOcclusion occlusion;
 
     private ChatTab? target;
     private bool focusRequested;
@@ -28,14 +32,15 @@ public sealed class EditorWindow : ThemedWindow
     private int caret;
     private double caretMovedAt;
 
-    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible)
+    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible, WindowOcclusion occlusion)
         : base("RP Editor###RpCompanionEditor")
     {
         this.inputBar = inputBar;
         this.isEnabled = isEnabled;
         this.isVisible = isVisible;
+        this.occlusion = occlusion;
 
-        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+        Flags = BaseFlags;
         Size = new Vector2(460, 170);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
@@ -69,6 +74,8 @@ public sealed class EditorWindow : ThemedWindow
     {
         // Beim ersten Mal in der Mitte, danach dort, wohin man es geschoben hat.
         ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.FirstUseEver, new Vector2(0.5f, 0.5f));
+
+        Flags = BaseFlags | (occlusion.PointerOverGameWindow ? ImGuiWindowFlags.NoMouseInputs : ImGuiWindowFlags.None);
         base.PreDraw();
     }
 

@@ -1,3 +1,5 @@
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
@@ -20,6 +22,7 @@ public sealed class Plugin : IDalamudPlugin
 {
     private const string ChatCommand = "/rpchat";
     private const string SettingsCommand = "/rpconfig";
+    private const string DebugCommand = "/rpdebug";
 
     // Von Dalamud vor dem Konstruktor befüllt.
     [PluginService] private static IDalamudPluginInterface PluginInterface { get; set; } = null!;
@@ -46,6 +49,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly TellRequestWatcher tellRequests;
     private readonly WindowSystem windowSystem = new("RpCompanion");
     private readonly ChatWindow chatWindow;
+    private readonly NativeWindows nativeWindows;
+    private readonly WindowOcclusion occlusion;
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
 
@@ -81,9 +86,12 @@ public sealed class Plugin : IDalamudPlugin
         var scene = new Scene();
         var chatMenu = new ChatMenu(chatActions, items, scene);
 
+        nativeWindows = new NativeWindows(Framework);
+        occlusion = new WindowOcclusion(nativeWindows, configuration);
+
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, scene, () => ClientState.IsLoggedIn, IsInCutscene)
+            fonts, itemTooltip, chatMenu, chatActions, scene, () => ClientState.IsLoggedIn, IsInCutscene, occlusion)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
@@ -97,9 +105,14 @@ public sealed class Plugin : IDalamudPlugin
         settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
         CommandManager.AddHandler(ChatCommand, chatCommandInfo);
         CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
+        CommandManager.AddHandler(DebugCommand, new CommandInfo((_, _) => nativeWindows.Diagnose = !nativeWindows.Diagnose)
+        {
+            HelpMessage = "Zeigt, welche Fenster des Spiels über dem Chat liegen.",
+            ShowInHelp = false,
+        });
 
         ClientState.Logout += OnLogout;
-        PluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += DrawUi;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settings.Toggle;
 
@@ -111,13 +124,15 @@ public sealed class Plugin : IDalamudPlugin
         // Umgekehrte Reihenfolge der Registrierung.
         PluginInterface.UiBuilder.OpenConfigUi -= settings.Toggle;
         PluginInterface.UiBuilder.OpenMainUi -= chatWindow.Toggle;
-        PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= DrawUi;
         ClientState.Logout -= OnLogout;
+        CommandManager.RemoveHandler(DebugCommand);
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
         tellRequests.Dispose();
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
+        nativeWindows.Dispose();
         windowSystem.RemoveAllWindows();
         chatSender.Dispose();
         fonts.Dispose();
@@ -133,6 +148,34 @@ public sealed class Plugin : IDalamudPlugin
         chatLog.Clear();
         chatWindow.ResetSession();
         ownCharacter = null;
+    }
+
+    private void DrawUi()
+    {
+        windowSystem.Draw();
+
+        // Spielfenster liegen über dem Chat und dem Schreibfenster.
+        occlusion.Apply(chatWindow.WindowName, chatWindow.Editor.WindowName);
+
+        if (nativeWindows.Diagnose)
+            DrawDiagnosis();
+    }
+
+    // Messhilfe (/rpdebug): zeigt, welche Fenster des Spiels erkannt werden und wie sie zählen.
+    private void DrawDiagnosis()
+    {
+        var draw = ImGui.GetForegroundDrawList();
+        var origin = ImGui.GetMainViewport().Pos;
+
+        foreach (var window in nativeWindows.Everything.OrderBy(window => window.Layer))
+        {
+            var area = window.Area;
+            var color = window.Counts ? 0xff40ff40u : 0x60ffffffu;
+            draw.AddRect(origin + new Vector2(area.Left, area.Top), origin + new Vector2(area.Right, area.Bottom), color);
+            draw.AddText(
+                origin + new Vector2(area.Left + 3, area.Top + 2), color,
+                $"{window.Name} E{window.Layer}{(window.Counts ? string.Empty : " (" + window.Reason + ")")}");
+        }
     }
 
     private void SaveConfiguration()
