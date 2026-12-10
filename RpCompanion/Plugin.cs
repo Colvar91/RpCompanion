@@ -78,6 +78,7 @@ public sealed class Plugin : IDalamudPlugin
         chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive, history);
 
         chatSender = new ChatSender(Framework, ClientState, Log);
+        chatLog.Received += chatSender.OnReceived;
         fonts = new ChatFonts(PluginInterface.UiBuilder.FontAtlas);
 
         settings = new SettingsWindow(
@@ -146,6 +147,7 @@ public sealed class Plugin : IDalamudPlugin
         nativeChat.Dispose();
         nativeWindows.Dispose();
         windowSystem.RemoveAllWindows();
+        chatLog.Received -= chatSender.OnReceived;
         chatSender.Dispose();
         fonts.Dispose();
         // Beim Entladen (auch bei jedem Update des Plugins) nichts verlieren.

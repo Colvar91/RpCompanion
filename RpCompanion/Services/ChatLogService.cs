@@ -145,6 +145,9 @@ public sealed class ChatLogService : IDisposable
         _ = Task.Run(() => history.Save(owner, copy, sequence));
     }
 
+    /// <summary>Jede angekommene Nachricht, bevor sie im Verlauf landet; im Framework-Thread.</summary>
+    public event Action<ChatEntry>? Received;
+
     public void Dispose() => chatGui.ChatMessageUnhandled -= OnChatMessage;
 
     private void OnChatMessage(IChatMessage message)
@@ -191,6 +194,7 @@ public sealed class ChatLogService : IDisposable
                     archive.Write(entry, $"{me.Name} {me.World}");
             }
 
+            Received?.Invoke(entry);
             Notify(entry);
             Add(entry);
         }

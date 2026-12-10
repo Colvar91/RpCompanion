@@ -24,17 +24,21 @@ A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 - RP colouring: emotes in orange with spoken words in white; `*actions*` and `<actions>` in orange,
   already coloured while you type
 - A movable writing window that wraps and colours your text as you type (can be switched off)
-- Long messages of up to 10,000 characters, split into several messages automatically
-  and shown as one block in your history
+- Long messages of up to 10,000 characters, split into several messages automatically,
+  preferably at the end of a sentence, and shown as one block in your history
 - A tab for each tell conversation, separated from your other tabs
 - Item links: add them to your message from the game's menu, hover them in the chat for details
 - Click or right-click names, items, map flags, party listings and web addresses for the usual actions
-- Hides gil seller adverts (can be switched off)
+- Hides gil seller adverts and the "end" that LMeter sends to ACT (both can be switched off)
 - Highlights messages that mention you, with an optional sound
 - Add your roleplay partners to a scene and hide everyone else in public channels
+- Your chat is back after a restart, crash, relog or plugin update
 - Saves your chat to text files on your computer, if you switch it on
+- Hide other people's names for screenshots: everyone becomes "Person A", "Person B" and so on
+- Repeated messages are combined into one line with a counter
 - World names behind player names can be shown or hidden
 - Your own chat colours, and the arrow keys bring back what you sent before
+- Ctrl+Tab switches tabs; optionally the input stays active after sending
 - A changelog page in the settings shows what changed in each version
 - Stays out of the way during cutscenes, on the title screen and in character selection
 

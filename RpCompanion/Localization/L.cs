@@ -95,6 +95,9 @@ public static class L
         "Namen sind verborgen. Klicken, um sie wieder zu zeigen.", "Names are hidden. Click to show them again.",
         "Les noms sont masqués. Cliquez pour les réafficher.", "名前を隠しています。クリックで表示します。");
 
+    public static string PartRejected => T(
+        "Das Spiel hat einen Teil abgelehnt", "The game rejected a part", "Le jeu a refusé une partie", "ゲームが一部を受け付けませんでした");
+
     public static string HideActEnd => T(
         "\"end\" von ACT-Hilfen wie LMeter ausblenden", "Hide the \"end\" from ACT helpers such as LMeter",
         "Masquer le « end » des outils ACT comme LMeter", "LMeterなどACT連携の「end」を隠す");

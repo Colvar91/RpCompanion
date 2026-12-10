@@ -1,3 +1,4 @@
+using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.System.String;
@@ -21,8 +22,13 @@ public sealed unsafe class ChatSender : IDisposable
     // Zeichenklassen, die das Chatfeld des Spiels zulässt.
     private const AllowedEntities ChatEntities = (AllowedEntities)0x27F;
 
-    // Pause zwischen zwei Teilen, damit der Spam-Schutz des Spiels nicht greift.
-    private static readonly TimeSpan PartDelay = TimeSpan.FromSeconds(1.5);
+    // Mindestpause zwischen zwei Teilen, zusätzlich zur Bestätigung des vorigen. Das Spiel
+    // nennt keine Grenze; lehnt es einen Teil ab, kommt der Rest zurück ins Eingabefeld.
+    private static readonly TimeSpan PartDelay = TimeSpan.FromSeconds(0.5);
+
+    // So lange wird höchstens darauf gewartet, dass ein Teil im Chat erscheint. Bleibt das
+    // Zusammensetzen beim Empfänger unter seinen 6 Sekunden.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4);
 
     private readonly IFramework framework;
     private readonly IClientState clientState;
@@ -31,7 +37,9 @@ public sealed unsafe class ChatSender : IDisposable
     private readonly Queue<OutgoingPart> queue = new();
     private string queueCommand = string.Empty;
     private string queueChannel = string.Empty;
-    private DateTime nextPartAt;
+    private readonly PartPacing pacing = new(PartDelay, Patience);
+    private OutgoingPart? lastSent;
+    private bool echo;
     private SendAbort? pendingAbort;
 
     public ChatSender(IFramework framework, IClientState clientState, IPluginLog log)
@@ -112,7 +120,9 @@ public sealed unsafe class ChatSender : IDisposable
             SentParts = 1;
             queueCommand = split.Command;
             queueChannel = CurrentChannelLabel;
-            nextPartAt = DateTime.UtcNow + PartDelay;
+            lastSent = split.Parts[0];
+            echo = split.Command.TrimEnd().ToLowerInvariant() is "/e" or "/echo";
+            pacing.Sent(DateTime.UtcNow);
         }
 
         return null;
@@ -170,6 +180,39 @@ public sealed unsafe class ChatSender : IDisposable
         queue.Clear();
         TotalParts = 0;
         SentParts = 0;
+        lastSent = null;
+        pacing.Reset();
+    }
+
+    /// <summary>
+    /// Jede Nachricht, die im Chat ankommt. Erscheint der eigene Teil, ist er durch; meldet
+    /// das Spiel vorher einen Fehler, wurde er abgelehnt.
+    /// </summary>
+    public void OnReceived(ChatEntry entry)
+    {
+        if (!IsSending || !pacing.Waiting)
+            return;
+
+        if (entry.IsOwn || (echo && entry.Type == XivChatType.Echo))
+        {
+            pacing.Confirmed();
+            if (queue.Count == 0)
+                Finish();
+
+            return;
+        }
+
+        if (entry.Type == XivChatType.ErrorMessage && pacing.IsRejection(DateTime.UtcNow))
+            Reject();
+    }
+
+    /// <summary>Gibt den abgelehnten Teil und alles danach zurück ins Eingabefeld.</summary>
+    private void Reject()
+    {
+        var rest = (lastSent is null ? queue : queue.Prepend(lastSent)).Select(part => part.Source);
+        pendingAbort = new SendAbort(
+            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + string.Join(' ', rest));
+        Finish();
     }
 
     private void OnFrameworkUpdate(IFramework _)
@@ -191,6 +234,17 @@ public sealed unsafe class ChatSender : IDisposable
             return;
         }
 
+        var now = DateTime.UtcNow;
+
+        // Alles ist raus; es fehlt nur noch die Bestätigung des letzten Teils.
+        if (queue.Count == 0)
+        {
+            if (!pacing.Waiting || pacing.GaveUp(now))
+                Finish();
+
+            return;
+        }
+
         // Ohne Befehl gilt der Kanal des Spiels. Wechselt er, ginge der Rest woanders hin.
         if (queueCommand.Length == 0 && CurrentChannelLabel != queueChannel)
         {
@@ -198,8 +252,11 @@ public sealed unsafe class ChatSender : IDisposable
             return;
         }
 
-        if (DateTime.UtcNow < nextPartAt)
+        if (!pacing.CanSendNext(now))
             return;
+
+        if (pacing.GaveUp(now))
+            log.Information("Teil nicht im Chat erschienen, es geht trotzdem weiter.");
 
         if (!TrySend(queue.Peek().Message))
         {
@@ -207,11 +264,8 @@ public sealed unsafe class ChatSender : IDisposable
             return;
         }
 
-        queue.Dequeue();
+        lastSent = queue.Dequeue();
         SentParts++;
-        nextPartAt = DateTime.UtcNow + PartDelay;
-
-        if (queue.Count == 0)
-            Finish();
+        pacing.Sent(now);
     }
 }

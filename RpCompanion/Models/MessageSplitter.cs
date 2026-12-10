@@ -120,7 +120,16 @@ public static class MessageSplitter
         if (limit == body.Length)
             return limit;
 
-        // Am liebsten am letzten Leerzeichen.
+        // Am liebsten an einem Satzende, aber nur, solange der Teil "voll" bleibt: Sonst
+        // setzt RP Companion die Teile beim Empfänger nicht wieder zusammen.
+        var shortest = ShortestFullCut(body, position, limit);
+        for (var cut = limit; cut > shortest; cut--)
+        {
+            if (IsSentenceBreak(body, cut))
+                return cut;
+        }
+
+        // Sonst am letzten Leerzeichen.
         for (var cut = limit; cut > position; cut--)
         {
             if (body[cut] == ' ')
@@ -129,6 +138,54 @@ public static class MessageSplitter
 
         // Ein überlanges Wort wird hart getrennt, aber nie innerhalb eines Zeichenpaars.
         return char.IsLowSurrogate(body[limit]) ? limit - 1 : limit;
+    }
+
+    // Satzzeichen und was nach ihnen eine Rede oder Handlung schließt.
+    private const string SentenceEnds = ".!?…。！？";
+    private const string Closers = "\"“”»«*>)」』";
+
+    // Etwas Abstand zu den Schwellen des Zusammensetzens.
+    private const int CharsMargin = 10;
+    private const int BytesMargin = 20;
+
+    /// <summary>Hier endet ein Satz: nach Satzzeichen und Leerzeichen, im Japanischen auch ohne.</summary>
+    private static bool IsSentenceBreak(string body, int cut)
+    {
+        if (cut < 1 || cut >= body.Length)
+            return false;
+
+        if (body[cut] == ' ')
+            return EndsSentence(body, cut - 1);
+
+        // Japanisch kennt keine Leerzeichen; geschnitten wird direkt nach dem Satzende.
+        return body[cut - 1] is '。' or '！' or '？' or '」' or '』' && EndsSentence(body, cut - 1);
+    }
+
+    private static bool EndsSentence(string body, int index)
+    {
+        var c = body[index];
+        if (SentenceEnds.Contains(c))
+            return true;
+
+        // "Halt!" oder *nickt.* – nur wenn davor ein Satz endet, sonst ginge es mitten im Satz weiter.
+        return Closers.Contains(c) && index > 0 && SentenceEnds.Contains(body[index - 1]);
+    }
+
+    /// <summary>Ab hier ist ein Teil lang genug, um beim Empfänger als Fortsetzung erkannt zu werden.</summary>
+    private static int ShortestFullCut(string body, int position, int limit)
+    {
+        var bytes = 0;
+        for (var i = position; i < limit;)
+        {
+            if (i - position >= MessageMerger.FullPartChars + CharsMargin || bytes >= MessageMerger.FullPartBytes + BytesMargin)
+                return i;
+
+            Rune.DecodeFromUtf16(body.AsSpan(i), out var rune, out var used);
+            bytes += rune.Utf8SequenceLength;
+            i += used;
+        }
+
+        return limit;
     }
 
     private static int Bytes(string text) => Encoding.UTF8.GetByteCount(text);

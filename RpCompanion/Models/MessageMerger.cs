@@ -15,7 +15,7 @@ public static class MessageMerger
 
     // Japanisch und Co. brauchen drei Bytes je Zeichen: Dort ist ein Teil schon mit
     // rund 165 Zeichen voll, weil das Spiel nach Bytes begrenzt.
-    private const int FullPartBytes = 350;
+    public const int FullPartBytes = 350;
 
     public static readonly TimeSpan MaxPause = TimeSpan.FromSeconds(6);
 

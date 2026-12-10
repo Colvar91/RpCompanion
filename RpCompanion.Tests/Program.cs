@@ -3,6 +3,7 @@ using RpCompanion.Tests;
 HighlightSegmenterTests.Run();
 TextLayoutTests.Run();
 MessageSplitterTests.Run();
+SplitterSentenceTests.Run();
 MessageMergerTests.Run();
 TabAndConfigurationTests.Run();
 LocalizationTests.Run();

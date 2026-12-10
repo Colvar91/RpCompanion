@@ -52,7 +52,17 @@ public static class Changelog
                 "Namen anderer lassen sich für Screenshots verbergen: Aus jeder Person wird \"Person A\", \"Person B\" und so weiter.",
                 "Other people's names can be hidden for screenshots: everyone becomes \"Person A\", \"Person B\" and so on.",
                 "Le nom des autres peut être masqué pour les captures : chacun devient « Personne A », « Personne B », etc.",
-                "スクリーンショット用に他の人の名前を「人物 A」「人物 B」などに置き換えられます。")),
+                "スクリーンショット用に他の人の名前を「人物 A」「人物 B」などに置き換えられます。"),
+            new Change(
+                "Lange Nachrichten werden möglichst am Satzende geteilt.",
+                "Long messages are split at the end of a sentence where possible.",
+                "Les longs messages sont coupés en fin de phrase quand c'est possible.",
+                "長いメッセージはできるだけ文の終わりで分割します。"),
+            new Change(
+                "Lange Nachrichten gehen schneller raus, jeder Teil aber erst, wenn der vorige im Chat angekommen ist. Lehnt das Spiel einen ab, kommt der Rest zurück ins Eingabefeld.",
+                "Long messages go out faster, yet each part waits until the one before shows up in the chat. If the game rejects one, the rest comes back to the input.",
+                "Les longs messages partent plus vite, mais chaque partie attend que la précédente apparaisse dans le chat. Si le jeu en refuse une, le reste revient dans la saisie.",
+                "長いメッセージの送信が速くなりました。前の部分がチャットに表示されてから次を送り、拒否された場合は残りが入力欄に戻ります。")),
 
         new("0.5.1.0", new DateOnly(2026, 12, 8),
             new Change(
