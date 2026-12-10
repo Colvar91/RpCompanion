@@ -11,19 +11,18 @@ namespace RpCompanion.Windows;
 /// Spiel; deshalb werden dort, wo ein Spielfenster liegt, unsere Zeichenbefehle
 /// abgeschnitten, und Mausklicks gehen dort ans Spiel.
 /// </summary>
-public sealed unsafe class WindowOcclusion(IGameWindows game, Configuration configuration)
+public sealed unsafe class WindowOcclusion(IGameWindows game)
 {
     // Zeichnet unser Fenster etwas über seinen Rand hinaus, bleibt also unbeschnitten.
     private const float Margin = 64;
 
-    private bool Enabled => configuration.GameWindowsAboveChat;
 
     /// <summary>Die Maus steht auf einem Spielfenster, das über unseren Fenstern liegt.</summary>
     public bool PointerOverGameWindow
     {
         get
         {
-            if (!Enabled || game.Covering.Count == 0)
+            if (game.Covering.Count == 0)
                 return false;
 
             // Wer gerade etwas zieht oder anklickt, behält es in der Hand.
@@ -36,50 +35,54 @@ public sealed unsafe class WindowOcclusion(IGameWindows game, Configuration conf
     }
 
     /// <summary>Nach dem Zeichnen der Fenster, vor ImGui.Render aufrufen.</summary>
-    /// <param name="names">Namen der Fenster samt allem, was darin liegt.</param>
+    /// <param name="names">
+    /// Namen der Fenster. Mit ausgeschnitten wird alles, was darin liegt oder daraus aufgeht:
+    /// Unterbereiche, Menüs und Tooltips.
+    /// </param>
     public void Apply(params string[] names)
     {
-        if (!Enabled || game.Covering.Count == 0)
+        if (game.Covering.Count == 0)
             return;
 
-        var offset = ImGui.GetMainViewport().Pos;
+        var main = ImGui.GetMainViewport();
+        var offset = main.Pos;
         var covering = game.Covering
             .Select(area => new Area(area.Left + offset.X, area.Top + offset.Y, area.Right + offset.X, area.Bottom + offset.Y))
             .ToList();
 
-        foreach (var name in names)
+        var windows = ImGui.GetCurrentContext().Windows;
+        for (var i = 0; i < windows.Size; i++)
         {
-            var window = ImGuiP.FindWindowByName(name);
-            if (window.IsNull || !window.Active || window.Hidden)
+            var window = windows[i];
+
+            // Außerhalb des Spielfensters (eigener Monitor) liegt kein Spielfenster davor.
+            if (!window.Active || window.Hidden || window.DrawList.IsNull || window.ViewportId != main.ID)
                 continue;
 
+            // Jedes Fenster mit seiner eigenen Fläche: Tooltips ragen oft über den Chat hinaus.
             var rect = new Area(
                 window.Pos.X - Margin, window.Pos.Y - Margin,
                 window.Pos.X + window.Size.X + Margin, window.Pos.Y + window.Size.Y + Margin);
 
             // Meist liegt nichts davor: dann bleibt alles, wie es ist.
-            if (!covering.Any(area => area.Overlaps(rect)))
+            if (!covering.Any(area => area.Overlaps(rect)) || OwnerOf(window) is not { } owner || !names.Contains(owner))
                 continue;
 
-            CutWindow(name, FreeSpace.Of(rect, covering));
+            Cut(window.DrawList, FreeSpace.Of(rect, covering));
         }
     }
 
-    private static void CutWindow(string name, IReadOnlyList<Area> free)
+    /// <summary>
+    /// Zu welchem Hauptfenster es gehört. Unterbereiche und Menüs führen über ihren Ursprung
+    /// dorthin, Tooltips über das Fenster, in dem sie aufgerufen wurden.
+    /// </summary>
+    private static string? OwnerOf(ImGuiWindowPtr window)
     {
-        var windows = ImGui.GetCurrentContext().Windows;
-        var prefix = name + "/";
+        var root = window.RootWindowPopupTree;
+        if ((window.Flags & ImGuiWindowFlags.Tooltip) != 0 && !window.ParentWindowInBeginStack.IsNull)
+            root = window.ParentWindowInBeginStack.RootWindowPopupTree;
 
-        for (var i = 0; i < windows.Size; i++)
-        {
-            var window = windows[i];
-            var text = Marshal.PtrToStringUTF8((nint)window.Name);
-            if (text != name && text?.StartsWith(prefix, StringComparison.Ordinal) != true)
-                continue;
-
-            if (window.Active && !window.DrawList.IsNull)
-                Cut(window.DrawList, free);
-        }
+        return root.IsNull ? null : Marshal.PtrToStringUTF8((nint)root.Name);
     }
 
     /// <summary>

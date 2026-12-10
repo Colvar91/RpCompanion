@@ -29,7 +29,7 @@ A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 - A tab for each tell conversation, separated from your other tabs
 - Item links: add them to your message from the game's menu, hover them in the chat for details
 - Click or right-click names, items, map flags, party listings and web addresses for the usual actions
-- Hides gil seller adverts and the "end" that LMeter sends to ACT (both can be switched off)
+- Hides gil seller adverts (can be switched off) and the "end" that LMeter sends to ACT
 - Highlights messages that mention you, with an optional sound
 - Add your roleplay partners to a scene and hide everyone else in public channels
 - Your chat is back after a restart, crash, relog or plugin update

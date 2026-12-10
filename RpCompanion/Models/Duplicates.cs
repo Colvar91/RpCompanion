@@ -25,8 +25,11 @@ public static class Duplicates
                 continue;
             }
 
-            // Nur die neueste Meldung dieses Absenders zählt; dazwischen Gesagtes trennt.
-            return candidate.Text == next.Text && next.Time - candidate.LastTime <= MaxGap ? i : -1;
+            // Nur die neueste Meldung dieses Absenders zählt; dazwischen Gesagtes trennt. Was aus
+            // der letzten Sitzung stammt, bleibt dort: Neues gehört unter die Trennlinie.
+            return !candidate.IsRestored && candidate.Text == next.Text && next.Time - candidate.LastTime <= MaxGap
+                ? i
+                : -1;
         }
 
         return -1;

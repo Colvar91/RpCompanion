@@ -22,6 +22,28 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.3.0", new DateOnly(2026, 12, 10),
+            new Change(
+                "Weniger Schalter: Spielfenster über dem Chat, das Zusammenfassen gleicher Meldungen und das Ausblenden des \"end\" von LMeter sind jetzt immer an.",
+                "Fewer switches: game windows above the chat, combining repeated messages and hiding LMeter's \"end\" are now always on.",
+                "Moins d'options : fenêtres du jeu au-dessus du chat, regroupement des messages répétés et masquage du « end » de LMeter sont toujours actifs.",
+                "設定を整理：ゲームウィンドウの前面表示、同じメッセージのまとめ、LMeterの「end」非表示は常に有効になりました。"),
+            new Change(
+                "Das Chatfenster öffnet sich immer beim Start, bleibt im Bild und verschwindet in Zwischensequenzen; die Schalter dafür entfallen.",
+                "The chat window always opens on start, stays on screen and hides during cutscenes; the switches for that are gone.",
+                "La fenêtre de chat s'ouvre toujours au démarrage, reste à l'écran et se masque pendant les cinématiques ; ces options disparaissent.",
+                "チャットウィンドウは常に起動時に開き、画面内に収まり、カットシーン中は隠れます（設定項目は廃止）。"),
+            new Change(
+                "Fehler behoben: Eine fremde Fehlermeldung (etwa im Kampf) bricht lange Nachrichten nicht mehr ab; Strg+Tab öffnet kein Schreibfenster mehr; der eigene abgekürzte Name bleibt beim Verbergen sichtbar; Gegenstandslinks bleiben erhalten.",
+                "Fixed: an unrelated error message (for example in combat) no longer stops long messages; Ctrl+Tab no longer opens the writing window; your own abbreviated name stays visible when hiding names; item links stay intact.",
+                "Corrigé : un message d'erreur sans rapport (en combat par ex.) n'interrompt plus les longs messages ; Ctrl+Tab n'ouvre plus la fenêtre d'écriture ; votre nom abrégé reste visible ; les liens d'objets restent intacts.",
+                "修正：無関係なエラー（戦闘中など）で長文送信が止まらなくなりました。Ctrl+Tabで入力ウィンドウが開かなくなりました。名前を隠しても自分の省略名は表示され、アイテムリンクも保たれます。"),
+            new Change(
+                "Der Verlauf lädt im Hintergrund und bleibt sauber von der neuen Sitzung getrennt; Tooltips aus dem Chat liegen hinter Spielfenstern.",
+                "The history loads in the background and stays apart from the new session; tooltips from the chat stay behind game windows.",
+                "L'historique se charge en arrière-plan et reste séparé de la nouvelle session ; les infobulles du chat restent sous les fenêtres du jeu.",
+                "履歴はバックグラウンドで読み込み、新しいセッションと分けて表示します。チャットのツールチップもゲームウィンドウの下に表示されます。")),
+
         new("0.5.2.0", new DateOnly(2026, 12, 9),
             new Change(
                 "Das \"end\", mit dem LMeter nach jedem Kampf ACT steuert, erscheint nicht mehr im Chat (abschaltbar).",

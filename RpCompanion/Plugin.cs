@@ -69,8 +69,6 @@ public sealed class Plugin : IDalamudPlugin
         ApplyLanguage();
         configuration.EnsureTabs();
         ChatColors.Chosen = configuration.Colors;
-        ApplyCutsceneSetting();
-        ScreenClamp.Enabled = configuration.ClampToScreen;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
         history = new ChatHistoryStore(
@@ -98,13 +96,14 @@ public sealed class Plugin : IDalamudPlugin
         var chatMenu = new ChatMenu(chatActions, items, scene, nameMask);
 
         nativeWindows = new NativeWindows(Framework);
-        occlusion = new WindowOcclusion(nativeWindows, configuration);
+        occlusion = new WindowOcclusion(nativeWindows);
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
             fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, () => ClientState.IsLoggedIn, IsInCutscene, occlusion)
         {
-            IsOpen = configuration.OpenChatWindowOnStart,
+            // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
+            IsOpen = true,
         };
         windowSystem.AddWindow(chatWindow);
         windowSystem.AddWindow(chatWindow.Editor);
@@ -228,9 +227,7 @@ public sealed class Plugin : IDalamudPlugin
     private void SaveConfiguration()
     {
         PluginInterface.SavePluginConfig(configuration);
-        ApplyCutsceneSetting();
         ApplyLanguage();
-        ScreenClamp.Enabled = configuration.ClampToScreen;
 
         chatCommandInfo.HelpMessage = L.CommandChat;
         settingsCommandInfo.HelpMessage = L.HelpSettings;
@@ -246,11 +243,6 @@ public sealed class Plugin : IDalamudPlugin
                 ClientLanguage.Japanese => UiLanguage.Japanese,
                 _ => UiLanguage.English,
             };
-
-    // Dalamud blendet Plugin-Fenster in Zwischensequenzen selbst aus. Damit der
-    // Haken auch "sichtbar lassen" bedeuten kann, wird das dann abgeschaltet.
-    private void ApplyCutsceneSetting() =>
-        PluginInterface.UiBuilder.DisableCutsceneUiHide = !configuration.HideInCutscenes;
 
     private (string Name, string World)? OwnCharacter()
     {

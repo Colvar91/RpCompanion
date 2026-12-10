@@ -142,7 +142,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     // Nur das Zeichnen entfällt; das Fenster bleibt offen und ist danach wieder da.
     // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
     public override bool DrawConditions() =>
-        isLoggedIn() && !(configuration.HideInCutscenes && isInCutscene());
+        isLoggedIn() && !isInCutscene();
 
     public override void PreDraw()
     {
@@ -266,7 +266,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         // Ein aktives Textfeld behält sonst seinen Text und schriebe ihn in den neuen Tab,
         // ein privater Entwurf landete womöglich im öffentlichen Kanal.
+        var typing = ImGui.GetIO().WantTextInput;
         ImGuiP.ClearActiveID();
+
+        // Wer gerade nicht schreibt, bekommt auch kein Eingabefeld oder Schreibfenster aufgedrängt.
+        if (!typing)
+            return;
+
         if (Editor.IsOpen)
             Editor.Write();
         else

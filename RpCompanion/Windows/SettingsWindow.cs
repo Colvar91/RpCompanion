@@ -213,17 +213,11 @@ public sealed class SettingsWindow : ThemedWindow
     {
         Theme.Heading(L.ChatWindowHeading);
 
-        Toggle(L.OpenOnStart, configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
         Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
-        Toggle(L.HideActEnd, configuration.HideActEnd, v => configuration.HideActEnd = v);
         Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
         Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
-        Toggle(L.CollapseDuplicates, configuration.CollapseDuplicates, v => configuration.CollapseDuplicates = v);
-        Toggle(L.GameWindowsAboveChat, configuration.GameWindowsAboveChat, v => configuration.GameWindowsAboveChat = v);
-        Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
-        Toggle(L.ClampToScreen, configuration.ClampToScreen, v => configuration.ClampToScreen = v);
         Hint(L.TabShortcutHint);
 
         Theme.Heading(L.HistoryHeading);

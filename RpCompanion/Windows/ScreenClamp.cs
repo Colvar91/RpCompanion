@@ -6,14 +6,9 @@ namespace RpCompanion.Windows;
 /// <summary>Wendet <see cref="ScreenBounds"/> auf ein ImGui-Fenster an.</summary>
 public static class ScreenClamp
 {
-    public static bool Enabled { get; set; } = true;
-
     /// <summary>Vor dem Öffnen des Fensters aufrufen (PreDraw).</summary>
     public static void Apply(string windowName)
     {
-        if (!Enabled)
-            return;
-
         // Die Position enthält hier schon das Ziehen dieses Frames, dadurch ruckelt nichts.
         var window = ImGuiP.FindWindowByName(windowName);
         if (window.IsNull)

@@ -88,7 +88,7 @@ public sealed class NameMask
     /// <summary>Wie der Name angezeigt wird.</summary>
     public string Name(string name)
     {
-        if (!enabled || name.Length == 0 || name == ownName)
+        if (!enabled || name.Length == 0 || IsOwn(name))
             return name;
 
         Know(name);
@@ -113,9 +113,13 @@ public sealed class NameMask
         return masked;
     }
 
+    /// <summary>Der eigene Name, auch abgekürzt angezeigt ("A. Wind").</summary>
+    private bool IsOwn(string name) =>
+        ownName is not null && (name == ownName || RpCompanion.Models.OwnName.Matches(name, ownName));
+
     private void Know(string name)
     {
-        if (name.Length == 0 || name == ownName || pseudonyms.ContainsKey(name))
+        if (name.Length == 0 || IsOwn(name) || pseudonyms.ContainsKey(name))
             return;
 
         pseudonyms[name] = $"{word()} {Letters(pseudonyms.Count)}";
@@ -150,7 +154,7 @@ public sealed class NameMask
         // Verlinkte Namen als Ganzes, samt angehängter Welt.
         foreach (var link in entry.Links)
         {
-            if (link is PlayerLink player && player.Name != ownName && player.End <= text.Length)
+            if (link is PlayerLink player && !IsOwn(player.Name) && player.End <= text.Length)
                 cuts.Add((player.Start, player.Length, Name(player.Name)));
         }
 
@@ -165,7 +169,10 @@ public sealed class NameMask
             for (var at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
             {
                 var end = at + name.Length;
-                if (IsWord(text, at - 1) || IsWord(text, end) || cuts.Any(cut => at < cut.Start + cut.Length && end > cut.Start))
+                // Nicht mitten in Gegenstands- oder Webadressen-Links, sonst gingen sie verloren.
+                if (IsWord(text, at - 1) || IsWord(text, end)
+                    || cuts.Any(cut => at < cut.Start + cut.Length && end > cut.Start)
+                    || entry.Links.Any(link => link is not PlayerLink && at < link.End && end > link.Start))
                     continue;
 
                 cuts.Add((at, name.Length, pseudonyms[owner!]));

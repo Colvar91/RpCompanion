@@ -13,6 +13,28 @@ public static class NameMaskTests
         CarefulWithWords();
         ManyPeople();
         OffChangesNothing();
+        OwnAbbreviated();
+        OtherLinksStay();
+    }
+
+    private static void OwnAbbreviated()
+    {
+        var mask = Mask();
+        Check.Equal("Maske: eigener Name abgekürzt bleibt", mask.Name("A. Wind"), "A. Wind");
+        Check.Equal("Maske: eigener Name abgekürzt im Absender", mask.Apply(Say("Aria W.", "hallo"), true).SenderName, "Aria W.");
+    }
+
+    private static void OtherLinksStay()
+    {
+        var mask = Mask();
+        mask.Apply(Say("Ira Wood", "o/"), true);
+
+        // "Wood" steckt im Gegenstandsnamen; der Link muss bleiben, wie er ist.
+        const string text = "Schau: Wood Spear. Wood kommt gleich.";
+        var masked = mask.Apply(Say("Cem Hart", text) with { Links = [new ItemLink(7, 10, 1234, false)] }, true);
+        var item = masked.Links.OfType<ItemLink>().Single();
+        Check.Equal("Maske: Gegenstandslink unberührt", masked.Text.Substring(item.Start, item.Length), "Wood Spear");
+        Check.Equal("Maske: außerhalb trotzdem ersetzt", masked.Text, "Schau: Wood Spear. Person A kommt gleich.");
     }
 
     private static NameMask Mask()

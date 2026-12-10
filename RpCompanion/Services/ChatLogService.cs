@@ -33,6 +33,11 @@ public sealed class ChatLogService : IDisposable
     private long lastSaveTick;
     private long saveSequence;
 
+    // Zählt jedes Leeren mit; dazu, ob gerade ein Verlauf geladen wird. Solange darf nichts
+    // gesichert werden, sonst überschriebe der halbe Stand den gespeicherten.
+    private int generation;
+    private bool restoring;
+
     /// <summary>So oft wird der Verlauf höchstens gesichert.</summary>
     private const int SaveInterval = 10_000;
 
@@ -82,6 +87,9 @@ public sealed class ChatLogService : IDisposable
             entries.Clear();
             snapshotOutdated = true;
             changed = true;
+
+            // Ein Verlauf, der noch geladen wird, gehört nicht mehr hierher.
+            generation++;
         }
     }
 
@@ -90,18 +98,33 @@ public sealed class ChatLogService : IDisposable
     /// schon angekommen ist. Wiederhergestelltes bekommt negative Nummern: Es zählt nicht
     /// als ungelesen und öffnet keine Flüster-Tabs.
     /// </summary>
+    /// <remarks>Gelesen wird im Hintergrund, damit das Spiel beim Einloggen nicht ruckelt.</remarks>
     public void Restore(string owner)
     {
-        var saved = history.Load(owner);
-        if (saved.Count == 0)
-            return;
-
+        int started;
         lock (sync)
         {
-            entries.InsertRange(0, Restored(saved));
-            HistoryLimit.Apply(entries, configuration.MaxChatMessages);
-            snapshotOutdated = true;
+            started = generation;
+            restoring = true;
         }
+
+        _ = Task.Run(() =>
+        {
+            var saved = history.Load(owner);
+
+            lock (sync)
+            {
+                restoring = false;
+
+                // Inzwischen ausgeloggt oder geleert: nichts mehr einfügen.
+                if (started != generation || saved.Count == 0)
+                    return;
+
+                entries.InsertRange(0, Restored(saved));
+                HistoryLimit.Apply(entries, configuration.MaxChatMessages);
+                snapshotOutdated = true;
+            }
+        });
     }
 
     /// <summary>Nummern von -n bis -1 in der alten Reihenfolge; Neues beginnt bei 1.</summary>
@@ -117,6 +140,9 @@ public sealed class ChatLogService : IDisposable
         long sequence;
         lock (sync)
         {
+            if (restoring)
+                return;
+
             copy = entries.ToArray();
             changed = false;
             sequence = ++saveSequence;
@@ -136,6 +162,9 @@ public sealed class ChatLogService : IDisposable
         long sequence;
         lock (sync)
         {
+            if (restoring)
+                return;
+
             copy = entries.ToArray();
             changed = false;
             sequence = ++saveSequence;
@@ -161,7 +190,8 @@ public sealed class ChatLogService : IDisposable
             // Beim Emote setzt die Anzeige selbst das Leerzeichen nach dem Namen.
             var text = message.LogKind == XivChatType.CustomEmote ? raw.TrimStart() : raw;
 
-            if (configuration.HideActEnd && ActCommands.IsEncounterEnd(message.LogKind, text))
+            // Steuerbefehl für ACT, für Menschen ohne Bedeutung.
+            if (ActCommands.IsEncounterEnd(message.LogKind, text))
                 return;
 
             if (configuration.HideGilAdverts && AdvertFilter.IsAdvert(message.LogKind, text))
@@ -241,7 +271,7 @@ public sealed class ChatLogService : IDisposable
             entry = entry with { Id = id, LastId = id };
 
             // Dieselbe Meldung noch einmal: nur der Zähler wächst.
-            var repeated = configuration.CollapseDuplicates ? Duplicates.FindRepeated(entries, entry) : -1;
+            var repeated = Duplicates.FindRepeated(entries, entry);
 
             // Teile einer langen Nachricht wachsen zu einem Block zusammen.
             var continued = repeated < 0 ? MessageMerger.FindContinued(entries, entry) : -1;

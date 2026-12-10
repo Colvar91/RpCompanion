@@ -56,17 +56,9 @@ public static class L
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 
-    public static string GameWindowsAboveChat => T(
-        "Fenster des Spiels liegen über dem Chat", "Game windows stay above the chat",
-        "Les fenêtres du jeu restent au-dessus du chat", "ゲームのウィンドウをチャットより前面に表示");
-
     public static string KeepInputFocus => T(
         "Nach dem Senden im Eingabefeld bleiben", "Stay in the input field after sending",
         "Rester dans le champ de saisie après l'envoi", "送信後も入力欄にとどまる");
-
-    public static string CollapseDuplicates => T(
-        "Gleiche Meldungen zusammenfassen (×2, ×3 ...)", "Combine repeated messages (×2, ×3 ...)",
-        "Regrouper les messages répétés (×2, ×3 ...)", "同じメッセージをまとめる（×2、×3…）");
 
     public static string TabShortcutHint => T(
         "Strg+Tab wechselt zum nächsten Tab, Strg+Umschalt+Tab zum vorigen (auch Strg+Bild ab/auf).",
@@ -98,10 +90,6 @@ public static class L
     public static string PartRejected => T(
         "Das Spiel hat einen Teil abgelehnt", "The game rejected a part", "Le jeu a refusé une partie", "ゲームが一部を受け付けませんでした");
 
-    public static string HideActEnd => T(
-        "\"end\" von ACT-Hilfen wie LMeter ausblenden", "Hide the \"end\" from ACT helpers such as LMeter",
-        "Masquer le « end » des outils ACT comme LMeter", "LMeterなどACT連携の「end」を隠す");
-
     public static string HideGilAdverts => T(
         "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
@@ -112,10 +100,10 @@ public static class L
         "Restaurer le chat après un redémarrage", "再起動後にチャット履歴を復元");
 
     public static string RestoreHistoryHint => T(
-        "Nach Absturz, Relog oder Plugin-Update ist die laufende Szene noch da. Gespeichert wird je Charakter auf diesem Rechner, höchstens so viel wie im Speicher. Ausschalten löscht das Gespeicherte.",
-        "After a crash, relog or plugin update your scene is still there. Kept per character on this computer, no more than the chat holds. Switching it off deletes what was kept.",
-        "Après un crash, une reconnexion ou une mise à jour, la scène est toujours là. Conservé par personnage sur cet ordinateur, pas plus que le chat n'en contient. Désactiver supprime ces données.",
-        "クラッシュ・再ログイン・更新の後もシーンが残ります。キャラクターごとにこのPCへ、チャットに保持される分だけ保存します。オフにすると削除されます。");
+        "Nach Absturz, Relog oder Plugin-Update ist die laufende Szene noch da. Gespeichert wird alles, was im Chat steht, auch Flüstern und was andere schreiben: je Charakter auf diesem Rechner, höchstens so viel wie im Speicher. Ausschalten löscht das Gespeicherte.",
+        "After a crash, relog or plugin update your scene is still there. Everything in the chat is kept, tells and what others write included: per character on this computer, no more than the chat holds. Switching it off deletes what was kept.",
+        "Après un crash, une reconnexion ou une mise à jour, la scène est toujours là. Tout le chat est conservé, messages privés et messages des autres compris : par personnage sur cet ordinateur, pas plus que le chat n'en contient. Désactiver supprime ces données.",
+        "クラッシュ・再ログイン・更新の後もシーンが残ります。Tellや他の人の発言を含むチャットの内容を、キャラクターごとにこのPCへ、保持される分だけ保存します。オフにすると削除されます。");
 
     public static string EarlierSession => T(
         "Bis hier: letzte Sitzung", "Above: your last session", "Ci-dessus : la session précédente", "ここまで前回のセッション");
@@ -326,19 +314,11 @@ public static class L
 
     public static string ChatWindowHeading => T("Chatfenster", "Chat window", "Fenêtre de chat", "チャットウィンドウ");
 
-    public static string OpenOnStart => T("Beim Start öffnen", "Open on start", "Ouvrir au démarrage", "起動時に開く");
-
     public static string HideNativeChat => T(
         "Original-Chat des Spiels ausblenden",
         "Hide the game's own chat",
         "Masquer le chat d'origine du jeu",
         "ゲーム本来のチャットを隠す");
-
-    public static string HideInCutscenes => T(
-        "Während Zwischensequenzen ausblenden",
-        "Hide during cutscenes",
-        "Masquer pendant les cinématiques",
-        "カットシーン中は隠す");
 
     public static string LockWindow => T(
         "Fenster sperren (kein Verschieben oder Größenändern)",
@@ -346,11 +326,6 @@ public static class L
         "Verrouiller la fenêtre (ni déplacement ni redimensionnement)",
         "ウィンドウを固定（移動・サイズ変更不可）");
 
-    public static string ClampToScreen => T(
-        "Fenster im Bildschirm halten",
-        "Keep windows on screen",
-        "Garder les fenêtres à l'écran",
-        "ウィンドウを画面内に保つ");
 
     public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
 

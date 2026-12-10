@@ -40,6 +40,10 @@ public sealed unsafe class ChatSender : IDisposable
     private readonly PartPacing pacing = new(PartDelay, Patience);
     private OutgoingPart? lastSent;
     private bool echo;
+
+    // Während auf den Teil gewartet wurde, kam eine Fehlermeldung. Ob sie ihm galt, zeigt
+    // sich erst, wenn er bis zum Ende der Wartezeit nicht im Chat erscheint.
+    private bool errorSeen;
     private SendAbort? pendingAbort;
 
     public ChatSender(IFramework framework, IClientState clientState, IPluginLog log)
@@ -122,6 +126,7 @@ public sealed unsafe class ChatSender : IDisposable
             queueChannel = CurrentChannelLabel;
             lastSent = split.Parts[0];
             echo = split.Command.TrimEnd().ToLowerInvariant() is "/e" or "/echo";
+            errorSeen = false;
             pacing.Sent(DateTime.UtcNow);
         }
 
@@ -181,6 +186,7 @@ public sealed unsafe class ChatSender : IDisposable
         TotalParts = 0;
         SentParts = 0;
         lastSent = null;
+        errorSeen = false;
         pacing.Reset();
     }
 
@@ -195,7 +201,9 @@ public sealed unsafe class ChatSender : IDisposable
 
         if (entry.IsOwn || (echo && entry.Type == XivChatType.Echo))
         {
+            // Der Teil ist da; ein Fehler von eben betraf etwas anderes, etwa den Kampf.
             pacing.Confirmed();
+            errorSeen = false;
             if (queue.Count == 0)
                 Finish();
 
@@ -203,7 +211,16 @@ public sealed unsafe class ChatSender : IDisposable
         }
 
         if (entry.Type == XivChatType.ErrorMessage && pacing.IsRejection(DateTime.UtcNow))
+            errorSeen = true;
+    }
+
+    /// <summary>Der letzte Teil blieb unbestätigt: abgelehnt, wenn es einen Fehler gab, sonst fertig.</summary>
+    private void Settle()
+    {
+        if (errorSeen)
             Reject();
+        else
+            Finish();
     }
 
     /// <summary>Gibt den abgelehnten Teil und alles danach zurück ins Eingabefeld.</summary>
@@ -239,8 +256,10 @@ public sealed unsafe class ChatSender : IDisposable
         // Alles ist raus; es fehlt nur noch die Bestätigung des letzten Teils.
         if (queue.Count == 0)
         {
-            if (!pacing.Waiting || pacing.GaveUp(now))
+            if (!pacing.Waiting)
                 Finish();
+            else if (pacing.GaveUp(now))
+                Settle();
 
             return;
         }
@@ -256,7 +275,16 @@ public sealed unsafe class ChatSender : IDisposable
             return;
 
         if (pacing.GaveUp(now))
+        {
+            // Nicht erschienen und dazu ein Fehler: Der Teil wurde abgelehnt.
+            if (errorSeen)
+            {
+                Reject();
+                return;
+            }
+
             log.Information("Teil nicht im Chat erschienen, es geht trotzdem weiter.");
+        }
 
         if (!TrySend(queue.Peek().Message))
         {
@@ -266,6 +294,7 @@ public sealed unsafe class ChatSender : IDisposable
 
         lastSent = queue.Dequeue();
         SentParts++;
+        errorSeen = false;
         pacing.Sent(now);
     }
 }

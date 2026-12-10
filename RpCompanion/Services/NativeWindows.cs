@@ -48,6 +48,12 @@ public sealed unsafe class NativeWindows : IGameWindows, IDisposable
     // Namen ändern sich nicht; sie jedes Bild neu zu lesen, kostet nur Speicher.
     private readonly Dictionary<nint, (ushort Id, string Name)> names = [];
 
+    // Alle Teile eines Fensters abzugehen ist teuer; das Ergebnis gilt, solange das Fenster
+    // gleich liegt, und wird zur Sicherheit regelmäßig erneuert.
+    private const int RefreshFrames = 15;
+    private readonly Dictionary<nint, (CoverKey Key, Area Area, int Frame)> covers = [];
+    private int frame;
+
     private IReadOnlyList<Area> covering = [];
     private IReadOnlyList<GameWindow> all = [];
 
@@ -73,6 +79,7 @@ public sealed unsafe class NativeWindows : IGameWindows, IDisposable
             return;
 
         var screen = new Area(0, 0, manager->LastScreenSize.Width, manager->LastScreenSize.Height);
+        frame++;
         var found = new List<Area>();
         var list = Diagnose ? new List<GameWindow>() : null;
         var units = &manager->AllLoadedUnitsList;
@@ -89,7 +96,7 @@ public sealed unsafe class NativeWindows : IGameWindows, IDisposable
 
             if (reason.Length == 0)
             {
-                shown = Covered(unit, screen);
+                shown = CachedCover(unit, screen);
                 reason = shown.IsEmpty ? "zeichnet nichts" : Size(shown, screen);
             }
 
@@ -104,7 +111,30 @@ public sealed unsafe class NativeWindows : IGameWindows, IDisposable
 
         if (names.Count > 2000)
             names.Clear();
+
+        // Geschlossene Fenster nicht ewig mitschleppen.
+        if (frame % 600 == 0)
+        {
+            foreach (var stale in covers.Where(pair => frame - pair.Value.Frame > 600).Select(pair => pair.Key).ToList())
+                covers.Remove(stale);
+        }
     }
+
+    private Area CachedCover(AtkUnitBase* unit, Area screen)
+    {
+        var window = unit->WindowNode == null ? default : RectOf(&unit->WindowNode->AtkResNode);
+        var key = new CoverKey(unit->Id, unit->X, unit->Y, unit->GetScaledWidth(true), unit->GetScaledHeight(true), window);
+
+        if (covers.TryGetValue((nint)unit, out var cached) && cached.Key == key && frame - cached.Frame < RefreshFrames)
+            return cached.Area;
+
+        var area = Covered(unit, screen);
+        covers[(nint)unit] = (key, area, frame);
+        return area;
+    }
+
+    /// <summary>Woran man erkennt, dass ein Fenster noch genauso daliegt.</summary>
+    private readonly record struct CoverKey(ushort Id, short X, short Y, float Width, float Height, Area Frame);
 
     private string NameOf(AtkUnitBase* unit)
     {
