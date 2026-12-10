@@ -10,7 +10,7 @@ namespace RpCompanion.Windows;
 /// Das Menü zu einem angeklickten Namen, Link oder einer Nachricht. Wer neben die
 /// Links klickt, bekommt die Aktionen zur Person, die geschrieben hat.
 /// </summary>
-public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene scene)
+public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene scene, NameMask mask)
 {
     private const string PopupId = "##chatmenu";
 
@@ -70,7 +70,9 @@ public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene s
     private void DrawPlayer(PlayerLink player, Action<PlayerLink> whisper)
     {
         var fullName = player.World is { Length: > 0 } world ? $"{player.Name}@{world}" : player.Name;
-        ImGui.TextDisabled(fullName);
+
+        // Auch im Menü kein echter Name, solange er verborgen ist.
+        ImGui.TextDisabled(mask.Enabled ? mask.Name(player.Name) : fullName);
 
         var possible = reach is { IsCompletedSuccessfully: true } ? reach.Result : default;
 

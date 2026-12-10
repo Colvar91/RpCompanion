@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
@@ -5,8 +6,16 @@ using Dalamud.Game.Text.SeStringHandling.Payloads;
 namespace RpCompanion.Models;
 
 /// <summary>Eine anklickbare Stelle im Nachrichtentext.</summary>
+// Die Arten werden beim Speichern des Verlaufs mitgeschrieben.
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(ItemLink), "item")]
+[JsonDerivedType(typeof(PlayerLink), "player")]
+[JsonDerivedType(typeof(MapLink), "map")]
+[JsonDerivedType(typeof(PartyLink), "party")]
+[JsonDerivedType(typeof(UrlLink), "url")]
 public abstract record ChatLink(int Start, int Length)
 {
+    [JsonIgnore]
     public int End => Start + Length;
 }
 

@@ -42,3 +42,18 @@ public static class AdvertFilterTests
         Check.Equal("Eingabe vom Spiel: Link hängt an", GamePlaceholders.Insert("hallo", "<item>"), "hallo <item>");
     }
 }
+
+/// <summary>Steuerbefehle für ACT erkennen, ohne echte Nachrichten zu treffen.</summary>
+public static class ActCommandTests
+{
+    public static void Run()
+    {
+        foreach (var text in new[] { "end", "End", " end " })
+            Check.True($"ACT-Ende: \"{text}\"", ActCommands.IsEncounterEnd(XivChatType.Echo, text));
+
+        Check.True("ACT-Ende: nicht in Sagen", !ActCommands.IsEncounterEnd(XivChatType.Say, "end"));
+        Check.True("ACT-Ende: nicht in der Gruppe", !ActCommands.IsEncounterEnd(XivChatType.Party, "end"));
+        Check.True("ACT-Ende: längeres Echo bleibt", !ActCommands.IsEncounterEnd(XivChatType.Echo, "end of the dungeon"));
+        Check.True("ACT-Ende: anderes Echo bleibt", !ActCommands.IsEncounterEnd(XivChatType.Echo, "[Wrath] Welcome"));
+    }
+}

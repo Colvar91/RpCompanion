@@ -54,6 +54,12 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
 
+    private readonly ChatHistoryStore history;
+    private readonly NameMask nameMask;
+
+    // Für wen der Verlauf gerade geführt wird; null, solange niemand eingeloggt ist.
+    private string? historyOwner;
+
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
 
@@ -67,7 +73,9 @@ public sealed class Plugin : IDalamudPlugin
         ScreenClamp.Enabled = configuration.ClampToScreen;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
-        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
+        history = new ChatHistoryStore(
+            Path.Combine(PluginInterface.ConfigDirectory.FullName, "history"), Log, () => configuration.RestoreHistory);
+        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive, history);
 
         chatSender = new ChatSender(Framework, ClientState, Log);
         fonts = new ChatFonts(PluginInterface.UiBuilder.FontAtlas);
@@ -77,21 +85,23 @@ public sealed class Plugin : IDalamudPlugin
             SaveConfiguration,
             TextureProvider,
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
-            archive);
+            archive,
+            history);
         windowSystem.AddWindow(settings);
 
         var items = new ItemInfoService(DataManager, Log);
         var itemTooltip = new ItemTooltip(items, TextureProvider);
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
         var scene = new Scene();
-        var chatMenu = new ChatMenu(chatActions, items, scene);
+        nameMask = new NameMask(() => L.PseudonymWord);
+        var chatMenu = new ChatMenu(chatActions, items, scene, nameMask);
 
         nativeWindows = new NativeWindows(Framework);
         occlusion = new WindowOcclusion(nativeWindows, configuration);
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, scene, () => ClientState.IsLoggedIn, IsInCutscene, occlusion)
+            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, () => ClientState.IsLoggedIn, IsInCutscene, occlusion)
         {
             IsOpen = configuration.OpenChatWindowOnStart,
         };
@@ -112,6 +122,7 @@ public sealed class Plugin : IDalamudPlugin
         });
 
         ClientState.Logout += OnLogout;
+        Framework.Update += OnFrameworkUpdate;
         PluginInterface.UiBuilder.Draw += DrawUi;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settings.Toggle;
@@ -125,6 +136,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenConfigUi -= settings.Toggle;
         PluginInterface.UiBuilder.OpenMainUi -= chatWindow.Toggle;
         PluginInterface.UiBuilder.Draw -= DrawUi;
+        Framework.Update -= OnFrameworkUpdate;
         ClientState.Logout -= OnLogout;
         CommandManager.RemoveHandler(DebugCommand);
         CommandManager.RemoveHandler(SettingsCommand);
@@ -136,6 +148,8 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.RemoveAllWindows();
         chatSender.Dispose();
         fonts.Dispose();
+        // Beim Entladen (auch bei jedem Update des Plugins) nichts verlieren.
+        SaveHistory();
         chatLog.Dispose();
     }
 
@@ -144,10 +158,41 @@ public sealed class Plugin : IDalamudPlugin
     // Beim Charakterwechsel soll der nächste weder Verlauf noch Eingaben sehen.
     private void OnLogout(int type, int code)
     {
+        SaveHistory();
+        historyOwner = null;
         chatSender.Reset();
         chatLog.Clear();
         chatWindow.ResetSession();
         ownCharacter = null;
+    }
+
+    /// <summary>
+    /// Holt nach dem Einloggen den Verlauf zurück, sobald der Charakter bekannt ist, und
+    /// sichert danach regelmäßig.
+    /// </summary>
+    private void OnFrameworkUpdate(IFramework framework)
+    {
+        // Der eigene Name bleibt auch mit verborgenen Namen sichtbar.
+        nameMask.OwnName = OwnCharacter()?.Name;
+
+        if (!configuration.RestoreHistory || !ClientState.IsLoggedIn || OwnCharacter() is not { } me)
+            return;
+
+        var owner = $"{me.Name} {me.World}";
+        if (owner == historyOwner)
+        {
+            chatLog.SaveIfDue(owner);
+            return;
+        }
+
+        historyOwner = owner;
+        chatLog.Restore(owner);
+    }
+
+    private void SaveHistory()
+    {
+        if (configuration.RestoreHistory && historyOwner is not null)
+            chatLog.SaveNow(historyOwner);
     }
 
     private void DrawUi()

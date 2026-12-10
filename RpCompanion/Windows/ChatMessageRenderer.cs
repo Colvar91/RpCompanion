@@ -18,9 +18,15 @@ public static class ChatMessageRenderer
         ChatEntry entry,
         bool showTimestamp,
         bool showWorld,
-        Func<ChatLink, Vector4?> linkColor)
+        Func<ChatLink, Vector4?> linkColor,
+        NameMask? mask = null)
     {
-        entry = ChatLinks.WithWorldNames(entry, showWorld);
+        var original = entry;
+        entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
+
+        // Der Zähler gehört ans Ende des Texts, Links davor behalten ihre Stellen.
+        if (entry.Repeats > 1)
+            entry = entry with { Text = entry.Text + Duplicates.Suffix(entry) };
 
         // Der Zeitstempel steht für sich: Umbrochene Zeilen rücken bündig unter den Text.
         if (showTimestamp)
@@ -61,7 +67,13 @@ public static class ChatMessageRenderer
             highlightColor,
             number => linkColor(links[number - 1]));
 
-        return new LineHit(IsLineHovered(), hovered > 0 ? links[hovered - 1] : null);
+        var link = hovered > 0 ? links[hovered - 1] : null;
+
+        // Der Absender steht vorn; unter einem Decknamen zählt für Aktionen die echte Person.
+        if (hovered == 1 && links.Count > entry.Links.Count && ChatLinks.SenderOf(original) is { } sender)
+            link = sender;
+
+        return new LineHit(IsLineHovered(), link);
     }
 
     private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);

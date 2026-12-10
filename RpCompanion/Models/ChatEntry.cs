@@ -38,6 +38,13 @@ public sealed record ChatEntry(
     /// <summary>Vom eigenen Charakter geschrieben.</summary>
     public bool IsOwn { get; init; }
 
+    /// <summary>Wie oft dieselbe Meldung kam; ab 2 steht ein Zähler dahinter.</summary>
+    public int Repeats { get; init; } = 1;
+
+    /// <summary>Aus einer früheren Sitzung wiederhergestellt; solche Nachrichten haben negative Nummern.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsRestored => Id < 0;
+
     /// <summary>Jemand anderes hat den eigenen Namen genannt.</summary>
     public bool IsMention { get; init; }
 }

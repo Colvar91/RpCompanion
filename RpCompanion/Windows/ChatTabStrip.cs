@@ -23,7 +23,8 @@ public readonly record struct TabStripResult(
     Guid MenuTabId,
     bool SettingsRequested,
     Guid CloseId,
-    bool SceneToggled = false);
+    bool SceneToggled = false,
+    bool NamesToggled = false);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -37,7 +38,8 @@ public static class ChatTabStrip
         Guid activeId,
         Func<ChatTab, int> unreadOf,
         IReadOnlyList<WhisperTab> whispers,
-        Scene scene)
+        Scene scene,
+        bool namesHidden = false)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = ImGui.GetTextLineHeight() + 9 * scale;
@@ -49,7 +51,7 @@ public static class ChatTabStrip
         {
             using var strip = ImRaii.Child(
                 "##tabstrip",
-                new Vector2(width - (height + gap) * (scene.Count > 0 ? 2 : 1), height),
+                new Vector2(width - (height + gap) * (1 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0)), height),
                 false,
                 ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
 
@@ -84,6 +86,14 @@ public static class ChatTabStrip
             var tooltip = scene.OnlyScene ? L.ShowEveryone : L.OnlyScene(scene.Count);
             if (DrawIconButton("##scene", FontAwesomeIcon.Eye, height, scene.OnlyScene, tooltip))
                 result = result with { SceneToggled = true };
+        }
+
+        // Solange Namen verborgen sind, soll man das sehen und mit einem Klick beenden können.
+        if (namesHidden)
+        {
+            ImGui.SameLine(0, gap);
+            if (DrawIconButton("##names", FontAwesomeIcon.UserSecret, height, true, L.NamesHidden))
+                result = result with { NamesToggled = true };
         }
 
         ImGui.SameLine(0, gap);

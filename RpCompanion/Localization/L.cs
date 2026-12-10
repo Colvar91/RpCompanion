@@ -60,11 +60,63 @@ public static class L
         "Fenster des Spiels liegen über dem Chat", "Game windows stay above the chat",
         "Les fenêtres du jeu restent au-dessus du chat", "ゲームのウィンドウをチャットより前面に表示");
 
+    public static string KeepInputFocus => T(
+        "Nach dem Senden im Eingabefeld bleiben", "Stay in the input field after sending",
+        "Rester dans le champ de saisie après l'envoi", "送信後も入力欄にとどまる");
+
+    public static string CollapseDuplicates => T(
+        "Gleiche Meldungen zusammenfassen (×2, ×3 ...)", "Combine repeated messages (×2, ×3 ...)",
+        "Regrouper les messages répétés (×2, ×3 ...)", "同じメッセージをまとめる（×2、×3…）");
+
+    public static string TabShortcutHint => T(
+        "Strg+Tab wechselt zum nächsten Tab, Strg+Umschalt+Tab zum vorigen (auch Strg+Bild ab/auf).",
+        "Ctrl+Tab moves to the next tab, Ctrl+Shift+Tab to the previous one (Ctrl+Page Down/Up works too).",
+        "Ctrl+Tab passe à l'onglet suivant, Ctrl+Maj+Tab au précédent (Ctrl+Page suiv./préc. aussi).",
+        "Ctrl+Tabで次のタブ、Ctrl+Shift+Tabで前のタブへ（Ctrl+PageDown/PageUpも可）。");
+
+    public static string PseudonymWord => T("Person", "Person", "Personne", "人物");
+
+    public static string HideNames => T(
+        "Namen anderer verbergen (für Screenshots)", "Hide other people's names (for screenshots)",
+        "Masquer le nom des autres (captures d'écran)", "他の人の名前を隠す（スクリーンショット用）");
+
+    public static string HideNamesShort => T(
+        "Namen verbergen (Screenshot)", "Hide names (screenshot)", "Masquer les noms (capture)", "名前を隠す（スクショ用）");
+
+    public static string ShowNames => T("Namen wieder zeigen", "Show names again", "Réafficher les noms", "名前を表示する");
+
+    public static string HideNamesHint => T(
+        "Jede Person heißt dann \"Person A\", \"Person B\" und so weiter, auch wenn ihr Name im Text steht. Dein eigener Name bleibt. Nur die Anzeige ändert sich.",
+        "Everyone becomes \"Person A\", \"Person B\" and so on, also where their name appears in the text. Your own name stays. Only the display changes.",
+        "Chacun devient « Personne A », « Personne B », etc., même dans le texte. Votre nom reste. Seul l'affichage change.",
+        "全員が「人物 A」「人物 B」…と表示され、本文中の名前も置き換わります。自分の名前はそのままです。表示だけが変わります。");
+
+    public static string NamesHidden => T(
+        "Namen sind verborgen. Klicken, um sie wieder zu zeigen.", "Names are hidden. Click to show them again.",
+        "Les noms sont masqués. Cliquez pour les réafficher.", "名前を隠しています。クリックで表示します。");
+
+    public static string HideActEnd => T(
+        "\"end\" von ACT-Hilfen wie LMeter ausblenden", "Hide the \"end\" from ACT helpers such as LMeter",
+        "Masquer le « end » des outils ACT comme LMeter", "LMeterなどACT連携の「end」を隠す");
+
     public static string HideGilAdverts => T(
         "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
 
     // Verlauf, Ansprache und Szene
+    public static string RestoreHistory => T(
+        "Verlauf nach Neustart wiederherstellen", "Restore the chat after a restart",
+        "Restaurer le chat après un redémarrage", "再起動後にチャット履歴を復元");
+
+    public static string RestoreHistoryHint => T(
+        "Nach Absturz, Relog oder Plugin-Update ist die laufende Szene noch da. Gespeichert wird je Charakter auf diesem Rechner, höchstens so viel wie im Speicher. Ausschalten löscht das Gespeicherte.",
+        "After a crash, relog or plugin update your scene is still there. Kept per character on this computer, no more than the chat holds. Switching it off deletes what was kept.",
+        "Après un crash, une reconnexion ou une mise à jour, la scène est toujours là. Conservé par personnage sur cet ordinateur, pas plus que le chat n'en contient. Désactiver supprime ces données.",
+        "クラッシュ・再ログイン・更新の後もシーンが残ります。キャラクターごとにこのPCへ、チャットに保持される分だけ保存します。オフにすると削除されます。");
+
+    public static string EarlierSession => T(
+        "Bis hier: letzte Sitzung", "Above: your last session", "Ci-dessus : la session précédente", "ここまで前回のセッション");
+
     public static string SaveHistory => T(
         "Chatverlauf als Textdateien speichern", "Save chat history to text files", "Enregistrer le chat dans des fichiers texte", "チャットログをテキストに保存");
 

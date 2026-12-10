@@ -21,6 +21,9 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool ShowTimestamps { get; set; } = true;
 
+    /// <summary>Namen anderer durch Decknamen ersetzen, etwa für Screenshots.</summary>
+    public bool HideNames { get; set; }
+
     /// <summary>Die Heimatwelt hinter Spielernamen zeigen.</summary>
     public bool ShowWorldNames { get; set; } = true;
 
@@ -30,11 +33,23 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Fenster des Spiels (Inventar, Karte ...) liegen über dem Chat, nicht darunter.</summary>
     public bool GameWindowsAboveChat { get; set; } = true;
 
+    /// <summary>Gleiche Meldungen hintereinander als eine Zeile mit Zähler zeigen.</summary>
+    public bool CollapseDuplicates { get; set; } = true;
+
+    /// <summary>Nach dem Senden im Eingabefeld bleiben, statt es zu verlassen.</summary>
+    public bool KeepInputFocus { get; set; }
+
     /// <summary>Werbung von Gil-Händlern nicht anzeigen.</summary>
     public bool HideGilAdverts { get; set; } = true;
 
+    /// <summary>Das "end", mit dem LMeter und Co. Kämpfe in ACT beenden, nicht anzeigen.</summary>
+    public bool HideActEnd { get; set; } = true;
+
     /// <summary>Zum Schreiben das große, verschiebbare Fenster öffnen.</summary>
     public bool UseWritingWindow { get; set; } = true;
+
+    /// <summary>Den Verlauf nach Neustart, Absturz und Relog zurückholen.</summary>
+    public bool RestoreHistory { get; set; } = true;
 
     /// <summary>Den Chat zusätzlich in Textdateien schreiben.</summary>
     public bool SaveHistory { get; set; }

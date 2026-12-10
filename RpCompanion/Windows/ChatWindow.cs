@@ -23,6 +23,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatMenu chatMenu;
     private readonly ChatActions chatActions;
     private readonly Scene scene;
+    private readonly NameMask mask;
     private readonly ConversationList conversations = new();
     private readonly LineHeights lineHeights = new();
     private readonly Func<bool> isLoggedIn;
@@ -54,6 +55,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ChatMenu chatMenu,
         ChatActions chatActions,
         Scene scene,
+        NameMask mask,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
         WindowOcclusion occlusion)
@@ -69,10 +71,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.chatMenu = chatMenu;
         this.chatActions = chatActions;
         this.scene = scene;
+        this.mask = mask;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         this.occlusion = occlusion;
-        inputBar = new ChatInputBar(chatSender, saveConfiguration);
+        inputBar = new ChatInputBar(chatSender, saveConfiguration) { DisplayName = mask.Name };
         Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), occlusion);
 
         Size = new Vector2(520, 360);
@@ -112,6 +115,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         inputBar.Reset();
         conversations.Clear();
         scene.Clear();
+        mask.Clear();
         requestedWhisper = null;
         Editor.IsOpen = false;
     }
@@ -176,18 +180,29 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (tabs.All(tab => tab.Id != activeTabId) && ConversationOf(activeTabId) is null)
             activeTabId = tabs.Any(tab => tab.Id == lastRegularTabId) ? lastRegularTabId : tabs[0].Id;
 
+        mask.Enabled = configuration.HideNames;
+        mask.Learn(entries);
+
         var whispers = conversations.Open
             .Select(conversation => new WhisperTab(
                 conversation.Tab.Id,
-                conversations.LabelFor(conversation),
-                conversation.FullName,
+                mask.Enabled ? mask.Name(conversation.Name) : conversations.LabelFor(conversation),
+                mask.Enabled ? mask.Name(conversation.Name) : conversation.FullName,
                 UnreadIn(conversation, entries)))
             .ToList();
 
-        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene);
+        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled);
         activeTabId = strip.ActiveId;
+
+        // Tastenkürzel nur, solange hier oder im Schreibfenster gearbeitet wird.
+        var step = TabStep();
+        if (step != 0 && (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || Editor.IsFocused))
+            SwitchTab(step, tabs, whispers);
         if (strip.SceneToggled)
             scene.OnlyScene = !scene.OnlyScene;
+
+        if (strip.NamesToggled)
+            ToggleNames();
 
         if (ConversationOf(strip.CloseId) is { } closed)
             Close(closed);
@@ -218,10 +233,50 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         DrawMessages(activeTab, shows, entries, inputBar.HeightFor(activeTab));
         inputBar.HidePreview = Editor.IsOpen;
         inputBar.UseWindow = configuration.UseWritingWindow;
+        inputBar.KeepFocus = configuration.KeepInputFocus;
         inputBar.Draw(activeTab);
         Editor.Follow(activeTab);
         if (inputBar.TakeWindowRequest())
             Editor.Write();
+    }
+
+    /// <summary>Strg+Tab vor, Strg+Umschalt+Tab zurück; ebenso Strg+Bild ab und Bild auf.</summary>
+    private static int TabStep()
+    {
+        var io = ImGui.GetIO();
+        if (!io.KeyCtrl || io.KeyAlt)
+            return 0;
+
+        if (ImGui.IsKeyPressed(ImGuiKey.Tab))
+            return io.KeyShift ? -1 : 1;
+        if (ImGui.IsKeyPressed(ImGuiKey.PageDown))
+            return 1;
+        if (ImGui.IsKeyPressed(ImGuiKey.PageUp))
+            return -1;
+
+        return 0;
+    }
+
+    /// <summary>Reihum durch die Tabs, die Flüstergespräche eingeschlossen.</summary>
+    private void SwitchTab(int step, IReadOnlyList<ChatTab> tabs, IReadOnlyList<WhisperTab> whispers)
+    {
+        var ids = tabs.Select(tab => tab.Id).Concat(whispers.Select(whisper => whisper.Id)).ToList();
+        var index = ids.IndexOf(activeTabId);
+        activeTabId = ids[((index < 0 ? 0 : index) + step + ids.Count) % ids.Count];
+
+        // Ein aktives Textfeld behält sonst seinen Text und schriebe ihn in den neuen Tab,
+        // ein privater Entwurf landete womöglich im öffentlichen Kanal.
+        ImGuiP.ClearActiveID();
+        if (Editor.IsOpen)
+            Editor.Write();
+        else
+            inputBar.Focus();
+    }
+
+    private void ToggleNames()
+    {
+        configuration.HideNames = !configuration.HideNames;
+        saveConfiguration();
     }
 
     private Conversation? ConversationOf(Guid tabId) =>
@@ -313,15 +368,23 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGui.CalcTextSize("Mg 0123").X,
             ImGui.GetFontSize(),
             configuration.ShowTimestamps,
-            configuration.ShowWorldNames);
+            configuration.ShowWorldNames,
+            mask.Enabled);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
+        var afterRestored = false;
         foreach (var entry in entries)
         {
             if (!shows(entry) || scene.Hides(entry))
                 continue;
+
+            // Zwischen dem Verlauf der letzten Sitzung und dem, was seitdem kam.
+            if (afterRestored && !entry.IsRestored)
+                DrawSessionDivider(width);
+
+            afterRestored = entry.IsRestored;
 
             // Außerhalb des Sichtbaren genügt es, den Platz zu belegen.
             if (lineHeights.TryGet(entry, shape, out var height) && !ImGui.IsRectVisible(new Vector2(width, height)))
@@ -332,7 +395,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
             var top = ImGui.GetCursorScreenPos().Y;
             var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf);
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask);
             MarkLine(entry, top);
             lineHeights.Set(entry, shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
             if (hit.Hovered || hit.Link is not null)
@@ -387,6 +450,23 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (removed > 0)
             ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
+    }
+
+    private static void DrawSessionDivider(float width)
+    {
+        var text = L.EarlierSession;
+        var size = ImGui.CalcTextSize(text);
+        var start = ImGui.GetCursorScreenPos();
+        var middle = start.Y + size.Y / 2;
+        var left = start.X + Math.Max(0, (width - size.X) / 2);
+        var gap = 8 * ImGuiHelpers.GlobalScale;
+        var color = ImGui.GetColorU32(Theme.Muted);
+        var draw = ImGui.GetWindowDrawList();
+
+        draw.AddLine(new Vector2(start.X, middle), new Vector2(left - gap, middle), color);
+        draw.AddLine(new Vector2(left + size.X + gap, middle), new Vector2(start.X + width, middle), color);
+        draw.AddText(new Vector2(left, start.Y), color, text);
+        ImGui.Dummy(new Vector2(width, size.Y));
     }
 
     /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
@@ -485,6 +565,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ImGui.Separator();
         if (scene.Count > 0 && ImGui.Selectable(L.EndScene))
             scene.Clear();
+
+        if (ImGui.Selectable(configuration.HideNames ? L.ShowNames : L.HideNamesShort))
+            ToggleNames();
 
         if (ImGui.Selectable(L.ClearChat))
         {

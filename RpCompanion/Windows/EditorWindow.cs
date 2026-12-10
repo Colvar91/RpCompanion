@@ -263,7 +263,12 @@ public sealed class EditorWindow : ThemedWindow
                 return;
             }
 
-            inputBar.Submit(tab);
+            // Wer gleich weiterschreiben will, behält das Fenster.
+            if (inputBar.Submit(tab) && inputBar.KeepFocus)
+            {
+                Write();
+                return;
+            }
         }
 
         IsOpen = false;

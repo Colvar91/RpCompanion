@@ -36,6 +36,7 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
     private readonly ChatArchive archive;
+    private readonly ChatHistoryStore history;
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
@@ -48,10 +49,12 @@ public sealed class SettingsWindow : ThemedWindow
         Action saveConfiguration,
         ITextureProvider textures,
         string imageDirectory,
-        ChatArchive archive)
+        ChatArchive archive,
+        ChatHistoryStore history)
         : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
+        this.history = history;
         this.saveConfiguration = saveConfiguration;
         this.archive = archive;
         this.textures = textures;
@@ -213,11 +216,15 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.OpenOnStart, configuration.OpenChatWindowOnStart, v => configuration.OpenChatWindowOnStart = v);
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
         Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
+        Toggle(L.HideActEnd, configuration.HideActEnd, v => configuration.HideActEnd = v);
         Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
+        Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
+        Toggle(L.CollapseDuplicates, configuration.CollapseDuplicates, v => configuration.CollapseDuplicates = v);
         Toggle(L.GameWindowsAboveChat, configuration.GameWindowsAboveChat, v => configuration.GameWindowsAboveChat = v);
         Toggle(L.HideInCutscenes, configuration.HideInCutscenes, v => configuration.HideInCutscenes = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Toggle(L.ClampToScreen, configuration.ClampToScreen, v => configuration.ClampToScreen = v);
+        Hint(L.TabShortcutHint);
 
         Theme.Heading(L.HistoryHeading);
 
@@ -227,6 +234,16 @@ public sealed class SettingsWindow : ThemedWindow
             configuration.MaxChatMessages = limit;
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
+
+        Toggle(L.RestoreHistory, configuration.RestoreHistory, v =>
+        {
+            configuration.RestoreHistory = v;
+
+            // Wer es abschaltet, will auch nichts davon auf dem Rechner behalten.
+            if (!v)
+                history.DeleteAll();
+        });
+        Hint(L.RestoreHistoryHint);
 
         Toggle(L.SaveHistory, configuration.SaveHistory, v => configuration.SaveHistory = v);
         Hint(L.SaveHistoryHint);
@@ -310,6 +327,8 @@ public sealed class SettingsWindow : ThemedWindow
 
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
+        Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);
+        Hint(L.HideNamesHint);
         Hint(L.FontSizeHint);
 
         DrawColors();

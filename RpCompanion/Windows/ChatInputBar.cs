@@ -62,6 +62,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
     public bool UseWindow { get; set; }
 
+    /// <summary>Wie Namen angezeigt werden, etwa als Deckname für Screenshots.</summary>
+    public Func<string, string> DisplayName { get; set; } = name => name;
+
+    /// <summary>Nach dem Senden gleich weiterschreiben können.</summary>
+    public bool KeepFocus { get; set; }
+
     private bool windowRequested;
 
     /// <summary>Wahr, wenn seit der letzten Abfrage jemand zu schreiben begonnen hat.</summary>
@@ -80,7 +86,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     public string TargetLabel(ChatTab tab)
     {
         if (SendChannels.IsTell(tab.SendCommand))
-            return L.WhisperHint(tab.Name);
+            return L.WhisperHint(DisplayName(tab.Name));
 
         var label = tab.SendCommand.Length > 0
             ? SendChannels.LabelFor(tab.SendCommand)
@@ -355,7 +361,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
             ImGui.InputTextWithHint(
                 "##input",
-                SendChannels.IsTell(tab.SendCommand) ? L.WhisperHint(tab.Name) : L.InputHint,
+                SendChannels.IsTell(tab.SendCommand) ? L.WhisperHint(DisplayName(tab.Name)) : L.InputHint,
                 ref input,
                 InputBufferSize,
                 ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackAlways,
@@ -473,14 +479,15 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         }
     }
 
-    public void Submit(ChatTab tab)
+    /// <returns>true, wenn etwas gesendet wurde.</returns>
+    public bool Submit(ChatTab tab)
     {
         // Das Ergebnis davor auch dann abholen, wenn das Chatfenster nicht gezeichnet wurde.
         HandleSendResult();
 
         // Enter bei leerem Feld verlässt nur die Eingabe, wie im Spiel.
         if (string.IsNullOrWhiteSpace(input) || pendingSend is not null)
-            return;
+            return false;
 
         error = null;
         var message = SendChannels.Compose(input, tab.SendCommand);
@@ -491,6 +498,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         sentFrom = draftKey;
         pendingSend = (input, draftKey, chatSender.SendAsync(message));
         input = string.Empty;
+
+        // Erst nach dem Loslassen von Enter, siehe IsEnterHeld.
+        if (KeepFocus)
+            focusRequested = true;
+
+        return true;
     }
 
     private void HandleSendResult()

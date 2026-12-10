@@ -22,6 +22,38 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.2.0", new DateOnly(2026, 12, 9),
+            new Change(
+                "Das \"end\", mit dem LMeter nach jedem Kampf ACT steuert, erscheint nicht mehr im Chat (abschaltbar).",
+                "The \"end\" LMeter sends to ACT after every fight no longer shows in the chat (can be switched off).",
+                "Le « end » envoyé à ACT par LMeter après chaque combat n'apparaît plus dans le chat (désactivable).",
+                "戦闘後にLMeterがACTへ送る「end」をチャットに表示しません（オフにもできます）。"),
+            new Change(
+                "Gleiche Meldungen hintereinander erscheinen als eine Zeile mit Zähler (×3).",
+                "Repeated messages show up as one line with a counter (×3).",
+                "Les messages répétés n'occupent qu'une ligne avec un compteur (×3).",
+                "同じメッセージは1行にまとめて回数（×3）を表示します。"),
+            new Change(
+                "Auf Wunsch bleibt die Eingabe nach dem Senden aktiv, für mehrere Posts hintereinander.",
+                "Optionally the input stays active after sending, for several posts in a row.",
+                "En option, la saisie reste active après l'envoi pour enchaîner les messages.",
+                "送信後も入力を続けられる設定を追加（連続投稿向け）。"),
+            new Change(
+                "Strg+Tab und Strg+Umschalt+Tab wechseln die Tabs.",
+                "Ctrl+Tab and Ctrl+Shift+Tab switch tabs.",
+                "Ctrl+Tab et Ctrl+Maj+Tab changent d'onglet.",
+                "Ctrl+TabとCtrl+Shift+Tabでタブを切り替え。"),
+            new Change(
+                "Der Verlauf ist nach Neustart, Absturz, Relog oder Plugin-Update wieder da, mit einer Linie bis zur letzten Sitzung (abschaltbar).",
+                "Your chat is back after a restart, crash, relog or plugin update, with a line marking the last session (can be switched off).",
+                "Le chat revient après un redémarrage, un crash, une reconnexion ou une mise à jour, avec une ligne marquant la session précédente (désactivable).",
+                "再起動・クラッシュ・再ログイン・更新の後も履歴が戻り、前回のセッションとの境に線を表示します（オフ可）。"),
+            new Change(
+                "Namen anderer lassen sich für Screenshots verbergen: Aus jeder Person wird \"Person A\", \"Person B\" und so weiter.",
+                "Other people's names can be hidden for screenshots: everyone becomes \"Person A\", \"Person B\" and so on.",
+                "Le nom des autres peut être masqué pour les captures : chacun devient « Personne A », « Personne B », etc.",
+                "スクリーンショット用に他の人の名前を「人物 A」「人物 B」などに置き換えられます。")),
+
         new("0.5.1.0", new DateOnly(2026, 12, 8),
             new Change(
                 "Neue Seite \"Änderungen\" in den Einstellungen.",
