@@ -37,12 +37,5 @@ public static class DuplicateTests
         // Hat dieselbe Person inzwischen etwas anderes gesagt, ist es eine neue Zeile.
         entries.Add(Entry(5, XivChatType.Say, "Aria Wind", "Wie geht's?", 40));
         Check.Equal("Doppelt: nur die neueste des Absenders", Duplicates.FindRepeated(entries, Entry(6, XivChatType.Say, "Aria Wind", "Hallo!", 50)), -1);
-
-        // Was aus der letzten Sitzung stammt, bekommt keine neuen Wiederholungen angehängt.
-        var restored = new List<ChatEntry> { Entry(-1, XivChatType.SystemMessage, "", "Willkommen!") with { LastId = -1 } };
-        Check.Equal("Doppelt: nicht über die Sitzungsgrenze", Duplicates.FindRepeated(restored, Entry(1, XivChatType.SystemMessage, "", "Willkommen!", 10)), -1);
-
-        var block = new List<ChatEntry> { Entry(-1, XivChatType.CustomEmote, "A B", new string('x', 250)) with { LastId = -1 } };
-        Check.Equal("Zusammensetzen: nicht über die Sitzungsgrenze", MessageMerger.FindContinued(block, Entry(1, XivChatType.CustomEmote, "A B", "weiter", 1)), -1);
     }
 }

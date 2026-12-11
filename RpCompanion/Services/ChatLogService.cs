@@ -26,20 +26,6 @@ public sealed class ChatLogService : IDisposable
 
     private readonly Func<(string Name, string World)?> character;
     private readonly ChatArchive archive;
-    private readonly ChatHistoryStore history;
-
-    // Seit dem letzten Sichern geändert, und wann zuletzt gesichert wurde.
-    private bool changed;
-    private long lastSaveTick;
-    private long saveSequence;
-
-    // Zählt jedes Leeren mit; dazu, ob gerade ein Verlauf geladen wird. Solange darf nichts
-    // gesichert werden, sonst überschriebe der halbe Stand den gespeicherten.
-    private int generation;
-    private bool restoring;
-
-    /// <summary>So oft wird der Verlauf höchstens gesichert.</summary>
-    private const int SaveInterval = 10_000;
 
     /// <param name="character">Der eigene Charakter, null wenn keiner angemeldet ist.</param>
     public ChatLogService(
@@ -47,15 +33,13 @@ public sealed class ChatLogService : IDisposable
         IPluginLog log,
         Configuration configuration,
         Func<(string Name, string World)?> character,
-        ChatArchive archive,
-        ChatHistoryStore history)
+        ChatArchive archive)
     {
         this.chatGui = chatGui;
         this.log = log;
         this.configuration = configuration;
         this.character = character;
         this.archive = archive;
-        this.history = history;
 
         // Erst nachdem alle Plugins dran waren: Was ein Filter aus dem Spielchat
         // entfernt hat, soll auch hier nicht erscheinen.
@@ -86,92 +70,7 @@ public sealed class ChatLogService : IDisposable
         {
             entries.Clear();
             snapshotOutdated = true;
-            changed = true;
-
-            // Ein Verlauf, der noch geladen wird, gehört nicht mehr hierher.
-            generation++;
         }
-    }
-
-    /// <summary>
-    /// Holt den Verlauf der letzten Sitzung dieses Charakters zurück, vor das, was seitdem
-    /// schon angekommen ist. Wiederhergestelltes bekommt negative Nummern: Es zählt nicht
-    /// als ungelesen und öffnet keine Flüster-Tabs.
-    /// </summary>
-    /// <remarks>Gelesen wird im Hintergrund, damit das Spiel beim Einloggen nicht ruckelt.</remarks>
-    public void Restore(string owner)
-    {
-        int started;
-        lock (sync)
-        {
-            started = generation;
-            restoring = true;
-        }
-
-        _ = Task.Run(() =>
-        {
-            var saved = history.Load(owner);
-
-            lock (sync)
-            {
-                restoring = false;
-
-                // Inzwischen ausgeloggt oder geleert: nichts mehr einfügen.
-                if (started != generation || saved.Count == 0)
-                    return;
-
-                entries.InsertRange(0, Restored(saved));
-                HistoryLimit.Apply(entries, configuration.MaxChatMessages);
-                snapshotOutdated = true;
-            }
-        });
-    }
-
-    /// <summary>Nummern von -n bis -1 in der alten Reihenfolge; Neues beginnt bei 1.</summary>
-    public static IReadOnlyList<ChatEntry> Restored(IReadOnlyList<ChatEntry> saved) =>
-    [
-        .. saved.Select((entry, index) => entry with { Id = index - saved.Count, LastId = index - saved.Count }),
-    ];
-
-    /// <summary>Sichert sofort, etwa beim Ausloggen oder Entladen.</summary>
-    public void SaveNow(string owner)
-    {
-        IReadOnlyList<ChatEntry> copy;
-        long sequence;
-        lock (sync)
-        {
-            if (restoring)
-                return;
-
-            copy = entries.ToArray();
-            changed = false;
-            sequence = ++saveSequence;
-        }
-
-        lastSaveTick = Environment.TickCount64;
-        history.Save(owner, copy, sequence);
-    }
-
-    /// <summary>Sichert im Hintergrund, wenn sich etwas geändert hat und es Zeit ist.</summary>
-    public void SaveIfDue(string owner)
-    {
-        if (!changed || Environment.TickCount64 - lastSaveTick < SaveInterval)
-            return;
-
-        IReadOnlyList<ChatEntry> copy;
-        long sequence;
-        lock (sync)
-        {
-            if (restoring)
-                return;
-
-            copy = entries.ToArray();
-            changed = false;
-            sequence = ++saveSequence;
-        }
-
-        lastSaveTick = Environment.TickCount64;
-        _ = Task.Run(() => history.Save(owner, copy, sequence));
     }
 
     /// <summary>Jede angekommene Nachricht, bevor sie im Verlauf landet; im Framework-Thread.</summary>
@@ -285,7 +184,6 @@ public sealed class ChatLogService : IDisposable
             HistoryLimit.Apply(entries, configuration.MaxChatMessages);
 
             snapshotOutdated = true;
-            changed = true;
         }
     }
 }

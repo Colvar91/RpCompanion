@@ -13,11 +13,11 @@ LinkAndConversationTests.Run();
 AdvertFilterTests.Run();
 ActCommandTests.Run();
 DuplicateTests.Run();
-HistoryTests.Run();
 NameMaskTests.Run();
+TooltipPlacementTests.Run();
+BattleColorTests.Run();
 SceneAndEditorTests.Run();
 BugfixTests.Run();
-FreeSpaceTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

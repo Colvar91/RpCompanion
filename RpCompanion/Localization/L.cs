@@ -95,19 +95,6 @@ public static class L
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
 
     // Verlauf, Ansprache und Szene
-    public static string RestoreHistory => T(
-        "Verlauf nach Neustart wiederherstellen", "Restore the chat after a restart",
-        "Restaurer le chat après un redémarrage", "再起動後にチャット履歴を復元");
-
-    public static string RestoreHistoryHint => T(
-        "Nach Absturz, Relog oder Plugin-Update ist die laufende Szene noch da. Gespeichert wird alles, was im Chat steht, auch Flüstern und was andere schreiben: je Charakter auf diesem Rechner, höchstens so viel wie im Speicher. Ausschalten löscht das Gespeicherte.",
-        "After a crash, relog or plugin update your scene is still there. Everything in the chat is kept, tells and what others write included: per character on this computer, no more than the chat holds. Switching it off deletes what was kept.",
-        "Après un crash, une reconnexion ou une mise à jour, la scène est toujours là. Tout le chat est conservé, messages privés et messages des autres compris : par personnage sur cet ordinateur, pas plus que le chat n'en contient. Désactiver supprime ces données.",
-        "クラッシュ・再ログイン・更新の後もシーンが残ります。Tellや他の人の発言を含むチャットの内容を、キャラクターごとにこのPCへ、保持される分だけ保存します。オフにすると削除されます。");
-
-    public static string EarlierSession => T(
-        "Bis hier: letzte Sitzung", "Above: your last session", "Ci-dessus : la session précédente", "ここまで前回のセッション");
-
     public static string SaveHistory => T(
         "Chatverlauf als Textdateien speichern", "Save chat history to text files", "Enregistrer le chat dans des fichiers texte", "チャットログをテキストに保存");
 
@@ -369,8 +356,17 @@ public static class L
         ChatColor.FreeCompany => FreeCompany,
         ChatColor.Linkshell => Linkshells,
         ChatColor.System => T("System und Übriges", "System and other", "Système et divers", "システムなど"),
+        ChatColor.Damage => T("Schaden", "Damage", "Dégâts", "ダメージ"),
+        ChatColor.Miss => T("Verfehlt", "Missed attacks", "Attaques manquées", "ミス"),
+        ChatColor.BattleAction => T("Aktionen", "Actions", "Actions", "アクション"),
+        ChatColor.BattleItem => T("Gegenstände", "Items", "Objets", "アイテム"),
+        ChatColor.Healing => T("Heilung", "Healing", "Soins", "回復"),
+        ChatColor.Buff => T("Stärkungen", "Beneficial effects", "Effets bénéfiques", "強化効果"),
+        ChatColor.Debuff => T("Schwächungen", "Detrimental effects", "Effets néfastes", "弱体効果"),
         _ => "?",
     };
+
+    public static string BattleColorsHeading => T("Kampflog", "Battle log", "Journal de combat", "バトルログ");
 
     public static string Reset => T("Zurücksetzen", "Reset", "Réinitialiser", "戻す");
 

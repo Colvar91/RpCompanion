@@ -37,9 +37,6 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Zum Schreiben das große, verschiebbare Fenster öffnen.</summary>
     public bool UseWritingWindow { get; set; } = true;
 
-    /// <summary>Den Verlauf nach Neustart, Absturz und Relog zurückholen.</summary>
-    public bool RestoreHistory { get; set; } = true;
-
     /// <summary>Den Chat zusätzlich in Textdateien schreiben.</summary>
     public bool SaveHistory { get; set; }
 

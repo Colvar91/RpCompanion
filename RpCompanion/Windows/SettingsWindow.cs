@@ -36,7 +36,6 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
     private readonly ChatArchive archive;
-    private readonly ChatHistoryStore history;
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
@@ -49,12 +48,10 @@ public sealed class SettingsWindow : ThemedWindow
         Action saveConfiguration,
         ITextureProvider textures,
         string imageDirectory,
-        ChatArchive archive,
-        ChatHistoryStore history)
+        ChatArchive archive)
         : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
-        this.history = history;
         this.saveConfiguration = saveConfiguration;
         this.archive = archive;
         this.textures = textures;
@@ -229,16 +226,6 @@ public sealed class SettingsWindow : ThemedWindow
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
-        Toggle(L.RestoreHistory, configuration.RestoreHistory, v =>
-        {
-            configuration.RestoreHistory = v;
-
-            // Wer es abschaltet, will auch nichts davon auf dem Rechner behalten.
-            if (!v)
-                history.DeleteAll();
-        });
-        Hint(L.RestoreHistoryHint);
-
         Toggle(L.SaveHistory, configuration.SaveHistory, v => configuration.SaveHistory = v);
         Hint(L.SaveHistoryHint);
         if (ImGui.Button(L.OpenFolder))
@@ -346,6 +333,12 @@ public sealed class SettingsWindow : ThemedWindow
         foreach (var key in Enum.GetValues<ChatColor>())
         {
             using var id = ImRaii.PushId((int)key);
+
+            if (key == ChatColor.Damage)
+            {
+                ImGui.Spacing();
+                ImGui.TextDisabled(L.BattleColorsHeading);
+            }
 
             var color = ChatColors.Get(key);
             if (ImGui.ColorEdit4(L.ColorName(key), ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))

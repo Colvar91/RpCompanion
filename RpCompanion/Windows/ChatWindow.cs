@@ -28,7 +28,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly LineHeights lineHeights = new();
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
-    private readonly WindowOcclusion occlusion;
+    private readonly ChatScreenAreas areas;
 
     private readonly Dictionary<Guid, TabState> tabStates = [];
     private Guid activeTabId;
@@ -58,7 +58,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         NameMask mask,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
-        WindowOcclusion occlusion)
+        ChatScreenAreas areas)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
         : base("RP Chat###RpCompanionChat")
     {
@@ -74,9 +74,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.mask = mask;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
-        this.occlusion = occlusion;
+        this.areas = areas;
         inputBar = new ChatInputBar(chatSender, saveConfiguration) { DisplayName = mask.Name };
-        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), occlusion);
+        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas);
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -152,10 +152,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (configuration.LockWindow)
             Flags |= ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize;
 
-        // Liegt ein Spielfenster davor, gehören die Mausklicks dem Spiel.
-        if (occlusion.PointerOverGameWindow)
-            Flags |= ImGuiWindowFlags.NoMouseInputs;
-
         BgAlpha = configuration.WindowOpacity;
         base.PreDraw();
     }
@@ -163,6 +159,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public override void Draw()
     {
         lastDrawTick = Environment.TickCount64;
+
+        // Damit Tooltips des Spiels nicht über dem Chat aufgehen.
+        if (ReportArea(areas, "chat"))
+            areas.ReportCursor(ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
         if (ImGui.GetIO().WantTextInput)
             lastTypingTick = lastDrawTick;
 
@@ -285,6 +285,20 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         saveConfiguration();
     }
 
+    /// <summary>Meldet, wo das gerade gezeichnete Fenster liegt, in Koordinaten des Spiels.</summary>
+    /// <returns>false, wenn es außerhalb des Spielfensters liegt (eigener Monitor).</returns>
+    public static bool ReportArea(ChatScreenAreas areas, string name)
+    {
+        var main = ImGui.GetMainViewport();
+        if (ImGui.GetWindowViewport().ID != main.ID)
+            return false;
+
+        var position = ImGui.GetWindowPos() - main.Pos;
+        var size = ImGui.GetWindowSize();
+        areas.Report(name, new Area(position.X, position.Y, position.X + size.X, position.Y + size.Y));
+        return true;
+    }
+
     private Conversation? ConversationOf(Guid tabId) =>
         conversations.Open.FirstOrDefault(conversation => conversation.Tab.Id == tabId);
 
@@ -380,17 +394,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
-        var afterRestored = false;
         foreach (var entry in entries)
         {
             if (!shows(entry) || scene.Hides(entry))
                 continue;
 
-            // Zwischen dem Verlauf der letzten Sitzung und dem, was seitdem kam.
-            if (afterRestored && !entry.IsRestored)
-                DrawSessionDivider(width);
-
-            afterRestored = entry.IsRestored;
 
             // Außerhalb des Sichtbaren genügt es, den Platz zu belegen.
             if (lineHeights.TryGet(entry, shape, out var height) && !ImGui.IsRectVisible(new Vector2(width, height)))
@@ -456,23 +464,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (removed > 0)
             ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
-    }
-
-    private static void DrawSessionDivider(float width)
-    {
-        var text = L.EarlierSession;
-        var size = ImGui.CalcTextSize(text);
-        var start = ImGui.GetCursorScreenPos();
-        var middle = start.Y + size.Y / 2;
-        var left = start.X + Math.Max(0, (width - size.X) / 2);
-        var gap = 8 * ImGuiHelpers.GlobalScale;
-        var color = ImGui.GetColorU32(Theme.Muted);
-        var draw = ImGui.GetWindowDrawList();
-
-        draw.AddLine(new Vector2(start.X, middle), new Vector2(left - gap, middle), color);
-        draw.AddLine(new Vector2(left + size.X + gap, middle), new Vector2(start.X + width, middle), color);
-        draw.AddText(new Vector2(left, start.Y), color, text);
-        ImGui.Dummy(new Vector2(width, size.Y));
     }
 
     /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>

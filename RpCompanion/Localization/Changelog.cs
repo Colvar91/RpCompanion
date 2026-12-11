@@ -22,6 +22,28 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.4.0", new DateOnly(2026, 12, 11),
+            new Change(
+                "Spielfenster über dem Chat wieder entfernt: Der Chat liegt wie bei anderen Chat-Plugins über dem Spiel.",
+                "Game windows above the chat removed again: like other chat plugins, the chat sits on top of the game.",
+                "Fenêtres du jeu au-dessus du chat retirées : comme les autres plugins de chat, le chat est au-dessus du jeu.",
+                "ゲームウィンドウをチャットより前面に表示する機能を削除しました。他のチャットプラグインと同様にチャットが前面に表示されます。"),
+            new Change(
+                "Gegenstands- und Aktions-Tooltips des Spiels rücken neben den Chat und das Schreibfenster, statt sie zu verdecken (wenn sie im Spiel dem Mauszeiger folgen).",
+                "The game's item and action tooltips move next to the chat and the writing window instead of covering them (when they follow the cursor in game).",
+                "Les infobulles d'objets et d'actions du jeu se placent à côté du chat et de la fenêtre d'écriture au lieu de les couvrir (si elles suivent le curseur).",
+                "ゲームのアイテム・アクションのツールチップが、チャットや入力ウィンドウに重ならないよう横へずれます（カーソル追従設定時）。"),
+            new Change(
+                "Verlauf nach Neustart wiederherstellen entfernt; bereits gespeicherte Verläufe werden gelöscht.",
+                "Restoring the chat after a restart removed; history kept for that is deleted.",
+                "Restauration du chat après redémarrage retirée ; l'historique conservé pour cela est supprimé.",
+                "再起動後の履歴復元を削除しました。保存済みの履歴も削除されます。"),
+            new Change(
+                "Der Kampflog ist eingefärbt: Schaden, Verfehlt, Aktionen, Gegenstände, Heilung, Stärkungen und Schwächungen, jeweils in den Einstellungen änderbar.",
+                "The battle log is coloured: damage, misses, actions, items, healing, beneficial and detrimental effects, each adjustable in the settings.",
+                "Le journal de combat est coloré : dégâts, échecs, actions, objets, soins, effets bénéfiques et néfastes, chacun réglable.",
+                "バトルログを色分け：ダメージ、ミス、アクション、アイテム、回復、強化・弱体効果（設定で変更可）。")),
+
         new("0.5.3.0", new DateOnly(2026, 12, 10),
             new Change(
                 "Weniger Schalter: Spielfenster über dem Chat, das Zusammenfassen gleicher Meldungen und das Ausblenden des \"end\" von LMeter sind jetzt immer an.",

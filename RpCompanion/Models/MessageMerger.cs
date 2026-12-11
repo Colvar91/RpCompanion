@@ -39,7 +39,7 @@ public static class MessageMerger
             }
 
             // Nur die neueste Nachricht dieses Absenders kann fortgesetzt werden.
-            return !candidate.IsRestored && WasFull(candidate) && next.Time - candidate.LastTime <= MaxPause
+            return WasFull(candidate) && next.Time - candidate.LastTime <= MaxPause
                 ? i
                 : -1;
         }

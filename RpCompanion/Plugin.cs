@@ -1,5 +1,3 @@
-using System.Numerics;
-using Dalamud.Bindings.ImGui;
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
@@ -22,7 +20,6 @@ public sealed class Plugin : IDalamudPlugin
 {
     private const string ChatCommand = "/rpchat";
     private const string SettingsCommand = "/rpconfig";
-    private const string DebugCommand = "/rpdebug";
 
     // Von Dalamud vor dem Konstruktor befüllt.
     [PluginService] private static IDalamudPluginInterface PluginInterface { get; set; } = null!;
@@ -39,6 +36,8 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static ITargetManager TargetManager { get; set; } = null!;
     [PluginService] private static IGameGui GameGui { get; set; } = null!;
     [PluginService] private static IGameInteropProvider GameInterop { get; set; } = null!;
+    [PluginService] private static IAddonLifecycle AddonLifecycle { get; set; } = null!;
+    [PluginService] private static IGameConfig GameConfig { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly CommandInfo chatCommandInfo;
@@ -49,16 +48,11 @@ public sealed class Plugin : IDalamudPlugin
     private readonly TellRequestWatcher tellRequests;
     private readonly WindowSystem windowSystem = new("RpCompanion");
     private readonly ChatWindow chatWindow;
-    private readonly NativeWindows nativeWindows;
-    private readonly WindowOcclusion occlusion;
+    private readonly TooltipMover tooltipMover;
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
 
-    private readonly ChatHistoryStore history;
     private readonly NameMask nameMask;
-
-    // Für wen der Verlauf gerade geführt wird; null, solange niemand eingeloggt ist.
-    private string? historyOwner;
 
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
@@ -71,9 +65,8 @@ public sealed class Plugin : IDalamudPlugin
         ChatColors.Chosen = configuration.Colors;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
-        history = new ChatHistoryStore(
-            Path.Combine(PluginInterface.ConfigDirectory.FullName, "history"), Log, () => configuration.RestoreHistory);
-        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive, history);
+        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
+        ForgetSavedHistory();
 
         chatSender = new ChatSender(Framework, ClientState, Log);
         chatLog.Received += chatSender.OnReceived;
@@ -84,8 +77,7 @@ public sealed class Plugin : IDalamudPlugin
             SaveConfiguration,
             TextureProvider,
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
-            archive,
-            history);
+            archive);
         windowSystem.AddWindow(settings);
 
         var items = new ItemInfoService(DataManager, Log);
@@ -95,12 +87,13 @@ public sealed class Plugin : IDalamudPlugin
         nameMask = new NameMask(() => L.PseudonymWord);
         var chatMenu = new ChatMenu(chatActions, items, scene, nameMask);
 
-        nativeWindows = new NativeWindows(Framework);
-        occlusion = new WindowOcclusion(nativeWindows);
+
+        var chatAreas = new ChatScreenAreas();
+        tooltipMover = new TooltipMover(AddonLifecycle, GameConfig, chatAreas);
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, () => ClientState.IsLoggedIn, IsInCutscene, occlusion)
+            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, () => ClientState.IsLoggedIn, IsInCutscene, chatAreas)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -115,15 +108,10 @@ public sealed class Plugin : IDalamudPlugin
         settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
         CommandManager.AddHandler(ChatCommand, chatCommandInfo);
         CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
-        CommandManager.AddHandler(DebugCommand, new CommandInfo((_, _) => nativeWindows.Diagnose = !nativeWindows.Diagnose)
-        {
-            HelpMessage = "Zeigt, welche Fenster des Spiels über dem Chat liegen.",
-            ShowInHelp = false,
-        });
 
         ClientState.Logout += OnLogout;
         Framework.Update += OnFrameworkUpdate;
-        PluginInterface.UiBuilder.Draw += DrawUi;
+        PluginInterface.UiBuilder.Draw += windowSystem.Draw;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settings.Toggle;
 
@@ -135,22 +123,19 @@ public sealed class Plugin : IDalamudPlugin
         // Umgekehrte Reihenfolge der Registrierung.
         PluginInterface.UiBuilder.OpenConfigUi -= settings.Toggle;
         PluginInterface.UiBuilder.OpenMainUi -= chatWindow.Toggle;
-        PluginInterface.UiBuilder.Draw -= DrawUi;
+        PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         Framework.Update -= OnFrameworkUpdate;
         ClientState.Logout -= OnLogout;
-        CommandManager.RemoveHandler(DebugCommand);
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
         tellRequests.Dispose();
+        tooltipMover.Dispose();
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
-        nativeWindows.Dispose();
         windowSystem.RemoveAllWindows();
         chatLog.Received -= chatSender.OnReceived;
         chatSender.Dispose();
         fonts.Dispose();
-        // Beim Entladen (auch bei jedem Update des Plugins) nichts verlieren.
-        SaveHistory();
         chatLog.Dispose();
     }
 
@@ -159,68 +144,33 @@ public sealed class Plugin : IDalamudPlugin
     // Beim Charakterwechsel soll der nächste weder Verlauf noch Eingaben sehen.
     private void OnLogout(int type, int code)
     {
-        SaveHistory();
-        historyOwner = null;
         chatSender.Reset();
         chatLog.Clear();
         chatWindow.ResetSession();
         ownCharacter = null;
     }
 
-    /// <summary>
-    /// Holt nach dem Einloggen den Verlauf zurück, sobald der Charakter bekannt ist, und
-    /// sichert danach regelmäßig.
-    /// </summary>
     private void OnFrameworkUpdate(IFramework framework)
     {
         // Der eigene Name bleibt auch mit verborgenen Namen sichtbar.
         nameMask.OwnName = OwnCharacter()?.Name;
+    }
 
-        if (!configuration.RestoreHistory || !ClientState.IsLoggedIn || OwnCharacter() is not { } me)
-            return;
-
-        var owner = $"{me.Name} {me.World}";
-        if (owner == historyOwner)
+    /// <summary>
+    /// Bis Version 0.5.3 wurde der Verlauf für den Neustart gesichert. Die Funktion gibt es
+    /// nicht mehr; was davon noch auf dem Rechner liegt, samt Flüstern, wird gelöscht.
+    /// </summary>
+    private static void ForgetSavedHistory()
+    {
+        var folder = Path.Combine(PluginInterface.ConfigDirectory.FullName, "history");
+        try
         {
-            chatLog.SaveIfDue(owner);
-            return;
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
         }
-
-        historyOwner = owner;
-        chatLog.Restore(owner);
-    }
-
-    private void SaveHistory()
-    {
-        if (configuration.RestoreHistory && historyOwner is not null)
-            chatLog.SaveNow(historyOwner);
-    }
-
-    private void DrawUi()
-    {
-        windowSystem.Draw();
-
-        // Spielfenster liegen über dem Chat und dem Schreibfenster.
-        occlusion.Apply(chatWindow.WindowName, chatWindow.Editor.WindowName);
-
-        if (nativeWindows.Diagnose)
-            DrawDiagnosis();
-    }
-
-    // Messhilfe (/rpdebug): zeigt, welche Fenster des Spiels erkannt werden und wie sie zählen.
-    private void DrawDiagnosis()
-    {
-        var draw = ImGui.GetForegroundDrawList();
-        var origin = ImGui.GetMainViewport().Pos;
-
-        foreach (var window in nativeWindows.Everything.OrderBy(window => window.Layer))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            var area = window.Area;
-            var color = window.Counts ? 0xff40ff40u : 0x60ffffffu;
-            draw.AddRect(origin + new Vector2(area.Left, area.Top), origin + new Vector2(area.Right, area.Bottom), color);
-            draw.AddText(
-                origin + new Vector2(area.Left + 3, area.Top + 2), color,
-                $"{window.Name} E{window.Layer}{(window.Counts ? string.Empty : " (" + window.Reason + ")")}");
+            Log.Warning(ex, "Alter gesicherter Verlauf konnte nicht gelöscht werden.");
         }
     }
 

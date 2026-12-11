@@ -49,7 +49,7 @@ public sealed class ChatArchive(string directory, IPluginLog log)
         }
     }
 
-    public static string SafeName(string name)
+    private static string SafeName(string name)
     {
         var safe = string.Concat(name.Split(Path.GetInvalidFileNameChars())).Trim(' ', '.');
         return safe.Length > 0 ? safe : "Chat";

@@ -76,7 +76,7 @@ public static class InputAndColorTests
         Check.Equal("Farbe: Spiel-Emote", ChatPalette.KeyFor(XivChatType.StandardEmote), ChatColor.Emote);
         Check.Equal("Farbe: Allianz", ChatPalette.KeyFor(XivChatType.Alliance), ChatColor.Party);
         Check.Equal("Farbe: Kontaktkreis", ChatPalette.KeyFor(XivChatType.CrossLinkShell4), ChatColor.Linkshell);
-        Check.Equal("Farbe: Kampflog", ChatPalette.KeyFor((XivChatType)41), ChatColor.System);
+        Check.Equal("Farbe: Kampflog hat eigene Farben", ChatPalette.KeyFor((XivChatType)41), ChatColor.Damage);
 
         // Speichern und Laden wie in Dalamud.
         var settings = new JsonSerializerSettings

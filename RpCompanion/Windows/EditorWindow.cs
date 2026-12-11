@@ -6,6 +6,7 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using RpCompanion.Localization;
 using RpCompanion.Models;
+using RpCompanion.Services;
 
 namespace RpCompanion.Windows;
 
@@ -24,7 +25,7 @@ public sealed class EditorWindow : ThemedWindow
     private readonly ChatInputBar inputBar;
     private readonly Func<bool> isEnabled;
     private readonly Func<bool> isVisible;
-    private readonly WindowOcclusion occlusion;
+    private readonly ChatScreenAreas areas;
 
     private ChatTab? target;
     private bool focusRequested;
@@ -32,13 +33,13 @@ public sealed class EditorWindow : ThemedWindow
     private int caret;
     private double caretMovedAt;
 
-    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible, WindowOcclusion occlusion)
+    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible, ChatScreenAreas areas)
         : base("RP Editor###RpCompanionEditor")
     {
         this.inputBar = inputBar;
         this.isEnabled = isEnabled;
         this.isVisible = isVisible;
-        this.occlusion = occlusion;
+        this.areas = areas;
 
         Flags = BaseFlags;
         Size = new Vector2(460, 170);
@@ -74,13 +75,13 @@ public sealed class EditorWindow : ThemedWindow
     {
         // Beim ersten Mal in der Mitte, danach dort, wohin man es geschoben hat.
         ImGui.SetNextWindowPos(ImGui.GetMainViewport().GetCenter(), ImGuiCond.FirstUseEver, new Vector2(0.5f, 0.5f));
-
-        Flags = BaseFlags | (occlusion.PointerOverGameWindow ? ImGuiWindowFlags.NoMouseInputs : ImGuiWindowFlags.None);
         base.PreDraw();
     }
 
     public override void Draw()
     {
+        ChatWindow.ReportArea(areas, "editor");
+
         if (target is null)
             return;
 

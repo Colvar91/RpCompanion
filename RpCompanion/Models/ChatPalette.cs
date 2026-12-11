@@ -18,6 +18,15 @@ public enum ChatColor
     FreeCompany,
     Linkshell,
     System,
+
+    // Kampflog; neue Werte nur am Ende anfügen.
+    Damage,
+    Miss,
+    BattleAction,
+    BattleItem,
+    Healing,
+    Buff,
+    Debuff,
 }
 
 public static class ChatPalette
@@ -31,6 +40,13 @@ public static class ChatPalette
         ChatColor.Party => new(0.45f, 0.80f, 0.95f, 1f),
         ChatColor.Tell => new(1.00f, 0.65f, 0.80f, 1f),
         ChatColor.FreeCompany or ChatColor.Linkshell => new(0.70f, 0.90f, 0.55f, 1f),
+        ChatColor.Damage => new(1.00f, 0.55f, 0.55f, 1f),
+        ChatColor.Miss => new(0.58f, 0.58f, 0.58f, 1f),
+        ChatColor.BattleAction => new(1.00f, 0.92f, 0.65f, 1f),
+        ChatColor.BattleItem => new(0.80f, 0.70f, 1.00f, 1f),
+        ChatColor.Healing => new(0.55f, 0.95f, 0.55f, 1f),
+        ChatColor.Buff => new(0.55f, 0.85f, 1.00f, 1f),
+        ChatColor.Debuff => new(1.00f, 0.68f, 0.40f, 1f),
         _ => new(0.70f, 0.70f, 0.70f, 1f),
     };
 
@@ -39,7 +55,25 @@ public static class ChatPalette
         chosen.TryGetValue(color, out var value) ? value : Default(color);
 
     /// <summary>Welche Farbe eine Nachricht dieses Kanals bekommt.</summary>
-    public static ChatColor KeyFor(XivChatType type) => ChatChannels.KindOf(type) switch
+    public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ChannelColor(type);
+
+    /// <summary>
+    /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Sie laufen sonst alle unter
+    /// "System und Übriges".
+    /// </summary>
+    private static ChatColor? BattleColor(XivChatType type) => ((int)type & 0x7F) switch
+    {
+        41 => ChatColor.Damage,
+        42 => ChatColor.Miss,
+        43 => ChatColor.BattleAction,
+        44 => ChatColor.BattleItem,
+        45 => ChatColor.Healing,
+        46 or 48 => ChatColor.Buff,
+        47 or 49 => ChatColor.Debuff,
+        _ => null,
+    };
+
+    private static ChatColor ChannelColor(XivChatType type) => ChatChannels.KindOf(type) switch
     {
         ChatChannelKind.Say => ChatColor.Speech,
         ChatChannelKind.CustomEmote or ChatChannelKind.StandardEmote => ChatColor.Emote,
