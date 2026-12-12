@@ -91,9 +91,13 @@ public sealed class NameMask
         if (!enabled || name.Length == 0 || IsOwn(name))
             return name;
 
+        // Wird der eigene Name gerade erst bekannt, bekommt er keinen Decknamen.
         Know(name);
-        return pseudonyms[name];
+        return pseudonyms.TryGetValue(name, out var pseudonym) ? pseudonym : name;
     }
+
+    /// <summary>Text zum Kopieren: Mit verborgenen Namen gehen auch hier nur die Decknamen raus.</summary>
+    public string TextToCopy(ChatEntry entry) => enabled ? Apply(entry, showWorld: false).Text : entry.Text;
 
     /// <summary>
     /// Die Nachricht, wie sie angezeigt wird, samt aufbereiteten Weltnamen. Bei Decknamen

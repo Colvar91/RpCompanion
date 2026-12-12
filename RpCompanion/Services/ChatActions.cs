@@ -41,7 +41,7 @@ public sealed unsafe class ChatActions(
         if (IsOnMyWorld(player))
             InfoProxyPartyInvite.Instance()->InviteToParty(0, player.Name, (ushort)player.WorldId);
         else if (Target(player))
-            _ = chatSender.SendAsync("/invite <t>");
+            chatSender.SendCommand("/invite <t>");
     });
 
     public void SelectTarget(PlayerLink player) => Run(() => Target(player));
@@ -49,13 +49,13 @@ public sealed unsafe class ChatActions(
     public void Examine(PlayerLink player) => Run(() =>
     {
         if (Target(player))
-            _ = chatSender.SendAsync("/check <t>");
+            chatSender.SendCommand("/check <t>");
     });
 
     public void SendFriendRequest(PlayerLink player) => Run(() =>
     {
         if (Target(player))
-            _ = chatSender.SendAsync("/friendlist add <t>");
+            chatSender.SendCommand("/friendlist add <t>");
     });
 
     public void OpenAdventurerPlate(PlayerLink player) => Run(() =>

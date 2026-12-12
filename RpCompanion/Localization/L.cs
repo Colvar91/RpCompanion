@@ -136,9 +136,6 @@ public static class L
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
     // Großes Schreibfenster
-    public static string EditorTitle => T(
-        "Schreibfenster", "Writing window", "Fenêtre d'écriture", "入力ウィンドウ");
-
     public static string UseWritingWindow => T(
         "Zum Schreiben ein eigenes Fenster öffnen", "Open a separate window for writing",
         "Écrire dans une fenêtre à part", "入力用のウィンドウを開く");
@@ -228,6 +225,12 @@ public static class L
     // Senden
     public static string EmptyMessage => T(
         "Die Nachricht ist leer.", "The message is empty.", "Le message est vide.", "メッセージが空です。");
+
+    public static string UnsentInHistory => T(
+        "Der Rest liegt im Eingabeverlauf (Pfeil hoch).",
+        "The rest is in your input history (arrow up).",
+        "Le reste est dans l'historique de saisie (flèche haut).",
+        "残りは入力履歴にあります（↑キー）。");
 
     public static string StillSending => T(
         "Es wird noch gesendet. Warte kurz oder brich den Versand ab.",

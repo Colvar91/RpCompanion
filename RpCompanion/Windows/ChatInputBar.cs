@@ -337,7 +337,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             else
             {
                 // Ein Kanalbefehl ohne Text wechselt nur den Kanal.
-                _ = chatSender.SendAsync(channel.Command);
+                chatSender.SendCommand(channel.Command);
             }
 
             focusRequested = true;
@@ -512,10 +512,22 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         {
             error = abort.Reason;
 
-            // Den Rest zurückgeben, aber nichts überschreiben, was inzwischen getippt wurde.
+            // Den Rest zurückgeben, aber nichts überschreiben, was inzwischen getippt wurde:
+            // Dann wartet er im Eingabeverlauf.
             if (DraftOf(sentFrom).Length == 0)
+            {
                 SetDraft(sentFrom, abort.Unsent);
+            }
+            else if (abort.Unsent.Length > 0)
+            {
+                history.Add(abort.Unsent);
+                error = $"{abort.Reason} {L.UnsentInHistory}";
+            }
         }
+
+        // Ein Befehl aus einem Menü konnte nicht raus.
+        if (chatSender.TakeNotice() is { } notice)
+            error = notice;
 
         if (pendingSend is not { Result.IsCompleted: true } pending)
             return;
@@ -528,9 +540,14 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         if (result is null)
             return;
 
-        // Abgelehnten Text zurückgeben, damit er nicht verloren geht.
+        // Abgelehnten Text zurückgeben, damit er nicht verloren geht. Wurde schon Neues
+        // getippt, liegt er im Eingabeverlauf (seit dem Absenden).
         error = result;
-        SetDraft(pending.Draft, pending.Text);
+        if (DraftOf(pending.Draft).Length == 0)
+            SetDraft(pending.Draft, pending.Text);
+        else
+            error = $"{result} {L.UnsentInHistory}";
+
         focusRequested = true;
     }
 

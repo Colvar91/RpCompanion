@@ -41,6 +41,35 @@ public static class MessageSplitter
         ],
         StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Was zwischen zwei Teilen stand: ein Leerzeichen, außer zwischen japanischen oder
+    /// chinesischen Zeichen. Dort schneidet <see cref="Split"/> ohne eines.
+    /// </summary>
+    public static string Gap(string before, string after) =>
+        before.Length > 0 && after.Length > 0 && IsCjk(before[^1]) && IsCjk(after[0]) ? string.Empty : " ";
+
+    /// <summary>Setzt geteilte Texte wieder zusammen, wie sie vor dem Teilen waren.</summary>
+    public static string Rejoin(IEnumerable<string> parts)
+    {
+        var text = new StringBuilder();
+        string? previous = null;
+        foreach (var part in parts)
+        {
+            if (previous is not null)
+                text.Append(Gap(previous, part));
+
+            text.Append(part);
+            previous = part;
+        }
+
+        return text.ToString();
+    }
+
+    // Satzzeichen, Kana, Kanji und Vollbreitenformen: geschrieben ohne Leerzeichen.
+    private static bool IsCjk(char c) =>
+        c is >= '\u3000' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF'
+            or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' and <= '\uFFEF';
+
     public static SplitResult Split(string text)
     {
         if (text.Length > MaxInputChars)

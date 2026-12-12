@@ -87,7 +87,6 @@ public sealed class Plugin : IDalamudPlugin
         nameMask = new NameMask(() => L.PseudonymWord);
         var chatMenu = new ChatMenu(chatActions, items, scene, nameMask);
 
-
         var chatAreas = new ChatScreenAreas();
         tooltipMover = new TooltipMover(AddonLifecycle, GameConfig, chatAreas);
 

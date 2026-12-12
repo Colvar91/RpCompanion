@@ -37,6 +37,14 @@ public static class TooltipPlacementTests
         var both = TooltipPlacement.Place(new Area(500, 500, 876, 800), [chat, editor], new Vector2(510, 650), Screen);
         Check.True("Tooltip: verdeckt keines der Fenster", both is { } b && !b.Overlaps(chat) && !b.Overlaps(editor));
 
+        // Maus zwischen Chat und rechtem Rand: "rechts neben der Maus" schöbe ihn am Rand
+        // zurück unter die Maus, ebenso "rechts neben dem Chat". Dann links vom Chat.
+        var middleChat = new Area(1000, 0, 1500, 1080);
+        var mouse = new Vector2(1750, 500);
+        var edge = TooltipPlacement.Place(new Area(1300, 400, 1676, 700), [middleChat], mouse, Screen);
+        Check.True("Tooltip: nie unter dem Mauszeiger", edge is { } e && !e.Contains(mouse) && !e.Overlaps(middleChat));
+        Check.Equal("Tooltip: dann links vom Chat", edge?.Right, 1000 - TooltipPlacement.Gap);
+
         // Ist der Bildschirm voll, bleibt er lieber, wo er ist.
         var full = new Area(0, 0, 1920, 1080);
         Check.True("Tooltip: kein Platz, keine Bewegung", TooltipPlacement.Place(tooltip, [full], new Vector2(10, 10), Screen) is null);

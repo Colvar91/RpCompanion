@@ -51,13 +51,18 @@ public static class MessageMerger
         entry.LastPartLength >= FullPartChars
         || Encoding.UTF8.GetByteCount(entry.Text.AsSpan(entry.Text.Length - entry.LastPartLength)) >= FullPartBytes;
 
-    public static ChatEntry Merge(ChatEntry block, ChatEntry next) => block with
+    public static ChatEntry Merge(ChatEntry block, ChatEntry next)
     {
-        Text = $"{block.Text} {next.Text}",
-        IsMention = block.IsMention || next.IsMention,
-        Links = [.. block.Links, .. ChatLinks.Shift(next.Links, block.Text.Length + 1)],
-        LastId = next.LastId,
-        LastTime = next.LastTime,
-        LastPartLength = next.LastPartLength,
-    };
+        // Japanisch wird ohne Leerzeichen geteilt und so auch wieder zusammengesetzt.
+        var gap = MessageSplitter.Gap(block.Text, next.Text);
+        return block with
+        {
+            Text = block.Text + gap + next.Text,
+            IsMention = block.IsMention || next.IsMention,
+            Links = [.. block.Links, .. ChatLinks.Shift(next.Links, block.Text.Length + gap.Length)],
+            LastId = next.LastId,
+            LastTime = next.LastTime,
+            LastPartLength = next.LastPartLength,
+        };
+    }
 }

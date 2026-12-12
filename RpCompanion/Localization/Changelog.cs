@@ -22,6 +22,33 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.5.0", new DateOnly(2026, 12, 12),
+            new Change(
+                "Verschobene Tooltips landen nicht mehr unter dem Mauszeiger und finden ihren Platz auch, wenn der Chat auf einem anderen Monitor liegt.",
+                "Moved tooltips no longer end up under the mouse pointer and find their place even with the chat on another monitor.",
+                "Les infobulles déplacées ne se placent plus sous le pointeur et trouvent leur place même si le chat est sur un autre écran.",
+                "移動したツールチップがマウスカーソルの下に来なくなり、チャットが別のモニターにあっても正しく配置されます。"),
+            new Change(
+                "Bricht ein langer Versand ab, während du schon weiterschreibst, geht der Rest nicht mehr verloren: Er liegt im Eingabeverlauf.",
+                "If a long message stops while you are already typing again, the rest is no longer lost: it waits in your input history.",
+                "Si un long envoi s'arrête pendant que tu écris déjà, le reste n'est plus perdu : il attend dans l'historique de saisie.",
+                "入力中に長い送信が中断されても、残りが失われず入力履歴に残ります。"),
+            new Change(
+                "Lange japanische Nachrichten werden ohne falsche Leerzeichen zusammengesetzt.",
+                "Long Japanese messages are joined without stray spaces.",
+                "Les longs messages en japonais sont réunis sans espaces parasites.",
+                "長い日本語メッセージが余分なスペースなしで結合されます。"),
+            new Change(
+                "Untersuchen, Einladen und Kanalwechsel melden, wenn sie warten müssen, weil noch eine lange Nachricht gesendet wird.",
+                "Examine, invite and channel switching now say so when they have to wait for a long message still being sent.",
+                "Examiner, inviter et changer de canal indiquent désormais quand un long message est encore en cours d'envoi.",
+                "長いメッセージの送信中は、調べる・招待・チャンネル切替がその旨を表示します。"),
+            new Change(
+                "Mit verborgenen Namen kopieren \"Nachricht kopieren\" und \"Name kopieren\" die Decknamen statt der echten Namen.",
+                "With names hidden, \"Copy message\" and \"Copy name\" copy the pseudonyms instead of the real names.",
+                "Avec les noms masqués, « Copier le message » et « Copier le nom » copient les pseudonymes au lieu des vrais noms.",
+                "名前を隠している間は「メッセージをコピー」と「名前をコピー」で仮名がコピーされます。")),
+
         new("0.5.4.0", new DateOnly(2026, 12, 11),
             new Change(
                 "Spielfenster über dem Chat wieder entfernt: Der Chat liegt wie bei anderen Chat-Plugins über dem Spiel.",

@@ -14,6 +14,8 @@ public readonly record struct Area(float Left, float Top, float Right, float Bot
         Left < other.Right && other.Left < Right && Top < other.Bottom && other.Top < Bottom;
 
     public Area MoveTo(float left, float top) => new(left, top, left + Width, top + Height);
+
+    public bool Contains(Vector2 point) => point.X >= Left && point.X < Right && point.Y >= Top && point.Y < Bottom;
 }
 
 /// <summary>
@@ -58,7 +60,8 @@ public static class TooltipPlacement
                 Math.Clamp(candidate.X, screen.Left, Math.Max(screen.Left, screen.Right - width)),
                 Math.Clamp(candidate.Y, screen.Top, Math.Max(screen.Top, screen.Bottom - height)));
 
-            if (!windows.Any(window => window.Overlaps(placed)))
+            // Am Bildschirmrand schiebt das Klemmen ihn womöglich unter den Mauszeiger zurück.
+            if (!placed.Contains(cursor) && !windows.Any(window => window.Overlaps(placed)))
                 return placed;
         }
 

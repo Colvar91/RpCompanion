@@ -64,7 +64,7 @@ public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene s
             ImGui.Separator();
 
         if (ImGui.Selectable(L.CopyMessage))
-            ImGui.SetClipboardText(entry.Text);
+            ImGui.SetClipboardText(mask.TextToCopy(entry));
     }
 
     private void DrawPlayer(PlayerLink player, Action<PlayerLink> whisper)
@@ -117,7 +117,7 @@ public sealed class ChatMenu(ChatActions actions, ItemInfoService items, Scene s
         }
 
         if (ImGui.Selectable(L.CopyName))
-            ImGui.SetClipboardText(fullName);
+            ImGui.SetClipboardText(mask.Enabled ? mask.Name(player.Name) : fullName);
     }
 
     private void DrawItem(ItemLink item)

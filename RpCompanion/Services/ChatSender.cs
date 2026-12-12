@@ -45,6 +45,7 @@ public sealed unsafe class ChatSender : IDisposable
     // sich erst, wenn er bis zum Ende der Wartezeit nicht im Chat erscheint.
     private bool errorSeen;
     private SendAbort? pendingAbort;
+    private string? pendingNotice;
 
     public ChatSender(IFramework framework, IClientState clientState, IPluginLog log)
     {
@@ -67,6 +68,19 @@ public sealed unsafe class ChatSender : IDisposable
 
     /// <summary>Liefert einmalig den Abbruch eines laufenden Versands, sonst null.</summary>
     public SendAbort? TakeAbort() => Interlocked.Exchange(ref pendingAbort, null);
+
+    /// <summary>Liefert einmalig, warum ein Befehl aus einem Menü nicht rauskonnte, sonst null.</summary>
+    public string? TakeNotice() => Interlocked.Exchange(ref pendingNotice, null);
+
+    /// <summary>
+    /// Ein Befehl aus einem Menü oder Knopf, etwa "/check &lt;t&gt;". Kann er nicht raus (es
+    /// läuft noch ein langer Versand), erscheint der Grund unter der Eingabe.
+    /// </summary>
+    public void SendCommand(string command) => _ = framework.RunOnFrameworkThread(() =>
+    {
+        if (Send(command) is { } problem)
+            pendingNotice = problem;
+    });
 
     /// <returns>null bei Erfolg, sonst eine Fehlermeldung für den Nutzer.</returns>
     public Task<string?> SendAsync(string text)
@@ -173,7 +187,7 @@ public sealed unsafe class ChatSender : IDisposable
             return;
 
         var unsent = queue.Count > 0
-            ? queueCommand + string.Join(' ', queue.Select(part => part.Source))
+            ? queueCommand + MessageSplitter.Rejoin(queue.Select(part => part.Source))
             : string.Empty;
 
         pendingAbort = new SendAbort(L.SentSoFar(reason, SentParts, TotalParts), unsent);
@@ -228,7 +242,7 @@ public sealed unsafe class ChatSender : IDisposable
     {
         var rest = (lastSent is null ? queue : queue.Prepend(lastSent)).Select(part => part.Source);
         pendingAbort = new SendAbort(
-            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + string.Join(' ', rest));
+            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + MessageSplitter.Rejoin(rest));
         Finish();
     }
 

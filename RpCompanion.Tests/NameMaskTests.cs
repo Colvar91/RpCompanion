@@ -15,6 +15,23 @@ public static class NameMaskTests
         OffChangesNothing();
         OwnAbbreviated();
         OtherLinksStay();
+        CopyKeepsNamesHidden();
+    }
+
+    private static void CopyKeepsNamesHidden()
+    {
+        var mask = Mask();
+        var entry = Say("Bo Stone", "Hallo Aria, Bo Stone ist da.");
+        mask.Apply(entry, true);
+        Check.Equal("Kopieren: Decknamen statt echter Namen", mask.TextToCopy(entry), "Hallo Aria, Person A ist da.");
+
+        mask.Enabled = false;
+        Check.Equal("Kopieren: ohne Maske unverändert", mask.TextToCopy(entry), "Hallo Aria, Bo Stone ist da.");
+
+        // Ein Name, der gerade erst als der eigene erkannt wird, bekommt keinen Decknamen.
+        var late = new NameMask(() => "Person") { Enabled = true };
+        late.OwnName = "Aria Wind";
+        Check.Equal("Maske: eigener Name ohne Decknamen", late.Name("Aria Wind"), "Aria Wind");
     }
 
     private static void OwnAbbreviated()

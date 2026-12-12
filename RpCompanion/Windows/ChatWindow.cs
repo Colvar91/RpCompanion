@@ -161,8 +161,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         lastDrawTick = Environment.TickCount64;
 
         // Damit Tooltips des Spiels nicht über dem Chat aufgehen.
-        if (ReportArea(areas, "chat"))
-            areas.ReportCursor(ImGui.GetMousePos() - ImGui.GetMainViewport().Pos);
+        ReportArea(areas, "chat");
         if (ImGui.GetIO().WantTextInput)
             lastTypingTick = lastDrawTick;
 
@@ -285,18 +284,21 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         saveConfiguration();
     }
 
-    /// <summary>Meldet, wo das gerade gezeichnete Fenster liegt, in Koordinaten des Spiels.</summary>
-    /// <returns>false, wenn es außerhalb des Spielfensters liegt (eigener Monitor).</returns>
-    public static bool ReportArea(ChatScreenAreas areas, string name)
+    /// <summary>
+    /// Meldet die Fläche des gerade gezeichneten Fensters und die Maus, wenn es im Bild des
+    /// Spiels liegt. Jedes Fenster meldet die Maus selbst: Liegt eines auf einem anderen
+    /// Monitor, stimmt die Position trotzdem.
+    /// </summary>
+    public static void ReportArea(ChatScreenAreas areas, string name)
     {
         var main = ImGui.GetMainViewport();
         if (ImGui.GetWindowViewport().ID != main.ID)
-            return false;
+            return;
 
         var position = ImGui.GetWindowPos() - main.Pos;
         var size = ImGui.GetWindowSize();
         areas.Report(name, new Area(position.X, position.Y, position.X + size.X, position.Y + size.Y));
-        return true;
+        areas.ReportCursor(ImGui.GetMousePos() - main.Pos);
     }
 
     private Conversation? ConversationOf(Guid tabId) =>
@@ -398,7 +400,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         {
             if (!shows(entry) || scene.Hides(entry))
                 continue;
-
 
             // Außerhalb des Sichtbaren genügt es, den Platz zu belegen.
             if (lineHeights.TryGet(entry, shape, out var height) && !ImGui.IsRectVisible(new Vector2(width, height)))

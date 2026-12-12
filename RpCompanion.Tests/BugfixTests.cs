@@ -20,7 +20,9 @@ public static class BugfixTests
 
     private static void JapanesePartsMerge()
     {
-        int Blocks(string text)
+        int Blocks(string text) => Merged(text).Count;
+
+        List<ChatEntry> Merged(string text)
         {
             var entries = new List<ChatEntry>();
             foreach (var part in MessageSplitter.Split(text).Parts)
@@ -33,7 +35,7 @@ public static class BugfixTests
                     entries.Add(next);
             }
 
-            return entries.Count;
+            return entries;
         }
 
         Check.Equal("Zusammenfügen: japanisch", Blocks("/em " + new string('あ', 600)), 1);
@@ -41,6 +43,19 @@ public static class BugfixTests
             "Zusammenfügen: japanisch mit langem Flüsterziel",
             Blocks("/tell Abcdefghijklmn Opqrstuvwxyzab@Cerberus " + new string('あ', 600)),
             1);
+
+        // Beim Empfänger steht derselbe Text wie beim Schreiben, ohne fremde Leerzeichen.
+        var japanese = string.Concat(Enumerable.Repeat("彼女はカウンターにもたれて、しばらく見知らぬ人を見つめた。", 30));
+        Check.Equal("Zusammenfügen: japanisch ohne Leerzeichen", Merged("/em " + japanese).Single().Text, japanese);
+        Check.Equal("Zusammenfügen: japanisch ohne Satzende", Merged("/em " + new string('あ', 600)).Single().Text, new string('あ', 600));
+        var german = string.Join(' ', Enumerable.Repeat("Sie lehnt sich an den Tresen und wartet geduldig.", 20));
+        Check.Equal("Zusammenfügen: deutsch mit Leerzeichen", Merged("/em " + german).Single().Text, german);
+
+        // Ein abgebrochener Rest kommt so zurück, wie er geschrieben war.
+        Check.Equal("Rest: japanisch", MessageSplitter.Rejoin(MessageSplitter.Split("/em " + japanese).Parts.Select(p => p.Source)), japanese);
+        Check.Equal("Rest: deutsch", MessageSplitter.Rejoin(MessageSplitter.Split("/em " + german).Parts.Select(p => p.Source)), german);
+        Check.Equal("Lücke: zwischen Wörtern", MessageSplitter.Gap("Tresen.", "Dann"), " ");
+        Check.Equal("Lücke: Japanisch neben Lateinisch", MessageSplitter.Gap("見つめた。", "Aria"), " ");
 
         // Zwei kurze Nachrichten bleiben getrennt.
         var short1 = new ChatEntry(1, DateTime.Now, XivChatType.Say, "A B", null, new string('あ', 60));
