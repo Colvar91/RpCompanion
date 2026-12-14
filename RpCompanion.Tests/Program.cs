@@ -18,6 +18,8 @@ TooltipPlacementTests.Run();
 BattleColorTests.Run();
 SceneAndEditorTests.Run();
 BugfixTests.Run();
+SnooperAndDividerTests.Run();
+PartEchoTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

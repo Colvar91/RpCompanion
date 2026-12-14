@@ -1,5 +1,6 @@
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -20,6 +21,7 @@ public sealed class Plugin : IDalamudPlugin
 {
     private const string ChatCommand = "/rpchat";
     private const string SettingsCommand = "/rpconfig";
+    private const string SnoopCommand = "/rpsnoop";
 
     // Von Dalamud vor dem Konstruktor befüllt.
     [PluginService] private static IDalamudPluginInterface PluginInterface { get; set; } = null!;
@@ -38,16 +40,22 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IGameInteropProvider GameInterop { get; set; } = null!;
     [PluginService] private static IAddonLifecycle AddonLifecycle { get; set; } = null!;
     [PluginService] private static IGameConfig GameConfig { get; set; } = null!;
+    [PluginService] private static IPartyList PartyList { get; set; } = null!;
+    [PluginService] private static IPlayerState PlayerState { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly CommandInfo chatCommandInfo;
     private readonly CommandInfo settingsCommandInfo;
+    private readonly CommandInfo snoopCommandInfo;
     private readonly ChatLogService chatLog;
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
     private readonly TellRequestWatcher tellRequests;
     private readonly WindowSystem windowSystem = new("RpCompanion");
     private readonly ChatWindow chatWindow;
+    private readonly SnooperWindow snooperWindow;
+    private readonly Snooper snooper = new();
+    private readonly GroupWatcher groupWatcher;
     private readonly TooltipMover tooltipMover;
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
@@ -100,17 +108,29 @@ public sealed class Plugin : IDalamudPlugin
         windowSystem.AddWindow(chatWindow);
         windowSystem.AddWindow(chatWindow.Editor);
 
+        // Nach dem Chat angemeldet: So kennt er dessen Lage schon aus demselben Bild.
+        snooperWindow = new SnooperWindow(
+            chatWindow, chatLog, configuration, SaveConfiguration, snooper, nameMask, fonts, itemTooltip,
+            TargetedPlayer, chatAreas);
+        windowSystem.AddWindow(snooperWindow);
+        chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
+        chatWindow.ToggleSnooper = () => snooperWindow.Toggle();
+
+        groupWatcher = new GroupWatcher(ClientState, Framework, PartyList, PlayerState, Condition, chatLog, Log);
+
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
         tellRequests = new TellRequestWatcher(GameInterop, Log, chatWindow.RequestWhisper);
 
         chatCommandInfo = new CommandInfo(OnChatCommand) { HelpMessage = L.CommandChat };
         settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
+        snoopCommandInfo = new CommandInfo((_, _) => snooperWindow.Toggle()) { HelpMessage = L.CommandSnoop };
         CommandManager.AddHandler(ChatCommand, chatCommandInfo);
         CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
+        CommandManager.AddHandler(SnoopCommand, snoopCommandInfo);
 
         ClientState.Logout += OnLogout;
         Framework.Update += OnFrameworkUpdate;
-        PluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += DrawWindows;
         PluginInterface.UiBuilder.OpenMainUi += chatWindow.Toggle;
         PluginInterface.UiBuilder.OpenConfigUi += settings.Toggle;
 
@@ -122,11 +142,13 @@ public sealed class Plugin : IDalamudPlugin
         // Umgekehrte Reihenfolge der Registrierung.
         PluginInterface.UiBuilder.OpenConfigUi -= settings.Toggle;
         PluginInterface.UiBuilder.OpenMainUi -= chatWindow.Toggle;
-        PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= DrawWindows;
         Framework.Update -= OnFrameworkUpdate;
         ClientState.Logout -= OnLogout;
+        CommandManager.RemoveHandler(SnoopCommand);
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
+        groupWatcher.Dispose();
         tellRequests.Dispose();
         tooltipMover.Dispose();
         // Zuerst den Original-Chat zurückholen.
@@ -140,12 +162,21 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnChatCommand(string command, string arguments) => chatWindow.Toggle();
 
+    // Gemessen, damit ein einzelner Ruckler im Protokoll zugeordnet werden kann.
+    private void DrawWindows()
+    {
+        FrameTiming.Begin();
+        windowSystem.Draw();
+        FrameTiming.End(Log);
+    }
+
     // Beim Charakterwechsel soll der nächste weder Verlauf noch Eingaben sehen.
     private void OnLogout(int type, int code)
     {
         chatSender.Reset();
         chatLog.Clear();
         chatWindow.ResetSession();
+        snooper.Clear();
         ownCharacter = null;
     }
 
@@ -180,6 +211,7 @@ public sealed class Plugin : IDalamudPlugin
 
         chatCommandInfo.HelpMessage = L.CommandChat;
         settingsCommandInfo.HelpMessage = L.HelpSettings;
+        snoopCommandInfo.HelpMessage = L.CommandSnoop;
     }
 
     private void ApplyLanguage() =>
@@ -200,6 +232,12 @@ public sealed class Plugin : IDalamudPlugin
 
         return ownCharacter;
     }
+
+    /// <summary>Der anvisierte Spieler, null bei NPCs, Objekten oder ohne Ziel.</summary>
+    private static (string Name, string? World)? TargetedPlayer() =>
+        TargetManager.Target is IPlayerCharacter player
+            ? (player.Name.TextValue, player.HomeWorld.ValueNullable?.Name.ExtractText())
+            : null;
 
     private static bool IsInCutscene() =>
         Condition[ConditionFlag.OccupiedInCutSceneEvent]

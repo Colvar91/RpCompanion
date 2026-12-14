@@ -22,6 +22,28 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.6.0", new DateOnly(2026, 12, 13),
+            new Change(
+                "Neu: der Snooper. Ein Fenster über dem Chat mit Platz für rund 1000 Zeichen zeigt nur, was dein Ziel sagt und tut, samt dem, was vorher kam. Mit der Stecknadel hältst du die Person fest. Ein- und ausblenden mit dem Fernglas in der Tab-Leiste oder /rpsnoop.",
+                "New: the snooper. A window above the chat with room for about 1000 characters shows only what your target says and does, including what came before. The pin keeps that person. Show or hide it with the binoculars in the tab bar or /rpsnoop.",
+                "Nouveau : l'espion. Une fenêtre au-dessus du chat, avec de la place pour environ 1000 caractères, n'affiche que ce que dit et fait votre cible, y compris ce qui précédait. L'épingle garde cette personne. Affichez-la ou masquez-la avec les jumelles dans la barre d'onglets ou /rpsnoop.",
+                "新機能：スヌーパー。チャットの上のウィンドウ（約1000文字分の高さ）に、ターゲットの発言と行動だけを過去の分も含めて表示します。ピンでその人を固定できます。タブバーの双眼鏡か /rpsnoop で表示を切り替えます。"),
+            new Change(
+                "Im Gruppenverlauf zeigen Trennlinien, wann eine neue Gruppe beginnt oder du einen Inhalt betrittst, etwa einen Dungeon oder eine Prüfung.",
+                "Dividers in the party history show when a new party starts or you enter a duty, such as a dungeon or a trial.",
+                "Dans l'historique d'équipe, des séparateurs indiquent quand une nouvelle équipe commence ou quand vous entrez dans un contenu, comme un donjon ou une épreuve.",
+                "パーティの履歴に、新しいパーティの開始やダンジョン・討伐戦などのコンテンツに入ったときの区切り線が表示されます。"),
+            new Change(
+                "Teile langer Nachrichten werden jetzt auch an ihrem Text erkannt. Im Gruppenchat wartete bisher jeder Teil 4 Sekunden, weil das Plugin ihn nicht als deinen erkannte.",
+                "Parts of long messages are now also recognised by their text. In party chat each part used to wait 4 seconds because the plugin did not recognise it as yours.",
+                "Les parties des longs messages sont maintenant aussi reconnues à leur texte. Dans le chat d'équipe, chaque partie attendait 4 secondes faute d'être reconnue comme la vôtre.",
+                "長いメッセージの各部分を本文でも認識するようになりました。これまでパーティチャットでは自分の発言と認識されず、各部分が4秒待っていました。"),
+            new Change(
+                "Kein Ruckeln mehr beim Ändern der Fenstergröße und beim Umschalten von Zeitstempeln oder Servernamen, auch mit vollem Verlauf.",
+                "No more stutter when resizing the window or switching timestamps or world names, even with a full history.",
+                "Plus de saccades en redimensionnant la fenêtre ou en changeant l'horodatage ou les noms de monde, même avec un historique plein.",
+                "履歴がいっぱいでも、ウィンドウサイズの変更やタイムスタンプ・ワールド名の切替でカクつかなくなりました。")),
+
         new("0.5.5.0", new DateOnly(2026, 12, 12),
             new Change(
                 "Verschobene Tooltips landen nicht mehr unter dem Mauszeiger und finden ihren Platz auch, wenn der Chat auf einem anderen Monitor liegt.",

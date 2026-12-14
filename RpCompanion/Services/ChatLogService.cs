@@ -73,6 +73,23 @@ public sealed class ChatLogService : IDisposable
         }
     }
 
+    /// <summary>Eine Trennlinie im Gruppenverlauf, etwa "Neue Gruppe".</summary>
+    public void AddDivider(string text)
+    {
+        ChatEntry divider;
+        lock (sync)
+        {
+            var id = ++lastId;
+            divider = Dividers.Create(id, DateTime.Now, text);
+            Dividers.Add(entries, divider);
+            HistoryLimit.Apply(entries, configuration.MaxChatMessages);
+            snapshotOutdated = true;
+        }
+
+        if (configuration.SaveHistory && character() is { } me)
+            archive.Write(divider, $"{me.Name} {me.World}");
+    }
+
     /// <summary>Jede angekommene Nachricht, bevor sie im Verlauf landet; im Framework-Thread.</summary>
     public event Action<ChatEntry>? Received;
 

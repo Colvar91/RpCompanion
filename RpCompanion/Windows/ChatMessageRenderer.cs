@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using RpCompanion.Models;
 
@@ -21,6 +22,9 @@ public static class ChatMessageRenderer
         Func<ChatLink, Vector4?> linkColor,
         NameMask? mask = null)
     {
+        if (entry.IsDivider)
+            return new LineHit(DrawDivider(entry, showTimestamp), null);
+
         var original = entry;
         entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
 
@@ -77,6 +81,41 @@ public static class ChatMessageRenderer
     }
 
     private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
+
+    /// <summary>Trennlinie: der Text mittig, links und rechts davon eine feine Linie.</summary>
+    private static bool DrawDivider(ChatEntry entry, bool showTimestamp)
+    {
+        if (showTimestamp)
+        {
+            ImGui.TextColored(Theme.Muted, entry.Time.ToString("HH:mm"));
+            ImGui.SameLine();
+        }
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var available = ImGui.GetContentRegionAvail().X;
+        var size = ImGui.CalcTextSize(entry.Text);
+
+        // Zu schmal für Linien: nur der Text, notfalls umbrochen.
+        if (size.X + 40 * scale > available)
+        {
+            using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Gold);
+            ImGui.TextUnformatted(entry.Text);
+            return IsLineHovered();
+        }
+
+        var start = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(available, size.Y));
+
+        var draw = ImGui.GetWindowDrawList();
+        var textX = start.X + MathF.Floor((available - size.X) / 2);
+        var y = MathF.Floor(start.Y + size.Y / 2) + 0.5f;
+        var gap = 8 * scale;
+        var line = ImGui.GetColorU32(Theme.Gold with { W = 0.4f });
+        draw.AddLine(new Vector2(start.X, y), new Vector2(textX - gap, y), line, scale);
+        draw.AddLine(new Vector2(textX + size.X + gap, y), new Vector2(start.X + available, y), line, scale);
+        draw.AddText(new Vector2(textX, start.Y), ImGui.GetColorU32(Theme.Gold), entry.Text);
+        return IsLineHovered();
+    }
 
     /// <summary>
     /// In Emotes wird die Rede weiß, in gesprochenem Text werden Handlungen orange.

@@ -43,4 +43,7 @@ public sealed record ChatEntry(
 
     /// <summary>Jemand anderes hat den eigenen Namen genannt.</summary>
     public bool IsMention { get; init; }
+
+    /// <summary>Keine Nachricht, sondern eine Trennlinie, etwa "Neue Gruppe".</summary>
+    public bool IsDivider { get; init; }
 }

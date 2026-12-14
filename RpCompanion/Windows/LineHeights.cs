@@ -23,6 +23,12 @@ public sealed class LineHeights
         return found;
     }
 
+    /// <summary>
+    /// Die zuletzt gemessene Höhe, auch wenn sie zu einer anderen Form gehört: als
+    /// Schätzung, bis die Nachricht neu gemessen ist.
+    /// </summary>
+    public float? Previous(ChatEntry entry) => measured.TryGetValue(entry, out var value) ? value.Height : null;
+
     public void Set(ChatEntry entry, LineShape shape, float height) =>
         measured.AddOrUpdate(entry, new Measured(shape, height));
 

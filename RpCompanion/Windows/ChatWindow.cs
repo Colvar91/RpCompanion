@@ -26,6 +26,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly NameMask mask;
     private readonly ConversationList conversations = new();
     private readonly LineHeights lineHeights = new();
+
+    // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
+    // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
+    private const int MeasuresPerFrame = 100;
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
     private readonly ChatScreenAreas areas;
@@ -93,6 +97,16 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     /// <summary>Das Schreibfenster; muss mit angemeldet werden.</summary>
     public EditorWindow Editor { get; }
 
+    /// <summary>Lage und Größe beim letzten Zeichnen, damit der Snooper anschließen kann.</summary>
+    public Vector2 DrawnPosition { get; private set; }
+
+    public Vector2 DrawnSize { get; private set; }
+
+    /// <summary>Ob der Snooper offen ist und wie er umgeschaltet wird; setzt das Plugin.</summary>
+    public Func<bool> SnooperOpen { get; set; } = () => false;
+
+    public Action ToggleSnooper { get; set; } = () => { };
+
     public bool WantsToReplaceNativeChat => IsOpen && configuration.ReplaceNativeChat;
 
     public bool CanTakeEnter
@@ -158,7 +172,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public override void Draw()
     {
+        FrameTiming.Mark("Vor dem Chat");
         lastDrawTick = Environment.TickCount64;
+        DrawnPosition = ImGui.GetWindowPos();
+        DrawnSize = ImGui.GetWindowSize();
 
         // Damit Tooltips des Spiels nicht über dem Chat aufgehen.
         ReportArea(areas, "chat");
@@ -181,6 +198,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         mask.Enabled = configuration.HideNames;
         mask.Learn(entries);
+        FrameTiming.Mark("Chat-Vorbereitung");
 
         var whispers = conversations.Open
             .Select(conversation => new WhisperTab(
@@ -190,8 +208,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
                 UnreadIn(conversation, entries)))
             .ToList();
 
-        var strip = ChatTabStrip.Draw(tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled);
+        var strip = ChatTabStrip.Draw(
+            tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled, SnooperOpen());
         activeTabId = strip.ActiveId;
+        FrameTiming.Mark("Tab-Leiste");
 
         // Tastenkürzel nur, solange hier oder im Schreibfenster gearbeitet wird.
         var step = TabStep();
@@ -202,6 +222,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (strip.NamesToggled)
             ToggleNames();
+
+        if (strip.SnooperToggled)
+            ToggleSnooper();
 
         if (ConversationOf(strip.CloseId) is { } closed)
             Close(closed);
@@ -230,6 +253,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
         DrawMessages(activeTab, shows, entries, inputBar.HeightFor(activeTab));
+        FrameTiming.Mark("Verlauf");
         inputBar.HidePreview = Editor.IsOpen;
         inputBar.UseWindow = configuration.UseWritingWindow;
         inputBar.KeepFocus = configuration.KeepInputFocus;
@@ -237,6 +261,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Editor.Follow(activeTab);
         if (inputBar.TakeWindowRequest())
             Editor.Write();
+
+        FrameTiming.Mark("Eingabe");
     }
 
     /// <summary>Strg+Tab vor, Strg+Umschalt+Tab zurück; ebenso Strg+Bild ab und Bild auf.</summary>
@@ -332,7 +358,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         var state = StateOf(tab, entries);
         return tab.ShowUnread && tab.Id != activeTabId
-            ? entries.Count(entry => entry.LastId > state.SeenId && tab.Shows(entry.Type) && !scene.Hides(entry))
+            ? entries.Count(entry => entry.LastId > state.SeenId && tab.Shows(entry.Type) && !entry.IsDivider
+                && !scene.Hides(entry))
             : 0;
     }
 
@@ -396,13 +423,21 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         // 0 = Umbruch am rechten Fensterrand.
         ImGui.PushTextWrapPos(0f);
+        var budget = MeasuresPerFrame;
         foreach (var entry in entries)
         {
             if (!shows(entry) || scene.Hides(entry))
                 continue;
 
-            // Außerhalb des Sichtbaren genügt es, den Platz zu belegen.
-            if (lineHeights.TryGet(entry, shape, out var height) && !ImGui.IsRectVisible(new Vector2(width, height)))
+            // Noch nicht in dieser Form gemessen (andere Breite, Schrift, Zeitstempel): Bis
+            // dahin gilt die alte Höhe, sonst eine Zeile.
+            var exact = lineHeights.TryGet(entry, shape, out var height);
+            if (!exact)
+                height = lineHeights.Previous(entry) ?? ImGui.GetTextLineHeight();
+
+            // Außerhalb des Sichtbaren genügt es, den Platz zu belegen. Ungemessenes kommt
+            // nach und nach dran, Sichtbares immer sofort.
+            if (!ImGui.IsRectVisible(new Vector2(width, height)) && (exact || budget-- <= 0))
             {
                 ImGui.Dummy(new Vector2(width, height));
                 continue;

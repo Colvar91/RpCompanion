@@ -18,6 +18,11 @@ public static class Duplicates
         for (var i = entries.Count - 1; i >= 0 && i >= entries.Count - SearchDepth; i--)
         {
             var candidate = entries[i];
+
+            // Über eine Trennlinie hinweg (neue Gruppe, neuer Inhalt) wird nichts angehängt.
+            if (candidate.IsDivider)
+                return -1;
+
             if (candidate.Type != next.Type
                 || candidate.SenderName != next.SenderName
                 || candidate.SenderWorld != next.SenderWorld)

@@ -24,7 +24,8 @@ public readonly record struct TabStripResult(
     bool SettingsRequested,
     Guid CloseId,
     bool SceneToggled = false,
-    bool NamesToggled = false);
+    bool NamesToggled = false,
+    bool SnooperToggled = false);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -39,7 +40,8 @@ public static class ChatTabStrip
         Func<ChatTab, int> unreadOf,
         IReadOnlyList<WhisperTab> whispers,
         Scene scene,
-        bool namesHidden = false)
+        bool namesHidden = false,
+        bool snooperOpen = false)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = ImGui.GetTextLineHeight() + 9 * scale;
@@ -51,7 +53,7 @@ public static class ChatTabStrip
         {
             using var strip = ImRaii.Child(
                 "##tabstrip",
-                new Vector2(width - (height + gap) * (1 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0)), height),
+                new Vector2(width - (height + gap) * (2 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0)), height),
                 false,
                 ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
 
@@ -95,6 +97,10 @@ public static class ChatTabStrip
             if (DrawIconButton("##names", FontAwesomeIcon.UserSecret, height, true, L.NamesHidden))
                 result = result with { NamesToggled = true };
         }
+
+        ImGui.SameLine(0, gap);
+        if (DrawIconButton("##snooper", FontAwesomeIcon.Binoculars, height, snooperOpen, L.SnooperButton))
+            result = result with { SnooperToggled = true };
 
         ImGui.SameLine(0, gap);
         if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, null))
@@ -230,7 +236,7 @@ public static class ChatTabStrip
     }
 
     /// <summary>Quadratischer Knopf mit mittig gezeichnetem Symbol.</summary>
-    private static bool DrawIconButton(string id, FontAwesomeIcon symbol, float side, bool isOn, string? tooltip)
+    public static bool DrawIconButton(string id, FontAwesomeIcon symbol, float side, bool isOn, string? tooltip)
     {
         var clicked = ImGui.InvisibleButton(id, new Vector2(side, side));
         var hovered = ImGui.IsItemHovered();

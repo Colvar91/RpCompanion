@@ -61,6 +61,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
 
+    /// <summary>Der Snooper über dem Chat ist eingeblendet.</summary>
+    public bool SnooperOpen { get; set; }
+
+    /// <summary>Höhe des Snoopers in Pixeln bei Skalierung 1; 0 = Vorgabe.</summary>
+    public float SnooperHeight { get; set; }
+
     // Leer initialisiert: Der JSON-Leser ergänzt vorhandene Listen, statt sie zu ersetzen.
     public List<ChatTab> Tabs { get; set; } = [];
 

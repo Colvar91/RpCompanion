@@ -135,6 +135,50 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    // Snooper
+    public static string SnooperTitle => T("Snooper", "Snooper", "Espion", "スヌーパー");
+
+    public static string SnooperButton => T(
+        "Snooper: nur zeigen, was dein Ziel sagt und tut", "Snooper: show only what your target says and does",
+        "Espion : n'afficher que ce que dit et fait votre cible", "スヌーパー：ターゲットの発言と行動だけを表示");
+
+    public static string SnooperHint => T(
+        "Visiere jemanden an, um nur seine Emotes und Worte zu sehen.",
+        "Target someone to see only their emotes and words.",
+        "Ciblez quelqu'un pour ne voir que ses emotes et ses paroles.",
+        "誰かをターゲットすると、その人のエモートと発言だけが表示されます。");
+
+    public static string SnooperNothingYet(string name) => T(
+        $"Noch nichts von {name}.", $"Nothing from {name} yet.",
+        $"Rien de {name} pour l'instant.", $"{name}の発言はまだありません。");
+
+    public static string SnooperPin => T(
+        "Festhalten: folgt nicht mehr dem Ziel", "Pin: stop following the target",
+        "Épingler : ne suit plus la cible", "固定：ターゲットに追従しない");
+
+    public static string SnooperUnpin => T(
+        "Loslassen: folgt wieder dem Ziel", "Unpin: follow the target again",
+        "Détacher : suit de nouveau la cible", "固定解除：再びターゲットに追従");
+
+    public static string SnooperClose => T(
+        "Snooper schließen", "Close the snooper", "Fermer l'espion", "スヌーパーを閉じる");
+
+    public static string SnooperResize => T(
+        "Ziehen, um die Höhe zu ändern. Doppelklick: wieder Platz für 1000 Zeichen.",
+        "Drag to change the height. Double-click: room for 1000 characters again.",
+        "Faites glisser pour changer la hauteur. Double-clic : de nouveau la place pour 1000 caractères.",
+        "ドラッグで高さを変更。ダブルクリックで1000文字分の高さに戻します。");
+
+    public static string CommandSnoop => T(
+        "Snooper ein- oder ausblenden", "Show or hide the snooper",
+        "Afficher ou masquer l'espion", "スヌーパーの表示切替");
+
+    // Trennlinien im Gruppenverlauf
+    public static string NewGroup => T("Neue Gruppe", "New party", "Nouvelle équipe", "新しいパーティ");
+
+    public static string NewContent(string name) => T(
+        $"Neuer Inhalt: {name}", $"New duty: {name}", $"Nouveau contenu : {name}", $"新しいコンテンツ：{name}");
+
     // Großes Schreibfenster
     public static string UseWritingWindow => T(
         "Zum Schreiben ein eigenes Fenster öffnen", "Open a separate window for writing",

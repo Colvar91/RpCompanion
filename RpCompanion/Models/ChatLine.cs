@@ -26,6 +26,9 @@ public static class ChatLine
     /// <summary>Eine Zeile für die Textdatei, mit Uhrzeit und Kanal.</summary>
     public static string ForArchive(ChatEntry entry)
     {
+        if (entry.IsDivider)
+            return $"[{entry.Time:HH:mm}] ---- {entry.Text} ----";
+
         var readable = ChatLinks.WithWorldNames(entry, show: true);
         var channel = ChatChannels.LabelOf(ChatChannels.KindOf(entry.Type));
         return $"[{entry.Time:HH:mm}] [{channel}] {Format(readable, showWorld: true)}";

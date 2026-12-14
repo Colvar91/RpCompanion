@@ -47,6 +47,10 @@ public sealed unsafe class ChatSender : IDisposable
     private SendAbort? pendingAbort;
     private string? pendingNotice;
 
+    // Was zuletzt ankam, während auf einen Teil gewartet wurde; nur fürs Protokoll.
+    private string lastSeenWhileWaiting = "nichts";
+    private bool unrecognizedReported;
+
     public ChatSender(IFramework framework, IClientState clientState, IPluginLog log)
     {
         this.framework = framework;
@@ -126,22 +130,28 @@ public sealed unsafe class ChatSender : IDisposable
         if (!split.Parts.All(part => IsAllowed(part.Message)))
             return L.ForbiddenCharacters;
 
+        if (split.Parts.Count == 1)
+            return TrySend(split.Parts[0].Message) ? null : L.SendFailedSeeLog;
+
+        // Alles vorbereiten, bevor der erste Teil rausgeht: Erscheint er sofort im Chat,
+        // wird er schon als Bestätigung erkannt.
+        foreach (var part in split.Parts.Skip(1))
+            queue.Enqueue(part);
+
+        TotalParts = split.Parts.Count;
+        SentParts = 1;
+        queueCommand = split.Command;
+        queueChannel = CurrentChannelLabel;
+        lastSent = split.Parts[0];
+        echo = split.Command.TrimEnd().ToLowerInvariant() is "/e" or "/echo";
+        errorSeen = false;
+        lastSeenWhileWaiting = "nichts";
+        pacing.Sent(DateTime.UtcNow);
+
         if (!TrySend(split.Parts[0].Message))
-            return L.SendFailedSeeLog;
-
-        if (split.Parts.Count > 1)
         {
-            foreach (var part in split.Parts.Skip(1))
-                queue.Enqueue(part);
-
-            TotalParts = split.Parts.Count;
-            SentParts = 1;
-            queueCommand = split.Command;
-            queueChannel = CurrentChannelLabel;
-            lastSent = split.Parts[0];
-            echo = split.Command.TrimEnd().ToLowerInvariant() is "/e" or "/echo";
-            errorSeen = false;
-            pacing.Sent(DateTime.UtcNow);
+            Finish();
+            return L.SendFailedSeeLog;
         }
 
         return null;
@@ -213,7 +223,15 @@ public sealed unsafe class ChatSender : IDisposable
         if (!IsSending || !pacing.Waiting)
             return;
 
-        if (entry.IsOwn || (echo && entry.Type == XivChatType.Echo))
+        // Am Text erkannt, auch wenn das Spiel den eigenen Namen ungewohnt schreibt.
+        var isPart = lastSent is not null && PartEcho.Matches(entry.Text, lastSent.Source);
+        if (isPart && !entry.IsOwn && !unrecognizedReported)
+        {
+            unrecognizedReported = true;
+            log.Information($"Eigener Teil kam an, aber nicht als eigene Nachricht erkannt (Kanal {entry.Type}).");
+        }
+
+        if (entry.IsOwn || isPart || (echo && entry.Type == XivChatType.Echo))
         {
             // Der Teil ist da; ein Fehler von eben betraf etwas anderes, etwa den Kampf.
             pacing.Confirmed();
@@ -226,6 +244,8 @@ public sealed unsafe class ChatSender : IDisposable
 
         if (entry.Type == XivChatType.ErrorMessage && pacing.IsRejection(DateTime.UtcNow))
             errorSeen = true;
+
+        lastSeenWhileWaiting = $"{entry.Type}, eigen: {(entry.IsOwn ? "ja" : "nein")}";
     }
 
     /// <summary>Der letzte Teil blieb unbestätigt: abgelehnt, wenn es einen Fehler gab, sonst fertig.</summary>
@@ -297,18 +317,25 @@ public sealed unsafe class ChatSender : IDisposable
                 return;
             }
 
-            log.Information("Teil nicht im Chat erschienen, es geht trotzdem weiter.");
+            log.Information($"Teil nicht im Chat erschienen, es geht trotzdem weiter (zuletzt angekommen: {lastSeenWhileWaiting}).");
         }
 
-        if (!TrySend(queue.Peek().Message))
+        // Vor dem Senden auf Warten stellen: Erscheint der Teil sofort, zählt das schon.
+        var previous = lastSent;
+        lastSent = queue.Peek();
+        errorSeen = false;
+        lastSeenWhileWaiting = "nichts";
+        pacing.Sent(now);
+
+        if (!TrySend(lastSent.Message))
         {
+            lastSent = previous;
+            pacing.Reset();
             Stop(L.SendFailed);
             return;
         }
 
-        lastSent = queue.Dequeue();
+        queue.Dequeue();
         SentParts++;
-        errorSeen = false;
-        pacing.Sent(now);
     }
 }
