@@ -1,11 +1,12 @@
-"""Erzeugt die bewegte Vorschau für die GitHub-Seite (docs/chat-en-3.webp).
+"""Erzeugt die Bilder der GitHub-Seite: die bewegte Vorschau (docs/chat-en-4.webp) und je
+Abschnitt der README ein Standbild mit Hinweisen (docs/feature-*.webp).
 
-    python tools/make_preview.py            # die Animation
-    python tools/make_preview.py --frames ORDNER   # dazu stehende Bilder zum Prüfen
+    python tools/make_preview.py                   # alle Bilder
+    python tools/make_preview.py --frames ORDNER   # dazu stehende Bilder der Vorschau zum Prüfen
 
-Eine gezeichnete Darstellung mit erfundenen Figuren, kein Bildschirmfoto. Links laufen
-Chat und Snooper, rechts leuchtet in einer Liste auf, welche Funktion gerade zu sehen
-ist. Farben wie im Plugin (Windows/Theme.cs, Models/ChatPalette.cs). Benötigt Pillow.
+Gezeichnete Darstellungen mit erfundenen Figuren, keine Bildschirmfotos. In der Vorschau
+laufen links Chat und Snooper, rechts leuchtet in einer Liste auf, welche Funktion gerade
+zu sehen ist. Farben wie im Plugin (Windows/Theme.cs, Models/ChatPalette.cs). Benötigt Pillow.
 """
 
 import math
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from make_images import GOLD, NIGHT_BOTTOM, NIGHT_TOP, PARCHMENT, emblem
+from make_images import GOLD, NIGHT_BOTTOM, NIGHT_TOP, PARCHMENT
 
 OUTPUT = Path(__file__).resolve().parent.parent / "docs"
 W, H = 1200, 720
@@ -56,8 +57,7 @@ TEXT = font("segoeui.ttf", 20)
 SMALL = font("segoeui.ttf", 16)
 BOLD = font("segoeuib.ttf", 18)
 HEAD = font("segoeuib.ttf", 19)
-BRAND = font("georgiab.ttf", 40)
-SLOGAN = font("georgiai.ttf", 19)
+NOTE = font("segoeuib.ttf", 17)
 ITEM_TITLE = font("segoeuib.ttf", 21)
 ITEM_NAME = font("segoeui.ttf", 20)
 ITEM_TEXT = font("segoeui.ttf", 17)
@@ -65,12 +65,19 @@ LINE_H = 27
 
 # --- Bühne -------------------------------------------------------------------
 
-CHAT = (40, 338, 710, 686)        # links, oben, rechts, unten
+CHAT = (40, 338, 710, 686)        # links, oben, rechts, unten; je Bild umstellbar
 SNOOP_H = 170
 LIST_X = 770
 
 NAMES = {"Bo Berg": "Person A", "Bo": "Person A", "Cira Moss": "Person B", "Cira": "Person B",
          "Dex Rowe": "Person C"}
+
+
+def stage(size, chat):
+    """Stellt Bildgröße und Lage des Chats für das nächste Bild ein."""
+    global W, H, CHAT
+    W, H = size
+    CHAT = chat
 
 
 def mix(a, b, t):
@@ -159,7 +166,7 @@ def icon(kind, colour, size=22):
 # --- Hintergrund ------------------------------------------------------------
 
 @lru_cache(maxsize=None)
-def backdrop():
+def backdrop(W, H):
     """Abendstimmung in der Taverne: dunkler Verlauf, warme Lichter, dunkle Ränder."""
     image = Image.new("RGB", (W, H))
     draw = ImageDraw.Draw(image)
@@ -168,8 +175,9 @@ def backdrop():
 
     lights = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(lights)
-    for x, y, r, a in ((180, 120, 110, 70), (520, 70, 80, 55), (980, 610, 150, 60), (760, 260, 60, 35),
-                       (330, 300, 50, 30), (1110, 160, 90, 45), (600, 520, 120, 30)):
+    for x, y, r, a in ((0.15, 0.17, 110, 70), (0.43, 0.1, 80, 55), (0.82, 0.85, 150, 60), (0.63, 0.36, 60, 35),
+                       (0.28, 0.42, 50, 30), (0.93, 0.22, 90, 45), (0.5, 0.72, 120, 30)):
+        x, y = x * W, y * H
         ld.ellipse([x - r, y - r, x + r, y + r], fill=(255, 150, 70, a))
     lights = lights.filter(ImageFilter.GaussianBlur(60))
     image = Image.alpha_composite(image.convert("RGBA"), lights)
@@ -189,16 +197,7 @@ def backdrop():
         vd.rectangle([i * 6, i * 4, W - i * 6, H - i * 4], outline=round(150 * (1 - i / 40) ** 2), width=6)
     shade = Image.new("RGBA", (W, H), (5, 4, 10, 255))
     shade.putalpha(vignette.filter(ImageFilter.GaussianBlur(30)))
-    image = Image.alpha_composite(image, shade)
-
-    # Rechts: Name und Spruch.
-    d = ImageDraw.Draw(image)
-    image.alpha_composite(emblem(150).resize((76, 76), Image.LANCZOS), (LIST_X - 6, 40))
-    d.text((LIST_X + 84, 44), "RP Companion", font=BRAND, fill=(8, 7, 14))
-    d.text((LIST_X + 82, 42), "RP Companion", font=BRAND, fill=PARCHMENT)
-    d.line([(LIST_X + 84, 96), (LIST_X + 380, 96)], fill=GOLD, width=2)
-    d.text((LIST_X + 84, 102), "Your story, your voice", font=SLOGAN, fill=GOLD)
-    return image
+    return Image.alpha_composite(image, shade)
 
 
 # --- Nachrichten ---------------------------------------------------------------
@@ -212,6 +211,8 @@ class Msg:
     member: bool = False   # gehört zur Szene
     divider: bool = False
     item: str | None = None
+    tag: str | None = None   # Name einer Stelle für Hinweise
+    find: str | None = None  # genau diese Textstelle markieren
 
 
 def name_text(text, hidden):
@@ -240,8 +241,10 @@ def draw_parts(draw, x, y, parts, face=TEXT):
     return x
 
 
-def message_area(messages, size, hidden, scene_bars=0.0, item_line=None):
-    """Verlauf als eigenes Bild; die neuesten Nachrichten stehen unten."""
+def message_area(messages, size, hidden, scene_bars=0.0, marks=None):
+    """Verlauf als eigenes Bild; die neuesten Nachrichten stehen unten. Merkt sich in
+    "marks", wo besondere Zeilen stehen."""
+    marks = {} if marks is None else marks
     w, h = size
     image = Image.new("RGB", size, CHILD)
     draw = ImageDraw.Draw(image)
@@ -265,8 +268,10 @@ def message_area(messages, size, hidden, scene_bars=0.0, item_line=None):
             if msg.mention:
                 draw.rectangle([4, y - 3, w - 5, y + height - 9], fill=mix(CHILD, (58, 48, 33), a))
                 draw.rectangle([4, y - 3, 7, y + height - 9], fill=mix(CHILD, GOLD, a))
+                marks["mention"] = (w - 8, y + LINE_H / 2)
             elif msg.member and scene_bars > 0:
                 draw.rectangle([4, y - 3, 7, y + height - 9], fill=mix(CHILD, ACCENT, a * scene_bars))
+                marks["member"] = (6, y + LINE_H / 2)
             draw.text((16, y + 2), msg.time, font=SMALL, fill=mix(CHILD, MUTED, a))
             if msg.divider:
                 text = lines[0][0][0]
@@ -277,6 +282,7 @@ def message_area(messages, size, hidden, scene_bars=0.0, item_line=None):
                 draw.line([(text_x, mid), (cx - 12, mid)], fill=line_colour, width=1)
                 draw.line([(cx + tw + 12, mid), (text_x + width, mid)], fill=line_colour, width=1)
                 draw.text((cx, y + 3), text, font=SMALL, fill=mix(CHILD, GOLD, a))
+                marks["divider"] = (cx + tw, y + LINE_H / 2)
             else:
                 for number, line in enumerate(lines):
                     faded = [(t, mix(CHILD, c, a)) for t, c in line]
@@ -286,8 +292,22 @@ def message_area(messages, size, hidden, scene_bars=0.0, item_line=None):
                     start = text_x + draw.textlength(first[:first.index(msg.item)], font=TEXT)
                     end = start + draw.textlength(msg.item, font=TEXT)
                     draw.line([(start, y + 23), (end, y + 23)], fill=mix(CHILD, LINK, a), width=1)
-                    if item_line is not None:
-                        item_line.append((start, end, y))
+                    marks["item"] = (start, end, y)
+                if msg.tag:
+                    marks[msg.tag] = (text_x + draw.textlength("".join(t for t, _ in lines[0]), font=TEXT),
+                                      y + LINE_H / 2)
+                    for number, line in enumerate(lines):
+                        joined = "".join(t for t, _ in line)
+                        found = name_text(msg.find, hidden) if msg.find else None
+                        if found and found in joined:
+                            start = text_x + draw.textlength(joined[:joined.index(found)], font=TEXT)
+                            end = start + draw.textlength(found, font=TEXT)
+                            top_y = y + number * LINE_H
+                            draw.rounded_rectangle([start - 4, top_y + 1, end + 4, top_y + LINE_H - 1], radius=6,
+                                                   outline=GOLD, width=2)
+                            marks[msg.tag] = (text_x + draw.textlength(joined.rstrip(), font=TEXT) + 8,
+                                              top_y + LINE_H / 2)
+                            break
         y += height
     return image
 
@@ -391,9 +411,9 @@ def chat_window(image, state):
 
     area = (w - 24, h - 58 - 56)
     hidden = state.names >= 1
-    items = []
+    marks = {}
     messages = {"RP": state.rp, "Cira": state.tells}.get(state.tab, state.all)
-    area_image = message_area(messages, area, hidden, state.scene, items)
+    area_image = message_area(messages, area, hidden, state.scene, marks)
     if 0 < state.names < 1:
         other = message_area(messages, area, True, state.scene)
         area_image = Image.blend(area_image, other, ease(state.names))
@@ -408,9 +428,12 @@ def chat_window(image, state):
     chip, chip_colour = ("Tell", TELL) if state.tab == "Cira" else ("Say", SPEECH)
     draw.text((left + 51 - draw.textlength(chip, font=SMALL) / 2, y + 6), chip, font=SMALL, fill=chip_colour)
     draw.text((left + 112, y + 5), "Write a message \u2026", font=TEXT, fill=MUTED)
-    if items:
-        start, end, iy = items[0]
-        spots["item"] = (left + 12 + (start + end) / 2, top + 58 + iy + 12)
+    for key, value in marks.items():
+        if key == "item":
+            start, end, iy = value
+            spots["item"] = (left + 12 + (start + end) / 2, top + 58 + iy + 12)
+        else:
+            spots[key] = (left + 12 + value[0], top + 58 + value[1])
     return spots
 
 
@@ -427,6 +450,7 @@ def snooper(image, state):
     layer.alpha_composite(icon("binoculars", MUTED, 18), (left + 16, y + 14))
     name = name_text("{Bo Berg}", state.names > 0.5)
     d.text((left + 44, y + 10), name, font=HEAD, fill=GOLD)
+    spots = {"snooper": (left + 50 + d.textlength(name, font=HEAD), y + 22)}
     layer.alpha_composite(icon("pin", MUTED, 18), (right - 64, y + 14))
     layer.alpha_composite(icon("close", MUTED, 18), (right - 34, y + 14))
     area = (w - 24, SNOOP_H - 56)
@@ -437,7 +461,7 @@ def snooper(image, state):
     layer.alpha_composite(content, (left + 12, y + 44))
     fade(layer, a)
     image.alpha_composite(layer)
-    return {}
+    return spots
 
 
 def fade(layer, strength):
@@ -464,6 +488,7 @@ def tooltip(image, state, at):
     d.text((x + 14, y + 108), "many long evenings.", font=SMALL, fill=SPEECH)
     fade(layer, ease(state.tooltip))
     image.alpha_composite(layer)
+    return {"tooltip": (x + 330, y + 30)}
 
 
 def coloured(text):
@@ -484,10 +509,10 @@ def coloured(text):
 
 def writer(image, state):
     if state.writer <= 0:
-        return
+        return {}
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     rise = round((1 - ease(state.writer)) * 20)
-    left, top, right, bottom = 110, 300 + rise, 690, 520 + rise
+    left, top, right, bottom = CHAT[0] + 70, CHAT[1] - 38 + rise, CHAT[2] - 20, CHAT[1] + 182 + rise
     paste_panel(layer, left, top, right - left, bottom - top, 11, (26, 24, 38), (130, 110, 74), shadow=18)
     d = ImageDraw.Draw(layer)
     d.text((left + 18, top + 11), "Emote", font=HEAD, fill=EMOTE)
@@ -495,6 +520,7 @@ def writer(image, state):
     parts = max(1, math.ceil(len(typed) / 240))
     counter = f"{len(typed)}/10000" + (f" ({parts} msgs)" if parts > 1 else "")
     d.text((right - 54 - d.textlength(counter, font=SMALL), top + 14), counter, font=SMALL, fill=MUTED)
+    spots = {"counter": (right - 54 - d.textlength(counter, font=SMALL) / 2, top + 1)}
     paste_panel(layer, right - 40, top + 10, 28, 28, 6, BUTTON)
     layer.alpha_composite(icon("close", SPEECH, 16), (right - 34, top + 16))
     paste_panel(layer, left + 14, top + 48, right - left - 28, bottom - top - 62, 8, FRAME)
@@ -503,12 +529,17 @@ def writer(image, state):
     y = top + 56
     end = left + 26
     for line in lines[-5:]:
+        # Hinweis ans Ende der ersten Zeile mit Rede, damit die Linie keinen Text kreuzt.
+        if "speech" not in spots and any(colour == SPEECH and text.strip() for text, colour in line):
+            width = d.textlength("".join(text for text, _ in line).rstrip(), font=TEXT)
+            spots["speech"] = (left + 26 + width + 8, y + 14)
         end = draw_parts(d, left + 26, y, line)
         y += 28
     if state.cursor:
         d.line([(end + 2, y - 24), (end + 2, y - 5)], fill=SPEECH, width=2)
     fade(layer, ease(state.writer))
     image.alpha_composite(layer)
+    return spots
 
 
 def options_menu(image, state, at):
@@ -537,7 +568,8 @@ def options_menu(image, state, at):
 
 def feature_list(image, state):
     d = ImageDraw.Draw(image)
-    y = 158
+    # Mit dem größten Feld gerechnet, damit die Liste beim Wechsel nicht springt.
+    y = round((H - 60 - (36 * (len(FEATURES) - 1) + 96)) / 2) + 6
     for index, (title, text) in enumerate(FEATURES):
         current = index == state.feature
         if current:
@@ -562,14 +594,31 @@ def feature_list(image, state):
            font=font("YuGothM.ttc", 17), fill=MUTED)
 
 
-def render(state):
-    image = backdrop().copy()
-    feature_list(image, state)
-    snooper(image, state)
-    spots = chat_window(image, state)
+def note(image, text, at, anchor):
+    """Hinweis: Schild mit Text, feine Linie zur gemeinten Stelle (glatt gezeichnet)."""
+    probe = ImageDraw.Draw(image)
+    w = probe.textlength(text, font=NOTE) + 26
+    x, y = at
+    big = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    ax, ay = anchor
+    d.line([(x * SS, (y + 17) * SS), (ax * SS, ay * SS)], fill=GOLD + (170,), width=2 * SS)
+    d.ellipse([(ax - 5) * SS, (ay - 5) * SS, (ax + 5) * SS, (ay + 5) * SS], fill=GOLD + (255,),
+              outline=(12, 11, 18, 255), width=2 * SS)
+    image.alpha_composite(big.resize((W, H), Image.LANCZOS))
+    paste_panel(image, x, y, w, 34, 17, (30, 26, 40), mix((30, 26, 40), GOLD, 0.7), shadow=8)
+    ImageDraw.Draw(image).text((x + 13, y + 6), text, font=NOTE, fill=PARCHMENT)
+
+
+def render(state, show_list=True, notes=None):
+    image = backdrop(W, H).copy()
+    if show_list:
+        feature_list(image, state)
+    spots = snooper(image, state)
+    spots.update(chat_window(image, state))
     if "item" in spots:
-        tooltip(image, state, spots["item"])
-    writer(image, state)
+        spots.update(tooltip(image, state, spots["item"]) or {})
+    spots.update(writer(image, state))
     options_menu(image, state, (CHAT[0] + 30, CHAT[1] + 46))
     if state.pointer is not None:
         x, y = state.pointer
@@ -580,6 +629,9 @@ def render(state):
                                          width=3)
             image.alpha_composite(ring)
         image.alpha_composite(icon("pointer", SPEECH, 28), (round(x) - 3, round(y) - 1))
+    for text, at, key, *offset in (notes or []):
+        dx, dy = offset[0] if offset else (0, 0)
+        note(image, text, at, (spots[key][0] + dx, spots[key][1] + dy))
     return image.convert("RGB"), spots
 
 
@@ -807,6 +859,59 @@ def timeline():
     return frames
 
 
+def still(name, size, chat, state, notes, pointer_at=None):
+    """Standbild für einen Abschnitt der README."""
+    stage(size, chat)
+    if pointer_at:
+        _, spots = render(state, show_list=False)
+        state = replace(state, pointer=spots[pointer_at])
+    image, _ = render(state, show_list=False, notes=notes)
+    path = OUTPUT / f"feature-{name}.webp"
+    image.save(path, quality=92, method=6)
+    print(f"{path.name}: {path.stat().st_size / 1024:.0f} KB")
+    return image
+
+
+def stills():
+    history = [replace(m) for m in RP_HISTORY]
+    block = Msg("20:16", coloured("{Aria Wind} " + EMOTE_TEXT), tag="intext", find="{Cira}")
+
+    still("writing", (1060, 470), (40, 130, 640, 450),
+          State(rp=[history[1], history[3]], writer=1, typed=EMOTE_TEXT, cursor=True),
+          [("Up to 10,000 characters, sent in parts", (680, 40), "counter"),
+           ("Coloured as you type", (680, 176), "speech")])
+
+    still("chat", (1060, 470), (40, 110, 640, 440),
+          State(rp=history, tell_tab=1, tooltip=1),
+          [("Your own tabs", (680, 20), "Party", (0, -14)),
+           ("Each tell gets its own tab", (680, 66), "Cira", (0, -14)),
+           ("Item details on hover", (680, 214), "tooltip"),
+           ("Messages that name you stand out", (680, 372), "mention")],
+          pointer_at="item")
+
+    scene = [history[0], history[1], replace(history[2], alpha=0), history[3], history[4],
+             replace(BO_POUR, tag="partner")]
+    still("scenes", (1060, 600), (40, 250, 640, 580),
+          State(rp=scene, snooped=[history[1], history[3], replace(BO_POUR)], snooper=1, scene_icon=1, scene=1),
+          [("Snooper: only your target", (680, 20), "snooper"),
+           ("Everyone else in public chat is hidden", (680, 216), "eye"),
+           ("Your scene partners are marked", (680, 510), "partner")])
+
+    party = [replace(m) for m in ALL_EXTRA]
+    party[3] = replace(party[3], tag="damage")
+    still("party", (1060, 460), (40, 100, 640, 430),
+          State(tab="All", all=party),
+          [("A line for each new duty and party", (680, 130), "divider"),
+           ("Battle log in colour", (680, 300), "damage")])
+
+    still("names", (1060, 630), (40, 230, 640, 600),
+          State(rp=[block, replace(BO_POUR)],
+                snooped=[history[1], history[3], replace(BO_POUR)], snooper=1, names=1),
+          [("Also in the snooper", (680, 14), "snooper"),
+           ("One click hides every name", (680, 196), "mask"),
+           ("Even inside the text", (680, 430), "intext")])
+
+
 def save(path, frames, durations, quality):
     # Selten ganze Bilder: Meist ändert sich nur ein kleiner Teil, das spart viel Platz.
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations,
@@ -816,6 +921,8 @@ def save(path, frames, durations, quality):
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
+    stills()
+    stage((1200, 720), (40, 338, 710, 686))
     states = timeline()
     images, durations = [], []
     for state, duration in states:
@@ -839,4 +946,4 @@ if __name__ == "__main__":
         for index, (image, duration) in enumerate(zip(images, durations)):
             if duration >= 900:
                 image.save(check / f"{index:03d}.png")
-    save(OUTPUT / "chat-en-3.webp", images, durations, 82)
+    save(OUTPUT / "chat-en-4.webp", images, durations, 82)

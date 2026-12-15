@@ -2,32 +2,82 @@
   <img src="docs/banner-en-2.webp" alt="RP Companion – Your story, your voice" width="900">
 </p>
 
-# RP Companion
-
-A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
-
 <p align="center">
-  <img src="docs/chat-en-3.webp" alt="Preview: RP colours, a highlighted mention, an item tooltip, a long emote typed in the writing window, the snooper above the chat, a scene, party dividers with a coloured battle log, hidden names and a tell in its own tab" width="900">
-  <br>
-  <sub>Illustrated preview with fictional characters</sub>
+  <b>A chat window for roleplayers in Final Fantasy XIV.</b><br>
+  It colours your roleplay as you type, sends long posts in one go and keeps your scene in focus.<br>
+  A <a href="https://goatcorp.github.io/">Dalamud</a> plugin.
 </p>
 
+<p align="center">
+  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
+  <a href="#installation"><b>Installation</b></a> &nbsp;·&nbsp;
+  <a href="#commands"><b>Commands</b></a> &nbsp;·&nbsp;
+  <a href="#good-to-know"><b>Good to know</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/chat-en-4.webp" alt="Animated preview: RP colours, a highlighted mention, an item tooltip, a long emote typed in the writing window, the snooper above the chat, a scene, party dividers with a coloured battle log, hidden names and a tell in its own tab" width="900">
+  <br>
+  <sub>Illustrated previews with fictional characters</sub>
+</p>
+
+> [!NOTE]
 > **Early version.** Much of it has seen little testing in game. Please report bugs as an
 > [issue](https://github.com/Colvar91/RpCompanion/issues).
 
 ## Features
 
-- Replaces the game's chat with its own window: Enter, `/` and "Tell" from the game's menus land there
-- RP colouring: emotes in orange with spoken words in white, `*actions*` and `<actions>` in orange,
-  already while you type
-- A writing window that wraps and colours your text as you type
-- Long messages of up to 10,000 characters, split at the end of a sentence and shown as one block
-- Your own tabs and channels, with a separate tab for each tell conversation
-- Scenes: add your roleplay partners and hide everyone else in public channels
-- Highlights messages that mention you, with an optional sound
-- Interface in English, German, French and Japanese
+### Write freely
 
-Everything else is listed on the changelog page in the plugin's settings.
+The writing window wraps your text and colours it while you type: emotes in orange, speech in
+white, `*actions*` and `<actions>` marked. Posts of up to 10,000 characters are split at the end
+of a sentence and sent with a single press of Enter. In the chat they appear as one block again.
+
+<p align="center">
+  <img src="docs/feature-writing.webp" alt="The writing window colours a long emote as it is typed and shows that it will be sent as two messages" width="860">
+</p>
+
+### Your chat, your way
+
+- Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land in this window
+- Your own tabs and channels, and a tab for each tell conversation
+- Messages that mention you stand out, with an optional sound
+- Hover a linked item to see what it is
+
+<p align="center">
+  <img src="docs/feature-chat.webp" alt="Chat tabs with a tell conversation, an item tooltip and a highlighted mention" width="860">
+</p>
+
+### Scenes and the snooper
+
+- **Snooper:** a window docked above the chat that shows only what your target says and does,
+  earlier messages included. Pin it to stay with that person.
+- **Scenes:** mark your roleplay partners and hide everyone else in public channels.
+
+<p align="center">
+  <img src="docs/feature-scenes.webp" alt="The snooper above the chat follows one person; in the chat, scene partners are marked and a stranger is hidden" width="860">
+</p>
+
+### Party and combat
+
+- A divider in the party history whenever a new party forms or you enter a duty
+- A coloured battle log for damage, healing, buffs and more, each colour adjustable
+
+<p align="center">
+  <img src="docs/feature-party.webp" alt="A divider for a new duty and party, followed by party chat and a coloured battle log" width="860">
+</p>
+
+### Ready for screenshots
+
+Hide every name with one click. Other players get stand-in names such as "Person A": in the chat,
+inside the text and in the snooper. Your own name stays.
+
+<p align="center">
+  <img src="docs/feature-names.webp" alt="All names replaced by stand-in names, in the chat, inside an emote and in the snooper" width="860">
+</p>
+
+The interface is available in **English, German, French and Japanese**. Everything else is
+listed on the changelog page in the plugin's settings.
 
 ## Installation
 
@@ -47,9 +97,10 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 | Command     | Effect                          |
 |-------------|---------------------------------|
 | `/rpchat`   | Open or close the chat window   |
+| `/rpsnoop`  | Show or hide the snooper        |
 | `/rpconfig` | Settings                        |
 
-## Please note
+## Good to know
 
 - Third-party tools are not permitted by the FINAL FANTASY XIV terms of service.
   Use this plugin at your own risk.
