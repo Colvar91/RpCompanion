@@ -1,12 +1,12 @@
-"""Erzeugt die Bilder der GitHub-Seite: die bewegte Vorschau (docs/chat-en-4.webp) und je
+"""Erzeugt die Bilder der GitHub-Seite: die bewegte Vorschau (docs/chat-en-5.webp) und je
 Abschnitt der README ein Standbild mit Hinweisen (docs/feature-*.webp).
 
     python tools/make_preview.py                   # alle Bilder
     python tools/make_preview.py --frames ORDNER   # dazu stehende Bilder der Vorschau zum Prüfen
 
-Gezeichnete Darstellungen mit erfundenen Figuren, keine Bildschirmfotos. In der Vorschau
-laufen links Chat und Snooper, rechts leuchtet in einer Liste auf, welche Funktion gerade
-zu sehen ist. Farben wie im Plugin (Windows/Theme.cs, Models/ChatPalette.cs). Benötigt Pillow.
+Gezeichnete Darstellungen mit erfundenen Figuren, keine Bildschirmfotos. Die Vorschau
+läuft in fünf Kapiteln wie die README: links Chat und Snooper, rechts Kapitel, Titel und
+die Punkte, die gerade gezeigt werden. Farben wie im Plugin (Windows/Theme.cs, Models/ChatPalette.cs). Benötigt Pillow.
 """
 
 import math
@@ -67,17 +67,23 @@ LINE_H = 27
 
 CHAT = (40, 338, 710, 686)        # links, oben, rechts, unten; je Bild umstellbar
 SNOOP_H = 170
-LIST_X = 770
 
 NAMES = {"Bo Berg": "Person A", "Bo": "Person A", "Cira Moss": "Person B", "Cira": "Person B",
          "Dex Rowe": "Person C"}
 
 
-def stage(size, chat):
-    """Stellt Bildgröße und Lage des Chats für das nächste Bild ein."""
-    global W, H, CHAT
+TABS = ["RP", "All", "Party", "Community"]
+WRITER_UP = 38   # so weit ragt das Schreibfenster über den Chat
+
+
+def stage(size, chat, snooper_height=170, tabs=("RP", "All", "Party", "Community"), writer_up=38):
+    """Stellt Bildgröße, Lage des Chats, Höhe des Snoopers, Tabs und Schreibfenster ein."""
+    global W, H, CHAT, SNOOP_H, TABS, WRITER_UP
     W, H = size
     CHAT = chat
+    SNOOP_H = snooper_height
+    TABS = list(tabs)
+    WRITER_UP = writer_up
 
 
 def mix(a, b, t):
@@ -258,9 +264,17 @@ def message_area(messages, size, hidden, scene_bars=0.0, marks=None):
         lines = [parts] if msg.divider else wrap(draw, parts, width)
         blocks.append((msg, lines, len(lines) * LINE_H + 7))
 
-    # Was oben nicht mehr ganz hineinpasst, ist hinausgescrollt.
+    # Was oben nicht mehr hineinpasst, ist hinausgescrollt; von einer langen Nachricht
+    # bleiben die letzten ganzen Zeilen stehen, wie beim Scrollen im Spiel.
+    dropped = None
     while len(blocks) > 1 and sum(height for *_, height in blocks) > h - 12:
-        blocks.pop(0)
+        dropped = blocks.pop(0)
+    room = h - 12 - sum(height for *_, height in blocks)
+    if dropped is not None and room >= LINE_H + 7 and not dropped[0].divider:
+        keep = int((room - 7) // LINE_H)
+        if 0 < keep < len(dropped[1]):
+            blocks.insert(0, (replace(dropped[0], time="", mention=False, tag=None, item=None),
+                              dropped[1][-keep:], keep * LINE_H + 7))
     y = h - 10 - sum(height for *_, height in blocks)
     for msg, lines, height in blocks:
         a = ease(msg.alpha)
@@ -288,11 +302,16 @@ def message_area(messages, size, hidden, scene_bars=0.0, marks=None):
                     faded = [(t, mix(CHILD, c, a)) for t, c in line]
                     draw_parts(draw, text_x, y + number * LINE_H, faded)
                 if msg.item:
-                    first = "".join(t for t, _ in lines[0])
-                    start = text_x + draw.textlength(first[:first.index(msg.item)], font=TEXT)
-                    end = start + draw.textlength(msg.item, font=TEXT)
-                    draw.line([(start, y + 23), (end, y + 23)], fill=mix(CHILD, LINK, a), width=1)
-                    marks["item"] = (start, end, y)
+                    # Die Zeile, in der der Gegenstand steht; lange Zeilen brechen vor ihm um.
+                    for number, line in enumerate(lines):
+                        joined = "".join(t for t, _ in line)
+                        if msg.item in joined:
+                            start = text_x + draw.textlength(joined[:joined.index(msg.item)], font=TEXT)
+                            end = start + draw.textlength(msg.item, font=TEXT)
+                            line_y = y + number * LINE_H
+                            draw.line([(start, line_y + 23), (end, line_y + 23)], fill=mix(CHILD, LINK, a), width=1)
+                            marks["item"] = (start, end, line_y)
+                            break
                 if msg.tag:
                     marks[msg.tag] = (text_x + draw.textlength("".join(t for t, _ in lines[0]), font=TEXT),
                                       y + LINE_H / 2)
@@ -334,30 +353,27 @@ class State:
     menu_hover: bool = False
     pointer: tuple | None = None
     press: float = 0.0
-    feature: int = 0
-    feature_in: float = 1.0
-    done: int = 0
+    chapter: int = 0
+    panel: float = 1.0      # Sichtbarkeit von Titel und Punkten beim Kapitelwechsel
+    checked: int = 0        # so viele Punkte des Kapitels sind gezeigt
 
 
-FEATURES = [
-    ("RP colours", "Emotes in orange, speech in white, *actions* marked \u2013 even while you type."),
-    ("Mentions", "Messages that name you stand out, with an optional sound."),
-    ("Item tooltips", "Hover a linked item to see what it is."),
-    ("Long messages", "Up to 10,000 characters, split at sentence ends, shown as one block."),
-    ("Snooper", "Docked above the chat: only what your target says and does."),
-    ("Scenes", "Mark your roleplay partners and hide everyone else nearby."),
-    ("Party history", "Dividers for new parties and duties, and a coloured battle log."),
-    ("Hidden names", "Stand-in names for screenshots, switched with one click."),
-    ("Tells in tabs", "Each conversation opens in its own tab."),
+CHAPTERS = [
+    ("Write freely", ["Coloured as you type", "Up to 10,000 characters", "Shown as one block"]),
+    ("Your chat, your way", ["Mentions stand out", "A tab for each tell", "Item details on hover"]),
+    ("Scenes and the snooper", ["Snooper: only your target", "Scene partners marked", "Everyone else hidden"]),
+    ("Party and combat", ["A line for each duty and party", "Battle log in colour"]),
+    ("Ready for screenshots", ["One click hides every name", "Also in the text and the snooper"]),
 ]
+PANEL_X = 652
+CHAPTER_TITLE = font("segoeuib.ttf", 27)
 
 
 def tab_strip(image, state, left, top, right):
     draw = ImageDraw.Draw(image)
     x = left + 14
-    tabs = ["RP", "All", "Party", "Community"]
     spots = {}
-    for name in tabs:
+    for name in TABS:
         w = draw.textlength(name, font=BOLD) + 22
         active = name == state.tab
         if active:
@@ -481,7 +497,7 @@ def tooltip(image, state, at):
     d = ImageDraw.Draw(layer)
     d.rounded_rectangle([x + 25, y + 24, x + 44, y + 52], radius=4, fill=(176, 134, 82))
     d.arc([x + 36, y + 29, x + 54, y + 47], 270, 90, fill=(176, 134, 82), width=4)
-    d.text((x + 72, y + 12), "Weathered Tankard", font=BOLD, fill=LINK)
+    d.text((x + 72, y + 12), "Old Tankard", font=BOLD, fill=LINK)
     d.text((x + 72, y + 36), "Miscellany", font=SMALL, fill=MUTED)
     d.line([(x + 14, y + 74), (x + 316, y + 74)], fill=BORDER)
     d.text((x + 14, y + 84), "Smells faintly of honey and of", font=SMALL, fill=SPEECH)
@@ -512,7 +528,7 @@ def writer(image, state):
         return {}
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     rise = round((1 - ease(state.writer)) * 20)
-    left, top, right, bottom = CHAT[0] + 70, CHAT[1] - 38 + rise, CHAT[2] - 20, CHAT[1] + 182 + rise
+    left, top, right, bottom = CHAT[0] + 70, CHAT[1] - WRITER_UP + rise, CHAT[2] - 20, CHAT[1] - WRITER_UP + 220 + rise
     paste_panel(layer, left, top, right - left, bottom - top, 11, (26, 24, 38), (130, 110, 74), shadow=18)
     d = ImageDraw.Draw(layer)
     d.text((left + 18, top + 11), "Emote", font=HEAD, fill=EMOTE)
@@ -566,32 +582,32 @@ def options_menu(image, state, at):
     image.alpha_composite(layer)
 
 
-def feature_list(image, state):
+def chapter_panel(image, state):
+    """Rechts: Kapitel mit Fortschritt, Titel und den Punkten, die gerade gezeigt werden."""
+    title, points = CHAPTERS[state.chapter]
     d = ImageDraw.Draw(image)
-    # Mit dem größten Feld gerechnet, damit die Liste beim Wechsel nicht springt.
-    y = round((H - 60 - (36 * (len(FEATURES) - 1) + 96)) / 2) + 6
-    for index, (title, text) in enumerate(FEATURES):
-        current = index == state.feature
-        if current:
-            a = ease(state.feature_in)
-            lines = wrap(d, [(text, SPEECH)], 360, ITEM_TEXT)[:2]
-            box = 48 + 24 * len(lines)
-            paste_panel(image, LIST_X - 14, y - 8, 412, box, 10, (36, 30, 40), mix((36, 30, 40), GOLD, 0.35 * a),
-                        alpha=round(200 * a))
-            d = ImageDraw.Draw(image)
-            image.alpha_composite(icon("diamond", mix(MUTED, ACCENT, a), 16), (LIST_X, y + 6))
-            d.text((LIST_X + 28, y), title, font=ITEM_TITLE, fill=mix(MUTED, GOLD, a))
-            for number, line in enumerate(lines):
-                draw_parts(d, LIST_X + 28, y + 32 + number * 24,
-                           [(t, mix((36, 30, 40), (226, 222, 232), a)) for t, _ in line], ITEM_TEXT)
-            y += box
-        else:
-            done = index < state.done
-            image.alpha_composite(icon("check" if done else "dot", GOLD if done else MUTED, 16), (LIST_X, y + 5))
-            d.text((LIST_X + 28, y), title, font=ITEM_NAME, fill=(214, 208, 220) if done else MUTED)
-            y += 36
-    d.text((LIST_X, H - 52), "English \u00b7 Deutsch \u00b7 Fran\u00e7ais \u00b7 \u65e5\u672c\u8a9e",
-           font=font("YuGothM.ttc", 17), fill=MUTED)
+    x, top = PANEL_X, 118
+    count = len(CHAPTERS)
+    d.text((x, top), f"{state.chapter + 1:02d} / {count:02d}", font=SMALL, fill=MUTED)
+    width = (318 - 8 * (count - 1)) / count
+    for index in range(count):
+        left = x + index * (width + 8)
+        colour = GOLD if index == state.chapter else mix(GOLD, (36, 30, 40), 0.55) if index < state.chapter \
+            else (52, 48, 66)
+        d.rounded_rectangle([left, top + 28, left + width, top + 32], radius=2, fill=colour)
+
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    ld.text((x, top + 50), title, font=CHAPTER_TITLE, fill=GOLD)
+    for index, text in enumerate(points):
+        y = top + 106 + index * 42
+        done = index < state.checked
+        layer.alpha_composite(icon("check" if done else "dot", GOLD if done else MUTED, 18), (x, y + 4))
+        ld.text((x + 30, y), text, font=ITEM_NAME, fill=(232, 228, 238) if done else MUTED)
+    fade(layer, ease(state.panel))
+    image.alpha_composite(layer)
+    d.text((x, H - 46), "English \u00b7 Deutsch \u00b7 Fran\u00e7ais \u00b7 \u65e5\u672c\u8a9e",
+           font=font("YuGothM.ttc", 16), fill=MUTED)
 
 
 def note(image, text, at, anchor):
@@ -610,10 +626,10 @@ def note(image, text, at, anchor):
     ImageDraw.Draw(image).text((x + 13, y + 6), text, font=NOTE, fill=PARCHMENT)
 
 
-def render(state, show_list=True, notes=None):
+def render(state, show_panel=True, notes=None):
     image = backdrop(W, H).copy()
-    if show_list:
-        feature_list(image, state)
+    if show_panel:
+        chapter_panel(image, state)
     spots = snooper(image, state)
     spots.update(chat_window(image, state))
     if "item" in spots:
@@ -641,8 +657,8 @@ RP_HISTORY = [
     Msg("20:14", [("{Aria Wind} leans against the counter. ", EMOTE), ('"A mead, please."', SPEECH)]),
     Msg("20:14", [("{Bo Berg}: Coming right up! ", SPEECH), ("*reaches for the jug*", EMOTE)], member=True),
     Msg("20:15", [("{Dex Rowe} shouts: Fresh fish! Best prices in town!", SHOUT)]),
-    Msg("20:15", [("{Bo Berg}: Found this behind the bar: ", SPEECH), ("Weathered Tankard", LINK)], member=True,
-        item="Weathered Tankard"),
+    Msg("20:15", [("{Bo Berg}: Found this behind the bar: ", SPEECH), ("Old Tankard", LINK)], member=True,
+        item="Old Tankard"),
     Msg("20:16", [("{Cira Moss}: Aria, save me a seat! ", SPEECH), ("<waves>", EMOTE)], mention=True, member=True),
 ]
 
@@ -664,8 +680,9 @@ ALL_EXTRA = [
 
 
 def timeline():
-    """Liefert (Zustand, Dauer in Millisekunden)."""
-    s = State()
+    """Liefert (Zustand, Dauer in Millisekunden): fünf Kapitel wie die Abschnitte der README."""
+    history = [replace(m) for m in RP_HISTORY]
+    s = State(rp=[history[0], history[1], history[3]], panel=0.0)
 
     def snapshot():
         # Nachrichten werden später weiter verändert; jedes Bild braucht seinen Stand.
@@ -678,183 +695,148 @@ def timeline():
     def tween(steps, apply):
         out = []
         for step in range(1, steps + 1):
-            apply(ease(step / steps), step / steps)
+            apply(ease(step / steps))
             out.append((snapshot(), STEP))
         return out
 
-    def move(target, steps=18):
-        start = s.pointer or (CHAT[2] + 40, CHAT[3] - 40)
+    def setter(name, start=0.0, end=1.0):
+        def apply(t):
+            setattr(s, name, start + (end - start) * t)
+        return apply
 
-        def apply(t, _):
-            s.pointer = (start[0] + (target[0] - start[0]) * t, start[1] + (target[1] - start[1]) * t)
-        return tween(steps, apply)
-
-    def click():
-        def apply(t, _):
-            s.press = t
-        frames = tween(8, apply)
-        s.press = 0
-        return frames
-
-    def feature(index):
-        s.done = index
-        s.feature = index
-
-        def apply(t, _):
-            s.feature_in = t
-        return tween(8, apply)
-
-    def arrive(lst, msg, steps=8):
+    def arrive(lst, msg, steps=5):
         msg = replace(msg, alpha=0.0)
         lst.append(msg)
 
-        def apply(t, _):
+        def apply(t):
             msg.alpha = t
         return tween(steps, apply)
 
+    def point(key, offset=(0, 0), click=True):
+        """Der Mauszeiger kommt aus kurzer Entfernung, klickt und verschwindet wieder."""
+        _, spots = render(s)
+        target = (spots[key][0] + offset[0], spots[key][1] + offset[1])
+        start = (target[0] + 60, target[1] + 46)
+
+        def apply(t):
+            s.pointer = (start[0] + (target[0] - start[0]) * t, start[1] + (target[1] - start[1]) * t)
+        out = tween(10, apply)
+        if click:
+            out += tween(7, setter("press"))
+            s.press = 0.0
+        return out
+
+    def chapter(index):
+        out = []
+        if index > 0:
+            out += tween(3, setter("panel", 1.0, 0.0))
+        s.chapter, s.checked, s.pointer = index, 0, None
+        out += tween(4, setter("panel"))
+        return out
+
     frames = []
-    s.feature_in = 0
-    frames += feature(0)
-    frames += hold(300)
-    for msg in RP_HISTORY[:4]:
-        frames += arrive(s.rp, msg)
-        frames += hold(650)
-    frames += feature(1)
-    frames += arrive(s.rp, RP_HISTORY[4])
-    frames += hold(1900)
 
-    # Gegenstand: Maus darauf, Tooltip.
-    frames += feature(2)
-    _, spots = render(s)
-    frames += move(spots["item"], 22)
+    # 1 Schreiben: langes Emote im Schreibfenster, danach ein Block im Verlauf.
+    frames += chapter(0)
+    frames += hold(500)
+    frames += tween(4, setter("writer"))
+    s.cursor = True
+    first_speech = EMOTE_TEXT.index('meet!"') + 6
+    for length in range(12, len(EMOTE_TEXT) + 12, 12):
+        s.typed = EMOTE_TEXT[:length]
+        if length >= first_speech:
+            s.checked = max(s.checked, 1)
+        frames += hold(STEP)
+    s.checked = 2
+    s.cursor = False
+    frames += hold(1100)
+    frames += tween(3, setter("writer", 1.0, 0.0))
+    s.typed = ""
+    frames += arrive(s.rp, Msg("20:16", coloured("{Aria Wind} " + EMOTE_TEXT)), 8)
+    s.checked = 3
+    frames += hold(1600)
 
-    def show_tip(t, _):
-        s.tooltip = t
-    frames += tween(8, show_tip)
-    frames += hold(1900)
-
-    def hide_tip(t, _):
-        s.tooltip = 1 - t
-    frames += tween(6, hide_tip)
-
-    # Lange Nachricht im Schreibfenster.
-    frames += feature(3)
-    frames += move((CHAT[0] + 300, CHAT[3] - 30), 14)
+    # 2 Chat: Ansprache, Flüster-Tab, Gegenstand.
+    frames += chapter(1)
+    frames += arrive(s.rp, history[4])
+    s.checked = 1
+    frames += hold(900)
+    frames += tween(6, setter("tell_tab"))
+    s.checked = 2
+    frames += hold(800)
+    frames += arrive(s.rp, replace(history[3], time="20:17"))
+    frames += point("item", click=False)
+    frames += tween(4, setter("tooltip"))
+    s.checked = 3
+    frames += hold(1600)
+    frames += tween(3, setter("tooltip", 1.0, 0.0))
     s.pointer = None
 
-    def open_writer(t, _):
-        s.writer = t
-    frames += tween(9, open_writer)
-    s.cursor = True
-    for length in range(5, len(EMOTE_TEXT) + 5, 5):
-        s.typed = EMOTE_TEXT[:length]
-        frames += hold(STEP)
-    for blink in range(4):
-        s.cursor = blink % 2 == 1
-        frames += hold(300)
-
-    def close_writer(t, _):
-        s.writer = 1 - t
-    frames += tween(7, close_writer)
-    s.typed = ""
-    frames += arrive(s.rp, Msg("20:16", coloured("{Aria Wind} " + EMOTE_TEXT)), 10)
-    frames += hold(2400)
-
-    # Snooper: Fernglas anklicken.
-    frames += feature(4)
-    _, spots = render(s)
-    frames += move(spots["binoculars"], 20)
-    frames += click()
-    s.snooped = [replace(RP_HISTORY[1]), replace(RP_HISTORY[3])]
-
-    def open_snooper(t, _):
-        s.snooper = t
-    frames += tween(10, open_snooper)
-    frames += hold(900)
-    pour = replace(BO_POUR, alpha=0.0)
-    snooped = replace(BO_POUR, alpha=0.0)
+    # 3 Szene und Snooper.
+    frames += chapter(2)
+    frames += point("binoculars")
+    s.pointer = None
+    s.snooped = [replace(history[1]), replace(history[3])]
+    frames += tween(6, setter("snooper"))
+    s.checked = 1
+    frames += hold(600)
+    pour, snooped = replace(BO_POUR, alpha=0.0), replace(BO_POUR, alpha=0.0)
     s.rp.append(pour)
     s.snooped.append(snooped)
 
-    def arrive_both(t, _):
-        pour.alpha = t
-        snooped.alpha = t
-    frames += tween(8, arrive_both)
-    frames += hold(2300)
+    def both(t):
+        pour.alpha = snooped.alpha = t
+    frames += tween(7, both)
+    frames += arrive(s.rp, replace(history[2], time="20:18"))
+    frames += hold(700)
+    frames += tween(5, setter("scene_icon"))
+    frames += point("eye")
+    s.pointer = None
+    dex = s.rp[-1]
 
-    # Szene: Auge an, Fremde verschwinden.
-    frames += feature(5)
-
-    def show_eye(t, _):
-        s.scene_icon = t
-    frames += tween(6, show_eye)
-    _, spots = render(s)
-    frames += move(spots["eye"], 16)
-    frames += click()
-    dex = next(m for m in s.rp if "Dex" in m.parts[0][0])
-
-    def scene_on(t, _):
+    def scene_on(t):
         s.scene = t
         dex.alpha = 1 - t
-    frames += tween(10, scene_on)
-    frames += hold(2300)
-
-    # Gruppenverlauf: Tab "All".
-    frames += feature(6)
-    _, spots = render(s)
-    frames += move(spots["All"], 18)
-    frames += click()
-    s.tab = "All"
-    s.all = [replace(m) for m in s.rp[-3:]]
-    frames += hold(400)
-    for msg in ALL_EXTRA:
-        frames += arrive(s.all, msg, 6)
-        frames += hold(260)
-    frames += hold(2200)
-
-    # Namen verbergen über das Optionsmenü.
-    frames += feature(7)
-    _, spots = render(s)
-    frames += move(spots["RP"], 16)
-    frames += click()
-    s.tab = "RP"
-
-    def open_menu(t, _):
-        s.menu = t
-    frames += tween(6, open_menu)
-    frames += move((CHAT[0] + 140, CHAT[1] + 46 + 120), 12)
-    s.menu_hover = True
-    frames += hold(500)
-    frames += click()
-
-    def names_on(t, _):
-        s.menu = 1 - t
-        s.names = t
-    frames += tween(12, names_on)
-    s.menu_hover = False
-    frames += hold(2400)
-
-    # Flüstern bekommt einen eigenen Tab.
-    frames += feature(8)
-
-    def names_off(t, _):
-        s.names = 1 - t
-    frames += tween(10, names_off)
-
-    def tell_in(t, _):
-        s.tell_tab = t
-    frames += tween(8, tell_in)
-    frames += hold(700)
-    _, spots = render(s)
-    frames += move(spots["Cira"], 18)
-    frames += click()
-    s.tab = "Cira"
-    s.tells = [Msg("20:18", [("{Cira Moss} >> Thank you for the mead! Same table tomorrow?", TELL)])]
-    frames += hold(900)
-    frames += arrive(s.tells, Msg("20:18", [(">> {Cira Moss}: Always. Sleep well!", TELL)]))
+    frames += tween(8, scene_on)
+    s.rp.remove(dex)
+    s.checked = 3
     frames += hold(1600)
-    s.done = len(FEATURES)
-    s.feature = -1
+
+    # 4 Gruppe und Kampf.
+    frames += chapter(3)
+    frames += point("All")
+    s.pointer = None
+    s.tab = "All"
+    s.all = [replace(m) for m in s.rp[-2:]]
+    frames += hold(300)
+    frames += arrive(s.all, ALL_EXTRA[0])
+    s.checked = 1
+    frames += hold(600)
+    for msg in ALL_EXTRA[1:]:
+        frames += arrive(s.all, msg, 5)
+        frames += hold(180)
+    s.checked = 2
+    frames += hold(1600)
+
+    # 5 Screenshots: Namen über das Optionsmenü verbergen.
+    frames += chapter(4)
+    frames += point("RP")
+    s.tab = "RP"
+    frames += tween(5, setter("menu"))
+    target = (CHAT[0] + 140, CHAT[1] + 46 + 120)
+    start = s.pointer
+
+    def to_entry(t):
+        s.pointer = (start[0] + (target[0] - start[0]) * t, start[1] + (target[1] - start[1]) * t)
+    frames += tween(8, to_entry)
+    s.menu_hover = True
+    frames += hold(350)
+    frames += tween(7, setter("press"))
+    s.press, s.menu, s.menu_hover, s.pointer = 0.0, 0.0, False, None
+    s.names = 1.0
+    s.checked = 1
+    frames += hold(900)
+    s.checked = 2
     frames += hold(2200)
     return frames
 
@@ -863,9 +845,9 @@ def still(name, size, chat, state, notes, pointer_at=None):
     """Standbild für einen Abschnitt der README."""
     stage(size, chat)
     if pointer_at:
-        _, spots = render(state, show_list=False)
+        _, spots = render(state, show_panel=False)
         state = replace(state, pointer=spots[pointer_at])
-    image, _ = render(state, show_list=False, notes=notes)
+    image, _ = render(state, show_panel=False, notes=notes)
     path = OUTPUT / f"feature-{name}.webp"
     image.save(path, quality=92, method=6)
     print(f"{path.name}: {path.stat().st_size / 1024:.0f} KB")
@@ -912,17 +894,19 @@ def stills():
            ("Even inside the text", (680, 430), "intext")])
 
 
-def save(path, frames, durations, quality):
-    # Selten ganze Bilder: Meist ändert sich nur ein kleiner Teil, das spart viel Platz.
+def save(path, frames, durations, lossless=False):
+    # Verlustfrei: Verlustbehaftet hinterlassen Bilder, die sich nur teilweise ändern, eckige
+    # Flecken im weichen Hintergrund. Selten ganze Bilder, meist ändert sich wenig.
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations,
-                   loop=0, quality=quality, method=6, kmin=150, kmax=200)
+                   loop=0, lossless=lossless, quality=100, method=6, kmin=150, kmax=200)
     print(f"{path.name}: {len(frames)} Bilder, {path.stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":
     OUTPUT.mkdir(exist_ok=True)
     stills()
-    stage((1200, 720), (40, 338, 710, 686))
+    # Drei Tabs: Mit Flüster-Tab und allen Symbolen passt die Leiste sonst nicht.
+    stage((1000, 540), (30, 196, 610, 526), snooper_height=150, tabs=("RP", "All", "Party"), writer_up=150)
     states = timeline()
     images, durations = [], []
     for state, duration in states:
@@ -933,17 +917,13 @@ if __name__ == "__main__":
             continue
         images.append(image)
         durations.append(duration)
-    first = images[0]
-    last = images[-1]
-    for step in range(1, 13):
-        images.append(Image.blend(last, first, ease(step / 12)))
-        durations.append(STEP)
+
     print(f"{sum(durations) / 1000:.1f} s")
     if "--frames" in sys.argv:
         # Die länger stehenden Bilder zum Ansehen ablegen.
         check = Path(sys.argv[sys.argv.index("--frames") + 1])
         check.mkdir(parents=True, exist_ok=True)
         for index, (image, duration) in enumerate(zip(images, durations)):
-            if duration >= 900:
+            if duration >= 500:
                 image.save(check / f"{index:03d}.png")
-    save(OUTPUT / "chat-en-4.webp", images, durations, 82)
+    save(OUTPUT / "chat-en-5.webp", images, durations, lossless=True)

@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/chat-en-4.webp" alt="Animated preview: RP colours, a highlighted mention, an item tooltip, a long emote typed in the writing window, the snooper above the chat, a scene, party dividers with a coloured battle log, hidden names and a tell in its own tab" width="900">
+  <img src="docs/chat-en-5.webp" alt="Animated preview in five chapters: a long emote in the writing window, mentions, tells and item tooltips, the snooper and scenes, party dividers with a coloured battle log, and hidden names" width="800">
   <br>
   <sub>Illustrated previews with fictional characters</sub>
 </p>
@@ -35,7 +35,7 @@ chat. If you prefer, the markers can be hidden and only the colours stay. Posts 
 of a sentence and sent with a single press of Enter. In the chat they appear as one block again.
 
 <p align="center">
-  <img src="docs/feature-writing.webp" alt="The writing window colours a long emote as it is typed and shows that it will be sent as two messages" width="860">
+  <img src="docs/feature-writing.webp" alt="The writing window colours a long emote as it is typed and shows that it will be sent as two messages" width="800">
 </p>
 
 ### Your chat, your way
@@ -46,7 +46,7 @@ of a sentence and sent with a single press of Enter. In the chat they appear as 
 - Hover a linked item to see what it is
 
 <p align="center">
-  <img src="docs/feature-chat.webp" alt="Chat tabs with a tell conversation, an item tooltip and a highlighted mention" width="860">
+  <img src="docs/feature-chat.webp" alt="Chat tabs with a tell conversation, an item tooltip and a highlighted mention" width="800">
 </p>
 
 ### Scenes and the snooper
@@ -56,7 +56,7 @@ of a sentence and sent with a single press of Enter. In the chat they appear as 
 - **Scenes:** mark your roleplay partners and hide everyone else in public channels.
 
 <p align="center">
-  <img src="docs/feature-scenes.webp" alt="The snooper above the chat follows one person; in the chat, scene partners are marked and a stranger is hidden" width="860">
+  <img src="docs/feature-scenes.webp" alt="The snooper above the chat follows one person; in the chat, scene partners are marked and a stranger is hidden" width="800">
 </p>
 
 ### Party and combat
@@ -65,7 +65,7 @@ of a sentence and sent with a single press of Enter. In the chat they appear as 
 - A coloured battle log for damage, healing, buffs and more, each colour adjustable
 
 <p align="center">
-  <img src="docs/feature-party.webp" alt="A divider for a new duty and party, followed by party chat and a coloured battle log" width="860">
+  <img src="docs/feature-party.webp" alt="A divider for a new duty and party, followed by party chat and a coloured battle log" width="800">
 </p>
 
 ### Ready for screenshots
@@ -74,7 +74,7 @@ Hide every name with one click. Other players get stand-in names such as "Person
 inside the text and in the snooper. Your own name stays.
 
 <p align="center">
-  <img src="docs/feature-names.webp" alt="All names replaced by stand-in names, in the chat, inside an emote and in the snooper" width="860">
+  <img src="docs/feature-names.webp" alt="All names replaced by stand-in names, in the chat, inside an emote and in the snooper" width="800">
 </p>
 
 The interface is available in **English, German, French and Japanese**. Everything else is
