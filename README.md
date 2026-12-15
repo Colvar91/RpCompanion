@@ -7,7 +7,7 @@
 A chat window for roleplayers in Final Fantasy XIV, built as a Dalamud plugin.
 
 <p align="center">
-  <img src="docs/chat-en-2.webp" alt="Preview: chat tabs and a tell conversation, an item tooltip, a highlighted mention and the writing window colouring a long emote as it is typed" width="900">
+  <img src="docs/chat-en-3.webp" alt="Preview: RP colours, a highlighted mention, an item tooltip, a long emote typed in the writing window, the snooper above the chat, a scene, party dividers with a coloured battle log, hidden names and a tell in its own tab" width="900">
   <br>
   <sub>Illustrated preview with fictional characters</sub>
 </p>

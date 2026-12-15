@@ -22,7 +22,7 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
-        new("0.5.6.0", new DateOnly(2026, 12, 13),
+        new("0.5.6.0", new DateOnly(2026, 12, 15),
             new Change(
                 "Neu: der Snooper. Ein Fenster über dem Chat mit Platz für rund 1000 Zeichen zeigt nur, was dein Ziel sagt und tut, samt dem, was vorher kam. Mit der Stecknadel hältst du die Person fest. Ein- und ausblenden mit dem Fernglas in der Tab-Leiste oder /rpsnoop.",
                 "New: the snooper. A window above the chat with room for about 1000 characters shows only what your target says and does, including what came before. The pin keeps that person. Show or hide it with the binoculars in the tab bar or /rpsnoop.",
