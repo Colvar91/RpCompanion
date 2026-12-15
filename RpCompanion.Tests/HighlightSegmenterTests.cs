@@ -10,6 +10,23 @@ public static class HighlightSegmenterTests
         Speech();
         Actions();
         Input();
+        WithoutMarkers();
+    }
+
+    private static void WithoutMarkers()
+    {
+        static void Case(string name, IReadOnlyList<TextSegment> segments, string expected) =>
+            Check.Equal($"Ohne Zeichen: {name}", Show(HighlightSegmenter.WithoutMarkers(segments)), expected);
+
+        Case("Stern", HighlightSegmenter.Actions("Hallo *winkt* du"), "-Hallo |+winkt|- du");
+        Case("Doppelstern", HighlightSegmenter.Actions("**nickt** ja"), "+nickt|- ja");
+        Case("spitz", HighlightSegmenter.Actions("Ja <seufzt> gut"), "-Ja |+seufzt|- gut");
+        Case("eckig", HighlightSegmenter.Actions("Ja [winkt] gut"), "-Ja |+winkt|- gut");
+        Case("Rede", HighlightSegmenter.Speech("nickt. \"Hallo!\" Dann"), "-nickt. |+Hallo!|- Dann");
+        Case("Rede offen", HighlightSegmenter.Speech("nickt. \"Hallo"), "-nickt. |+Hallo");
+        Case("Rede deutsch", HighlightSegmenter.Speech("„Hallo“ sagt sie"), "+Hallo|- sagt sie");
+        Case("normaler Text bleibt", HighlightSegmenter.Actions("2 * 3 = 6"), "-2 * 3 = 6");
+        Case("Link bleibt", [new TextSegment("[Schwert]", true, Link: 1)], "+[Schwert]");
     }
 
     // "+" markiert hervorgehobene Teile, "-" normale.
@@ -46,9 +63,15 @@ public static class HighlightSegmenterTests
         Case("offen", "*nickt", "-*nickt");
         Case("leere Zeichen", "** <>", "-** <>");
         Case("Gesicht", ">_< oh", "->_< oh");
+        Case("eckig", "Ja [winkt dir zu] gut", "-Ja |+[winkt dir zu]|- gut");
+        Case("eckig offen", "[winkt", "-[winkt");
+        Case("eckig mit Leerzeichen", "[ winkt]", "-[ winkt]");
+        Case("eckig leer", "[] da", "-[] da");
+        Case("eckig verschachtelt", "[a [b] c", "-[a |+[b]|- c");
+        Case("alles", "*a* <b> [c]", "+*a*|- |+<b>|- |+[c]");
 
         var random = new Random(2);
-        const string alphabet = "ab * <> ";
+        const string alphabet = "ab * <> [] ";
         for (var n = 0; n < 5000; n++)
         {
             var text = new string(Enumerable.Range(0, random.Next(0, 30))

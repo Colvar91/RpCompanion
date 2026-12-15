@@ -213,6 +213,8 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
         Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
         Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
+        Toggle(L.ShowInputPreview, configuration.ShowInputPreview, v => configuration.ShowInputPreview = v);
+        Hint(L.ShowInputPreviewHint);
         Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Hint(L.TabShortcutHint);
@@ -310,6 +312,8 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
         Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);
         Hint(L.HideNamesHint);
+        Toggle(L.HideRpMarkers, configuration.HideRpMarkers, v => configuration.HideRpMarkers = v);
+        Hint(L.HideRpMarkersHint);
         Hint(L.FontSizeHint);
 
         DrawColors();

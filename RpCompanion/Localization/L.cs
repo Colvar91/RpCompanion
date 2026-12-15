@@ -135,6 +135,27 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    // Vorschau und RP-Zeichen
+    public static string ShowInputPreview => T(
+        "Lange Nachrichten über der Eingabe zeigen", "Show long messages above the input",
+        "Afficher les longs messages au-dessus de la saisie", "長いメッセージを入力欄の上に表示");
+
+    public static string ShowInputPreviewHint => T(
+        "Nur ohne Schreibfenster. Höchstens ein Drittel des Chats hoch, der Rest scrollt.",
+        "Only without the writing window. At most a third of the chat high, the rest scrolls.",
+        "Seulement sans la fenêtre d'écriture. Au plus un tiers du chat, le reste défile.",
+        "作成ウィンドウを使わないときのみ。高さはチャットの3分の1まで、残りはスクロールします。");
+
+    public static string HideRpMarkers => T(
+        "RP-Zeichen ausblenden: * \" < > [ ]", "Hide RP markers: * \" < > [ ]",
+        "Masquer les marqueurs RP : * \" < > [ ]", "RP記号を隠す：* \" < > [ ]");
+
+    public static string HideRpMarkersHint => T(
+        "Nur in der Anzeige: Die Farbe zeigt weiter, was Handlung und was Rede ist. Gesendet wird mit den Zeichen.",
+        "Display only: the colours still show action and speech. Messages are sent with the markers.",
+        "Affichage seulement : les couleurs distinguent toujours action et paroles. Les messages partent avec les marqueurs.",
+        "表示のみ。行動と発言は色で区別されます。送信時は記号が残ります。");
+
     // Snooper
     public static string SnooperTitle => T("Snooper", "Snooper", "Espion", "スヌーパー");
 

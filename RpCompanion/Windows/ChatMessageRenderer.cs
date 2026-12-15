@@ -14,6 +14,9 @@ public readonly record struct LineHit(bool Hovered, ChatLink? Link);
 /// <summary>Zeichnet eine Zeile des Chatverlaufs mit Farben und RP-Hervorhebung.</summary>
 public static class ChatMessageRenderer
 {
+    /// <summary>RP-Zeichen im Verlauf weglassen; setzt das Chatfenster je Bild.</summary>
+    public static bool HideMarkers { get; set; }
+
     /// <returns>Ob die Maus auf der Zeile steht und dabei auf welchem Link.</returns>
     public static LineHit Draw(
         ChatEntry entry,
@@ -65,8 +68,12 @@ public static class ChatMessageRenderer
             all.Add(new TextSegment(line, IsHighlighted: false));
         }
 
+        var marked = ChatLinks.Mark(all, links);
+        if (HideMarkers)
+            marked = HighlightSegmenter.WithoutMarkers(marked);
+
         var hovered = DrawColored(
-            ChatLinks.Mark(all, links),
+            marked,
             ChatColors.Of(entry.Type),
             highlightColor,
             number => linkColor(links[number - 1]));

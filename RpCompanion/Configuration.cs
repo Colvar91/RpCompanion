@@ -61,6 +61,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
 
+    /// <summary>Ohne Schreibfenster: lange Nachrichten über der Eingabe umbrochen zeigen.</summary>
+    public bool ShowInputPreview { get; set; } = true;
+
+    /// <summary>*, Anführungszeichen, &lt;&gt; und [] im Verlauf nicht anzeigen, nur die Farben.</summary>
+    public bool HideRpMarkers { get; set; }
+
     /// <summary>Der Snooper über dem Chat ist eingeblendet.</summary>
     public bool SnooperOpen { get; set; }
 

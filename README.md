@@ -30,7 +30,8 @@
 ### Write freely
 
 The writing window wraps your text and colours it while you type: emotes in orange, speech in
-white, `*actions*` and `<actions>` marked. Posts of up to 10,000 characters are split at the end
+white, `*actions*`, `<actions>` and `[actions]` marked – the last one handy for emotes in party
+chat. If you prefer, the markers can be hidden and only the colours stay. Posts of up to 10,000 characters are split at the end
 of a sentence and sent with a single press of Enter. In the chat they appear as one block again.
 
 <p align="center">

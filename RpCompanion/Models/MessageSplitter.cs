@@ -171,7 +171,7 @@ public static class MessageSplitter
 
     // Satzzeichen und was nach ihnen eine Rede oder Handlung schließt.
     private const string SentenceEnds = ".!?…。！？";
-    private const string Closers = "\"“”»«*>)」』";
+    private const string Closers = "\"“”»«*>)]」』";
 
     // Etwas Abstand zu den Schwellen des Zusammensetzens.
     private const int CharsMargin = 10;

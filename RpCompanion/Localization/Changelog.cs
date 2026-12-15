@@ -22,6 +22,23 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.7.0", new DateOnly(2026, 12, 15),
+            new Change(
+                "Text in [eckigen Klammern] wird wie *Handlungen* orange, in jedem Kanal. So gehen Emotes etwa im Gruppenchat, ohne dass alle in der Nähe sie sehen.",
+                "Text in [square brackets] turns orange like *actions*, in every channel. That way emotes work in party chat, for example, without everyone nearby seeing them.",
+                "Le texte entre [crochets] devient orange comme les *actions*, dans tous les canaux. Les emotes fonctionnent ainsi par exemple dans le chat d'équipe, sans que tout le monde autour les voie.",
+                "［角かっこ］内の文字も*行動*と同じくオレンジになります（全チャンネル）。周囲の全員に見られずに、パーティチャットなどでエモートを表現できます。"),
+            new Change(
+                "Neu in den Einstellungen unter Anzeige: RP-Zeichen ausblenden. Sternchen, Anführungszeichen und Klammern verschwinden aus dem Verlauf, die Farben bleiben.",
+                "New in the display settings: hide RP markers. Asterisks, quotation marks and brackets disappear from the history, the colours stay.",
+                "Nouveau dans les réglages d'affichage : masquer les marqueurs RP. Astérisques, guillemets et crochets disparaissent de l'historique, les couleurs restent.",
+                "表示設定に「RP記号を隠す」を追加。アスタリスク、引用符、かっこが履歴から消え、色はそのまま残ります。"),
+            new Change(
+                "Die Vorschau langer Nachrichten über der Eingabe ist nur noch so hoch wie ihr Text, höchstens ein Drittel des Chats, und lässt sich abschalten.",
+                "The preview of long messages above the input is now only as tall as its text, at most a third of the chat, and can be switched off.",
+                "L'aperçu des longs messages au-dessus de la saisie n'est plus haut que son texte, au plus un tiers du chat, et peut être désactivé.",
+                "入力欄の上の長いメッセージのプレビューは文章の高さだけ（最大でチャットの3分の1）になり、オフにもできます。")),
+
         new("0.5.6.0", new DateOnly(2026, 12, 15),
             new Change(
                 "Neu: der Snooper. Ein Fenster über dem Chat mit Platz für rund 1000 Zeichen zeigt nur, was dein Ziel sagt und tut, samt dem, was vorher kam. Mit der Stecknadel hältst du die Person fest. Ein- und ausblenden mit dem Fernglas in der Tab-Leiste oder /rpsnoop.",

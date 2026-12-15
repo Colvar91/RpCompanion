@@ -198,6 +198,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         mask.Enabled = configuration.HideNames;
         mask.Learn(entries);
+        ChatMessageRenderer.HideMarkers = configuration.HideRpMarkers;
         FrameTiming.Mark("Chat-Vorbereitung");
 
         var whispers = conversations.Open
@@ -249,6 +250,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         DrawOptions();
         inputBar.Select(activeTab);
+        inputBar.ShowPreview = configuration.ShowInputPreview;
         Func<ChatEntry, bool> shows = conversation is null
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
@@ -418,7 +420,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGui.GetFontSize(),
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,
-            mask.Enabled);
+            mask.Enabled,
+            configuration.HideRpMarkers);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.

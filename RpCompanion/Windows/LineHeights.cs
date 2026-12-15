@@ -5,7 +5,8 @@ namespace RpCompanion.Windows;
 
 /// <summary>Wovon die Höhe einer Nachricht abhängt. Ändert sich etwas, wird neu gemessen.</summary>
 /// <param name="Sample">Breite eines Probetexts: bemerkt eine andere Schrift.</param>
-public readonly record struct LineShape(float Width, float Sample, float FontSize, bool Timestamps, bool Worlds, bool Names = false);
+public readonly record struct LineShape(
+    float Width, float Sample, float FontSize, bool Timestamps, bool Worlds, bool Names = false, bool NoMarkers = false);
 
 /// <summary>
 /// Merkt sich, wie hoch jede Nachricht ist. Was nicht zu sehen ist, muss dann weder

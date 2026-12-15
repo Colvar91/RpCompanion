@@ -70,9 +70,10 @@ public static class HighlightSegmenter
     }
 
     /// <summary>
-    /// Handlungen in gesprochenem Text: <c>*nickt*</c>, <c>**nickt**</c> oder
-    /// <c>&lt;nickt&gt;</c>. Anders als bei der Rede ist ein schließendes Zeichen
-    /// Pflicht, damit "&lt;3" oder eine Korrektur wie "*meine" nichts einfärben.
+    /// Handlungen in gesprochenem Text: <c>*nickt*</c>, <c>**nickt**</c>, <c>&lt;nickt&gt;</c>
+    /// oder <c>[nickt]</c>; Letzteres etwa für Emotes im Gruppenchat, die nicht alle in der
+    /// Nähe sehen sollen. Anders als bei der Rede ist ein schließendes Zeichen Pflicht,
+    /// damit "&lt;3" oder eine Korrektur wie "*meine" nichts einfärben.
     /// </summary>
     public static IReadOnlyList<TextSegment> Actions(string text)
     {
@@ -86,6 +87,7 @@ public static class HighlightSegmenter
             {
                 '*' => EndOfStarAction(text, i),
                 '<' => EndOfBracketAction(text, i),
+                '[' => EndOfSquareAction(text, i),
                 _ => -1,
             };
 
@@ -136,6 +138,57 @@ public static class HighlightSegmenter
             return -1;
 
         return close + 1;
+    }
+
+    /// <returns>Index hinter der schließenden eckigen Klammer oder -1.</returns>
+    private static int EndOfSquareAction(string text, int open)
+    {
+        var content = open + 1;
+        if (content >= text.Length || char.IsWhiteSpace(text[content]))
+            return -1;
+
+        var close = text.IndexOfAny(['[', ']'], content);
+        if (close <= content || text[close] != ']' || char.IsWhiteSpace(text[close - 1]))
+            return -1;
+
+        return close + 1;
+    }
+
+    /// <summary>
+    /// Für die Anzeige ohne Zeichen: Hervorgehobene Stücke verlieren ihre Sternchen,
+    /// Klammern und Anführungszeichen, die Farbe zeigt weiter, was Handlung oder Rede ist.
+    /// Links bleiben, wie sie sind.
+    /// </summary>
+    public static IReadOnlyList<TextSegment> WithoutMarkers(IReadOnlyList<TextSegment> segments)
+    {
+        var result = new List<TextSegment>(segments.Count);
+        foreach (var segment in segments)
+        {
+            if (!segment.IsHighlighted || segment.Link != 0)
+            {
+                result.Add(segment);
+                continue;
+            }
+
+            var text = Unwrap(segment.Text);
+            if (text.Length > 0)
+                result.Add(segment with { Text = text });
+        }
+
+        return result;
+    }
+
+    private static string Unwrap(string text)
+    {
+        if (text.StartsWith('*'))
+            return text.Trim('*');
+
+        if (text.Length >= 2 && (text[0], text[^1]) is ('<', '>') or ('[', ']'))
+            return text[1..^1];
+
+        var start = QuoteClosersFor(text[0]) is not null ? 1 : 0;
+        var end = text.Length > start && "\"“”»«".Contains(text[^1]) ? text.Length - 1 : text.Length;
+        return text[start..end];
     }
 
     private static int SkipStars(string text, int index)

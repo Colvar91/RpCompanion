@@ -14,7 +14,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     // In Bytes: reicht für 10000 Zeichen auch mit Umlauten und Sonderzeichen.
     private const int InputBufferSize = MessageSplitter.MaxInputChars * 4;
 
+    // Höchstens so viele Zeilen und nie mehr als ein Drittel des Chatfensters.
     private const int PreviewLines = 7;
+
+    // Höhe der Vorschau in diesem Bild, berechnet in HeightFor.
+    private float previewHeight;
+    private (string Text, float Width, int Lines)? cachedLines;
 
     // Das Aufteilen langer Texte nur neu rechnen, wenn sich etwas geändert hat.
     private (string Text, SplitResult Result)? cachedSplit;
@@ -40,12 +45,36 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private bool focusRequested;
 
     /// <summary>Platz, den der Bereich am unteren Fensterrand braucht.</summary>
-    public float HeightFor(ChatTab tab) => ImGui.GetFrameHeightWithSpacing()
-        + (error is null ? 0 : ImGui.GetTextLineHeightWithSpacing())
-        + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
-        + (ShowsPreview(tab) ? PreviewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
+    public float HeightFor(ChatTab tab)
+    {
+        previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
+        return ImGui.GetFrameHeightWithSpacing()
+            + (error is null ? 0 : ImGui.GetTextLineHeightWithSpacing())
+            + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
+            + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
+    }
 
-    private static float PreviewHeight => ImGui.GetTextLineHeightWithSpacing() * PreviewLines;
+    /// <summary>
+    /// So hoch wie der Text, höchstens 7 Zeilen und ein Drittel des Fensters; mehr scrollt.
+    /// In einem kleinen Chat bleibt so genug Platz für den Verlauf.
+    /// </summary>
+    private float MeasurePreview(ChatTab tab)
+    {
+        var style = ImGui.GetStyle();
+        var width = Math.Max(1f, ImGui.GetContentRegionAvail().X - 2 * style.WindowPadding.X - style.ScrollbarSize);
+        var text = SendChannels.Compose(input, tab.SendCommand);
+        if (cachedLines is not { } known || known.Text != text || Math.Abs(known.Width - width) > 0.5f)
+        {
+            var runs = TextLayout.Wrap(HighlightSegmenter.Input(text).Segments, width, part => ImGui.CalcTextSize(part).X);
+            known = (text, width, runs.Count == 0 ? 1 : runs.Max(run => run.Line) + 1);
+            cachedLines = known;
+        }
+
+        var line = ImGui.GetTextLineHeight();
+        var room = (int)(ImGui.GetWindowHeight() / 3 / line);
+        var shown = Math.Clamp(known.Lines, 1, Math.Clamp(room, 2, PreviewLines));
+        return shown * line + 2 * style.WindowPadding.Y;
+    }
 
     public void Focus() => focusRequested = true;
 
@@ -58,6 +87,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     /// <summary>Das Schreibfenster ist offen und zeigt den Text selbst.</summary>
     public bool HidePreview { get; set; }
+
+    /// <summary>Die Vorschau über der Eingabe ist in den Einstellungen eingeschaltet.</summary>
+    public bool ShowPreview { get; set; } = true;
 
     /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
     public bool UseWindow { get; set; }
@@ -247,12 +279,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     // Bei langem Text oder mehreren Teilen: Das einzeilige Feld zeigt nicht mehr alles.
     private bool ShowsPreview(ChatTab tab) =>
-        !HidePreview && input.Length > 0 && (overflows || SplitFor(tab).Parts.Count > 1);
+        ShowPreview && !HidePreview && input.Length > 0 && (overflows || SplitFor(tab).Parts.Count > 1);
 
     /// <summary>Der ganze Text umbrochen und gefärbt, als ein Block wie später im Verlauf.</summary>
     private void DrawPreview(ChatTab tab)
     {
-        using var child = ImRaii.Child("##preview", new Vector2(0, PreviewHeight), true);
+        using var child = ImRaii.Child("##preview", new Vector2(0, previewHeight), true);
         if (!child.Success)
             return;
 
