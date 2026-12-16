@@ -23,7 +23,8 @@ public static class ChatMessageRenderer
         bool showTimestamp,
         bool showWorld,
         Func<ChatLink, Vector4?> linkColor,
-        NameMask? mask = null)
+        NameMask? mask = null,
+        bool rpColors = true)
     {
         if (entry.IsDivider)
             return new LineHit(DrawDivider(entry, showTimestamp), null);
@@ -44,7 +45,7 @@ public static class ChatMessageRenderer
 
         var line = ChatLine.Format(entry, showWorld);
         var links = ChatLinks.ForLine(entry, line);
-        var (segments, highlightColor) = Highlights(entry);
+        var (segments, highlightColor) = rpColors ? Highlights(entry) : ([], default);
         var highlighted = segments.Any(segment => segment.IsHighlighted);
 
         if (links.Count == 0 && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
@@ -166,7 +167,9 @@ public static class ChatMessageRenderer
         foreach (var run in runs)
         {
             var position = origin + new Vector2(run.X, run.Line * lineHeight);
-            var color = run.IsHighlighted ? highlighted : normal;
+            var color = !run.IsHighlighted ? normal
+                : run.Mark == RpMark.None ? highlighted
+                : ImGui.GetColorU32(ChatColors.OfMark(run.Mark, highlightColor));
             lines = Math.Max(lines, run.Line + 1);
 
             if (run.Link > 0 && linkColor is not null)

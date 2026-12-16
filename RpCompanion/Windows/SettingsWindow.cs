@@ -6,6 +6,7 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
+using Dalamud.Utility;
 using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
@@ -344,6 +345,13 @@ public sealed class SettingsWindow : ThemedWindow
                 ImGui.TextDisabled(L.BattleColorsHeading);
             }
 
+            if (key == ChatColor.MarkerStar)
+            {
+                ImGui.Spacing();
+                ImGui.TextDisabled(L.MarkerColorsHeading);
+                Hint(L.MarkerColorsHint);
+            }
+
             var color = ChatColors.Get(key);
             if (ImGui.ColorEdit4(L.ColorName(key), ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))
             {
@@ -409,6 +417,12 @@ public sealed class SettingsWindow : ThemedWindow
             ImGui.Image(icon.Handle, new Vector2(96, 96) * ImGuiHelpers.GlobalScale);
 
         ImGui.TextUnformatted($"RP Companion {typeof(Plugin).Assembly.GetName().Version}");
+
+        const string koFiUrl = "https://ko-fi.com/colvar";
+        if (ImGui.Button(L.SupportOnKoFi))
+            Util.OpenLink(koFiUrl);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(koFiUrl);
 
         Theme.Heading(L.CommandsHeading);
         Command("/rpchat", L.CommandChat);

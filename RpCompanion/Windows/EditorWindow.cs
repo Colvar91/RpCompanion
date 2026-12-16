@@ -222,7 +222,7 @@ public sealed class EditorWindow : ThemedWindow
         if (!child.Success)
             return;
 
-        var (isEmote, segments) = HighlightSegmenter.Input(wrapped, tab.SendCommand == "/em");
+        var (isEmote, segments) = HighlightSegmenter.Input(wrapped, tab.SendCommand == "/em", tab.RpColors);
         var normal = ImGui.GetColorU32(isEmote ? ChatColors.Emote : ChatColors.Speech);
         var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
 

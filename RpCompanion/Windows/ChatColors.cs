@@ -20,4 +20,8 @@ public static class ChatColors
     public static Vector4 Get(ChatColor color) => ChatPalette.Resolve(Chosen, color);
 
     public static Vector4 Of(XivChatType type) => Get(ChatPalette.KeyFor(type));
+
+    /// <summary>Farbe eines hervorgehobenen Stücks; ohne Zeichen die übergebene.</summary>
+    public static Vector4 OfMark(RpMark mark, Vector4 fallback) =>
+        ChatPalette.ForMark(mark) is { } key ? Get(key) : fallback;
 }

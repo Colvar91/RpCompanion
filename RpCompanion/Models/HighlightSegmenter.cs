@@ -1,8 +1,19 @@
 namespace RpCompanion.Models;
 
+/// <summary>Womit ein hervorgehobenes Stück markiert ist; jede Art kann ihre eigene Farbe haben.</summary>
+public enum RpMark
+{
+    None,
+    Star,
+    Angle,
+    Square,
+    Quote,
+}
+
 /// <summary>Ein Textstück in der Grundfarbe oder in der Hervorhebungsfarbe.</summary>
 /// <param name="Link">Nummer des Gegenstandslinks ab 1, 0 für normalen Text.</param>
-public readonly record struct TextSegment(string Text, bool IsHighlighted, int Link = 0);
+/// <param name="Mark">Bei hervorgehobenen Stücken: das Zeichen, das sie umgibt.</param>
+public readonly record struct TextSegment(string Text, bool IsHighlighted, int Link = 0, RpMark Mark = RpMark.None);
 
 /// <summary>
 /// Zerlegt Chattext in normale und hervorgehobene Teile. Die Begrenzungszeichen
@@ -18,15 +29,20 @@ public static class HighlightSegmenter
     /// <see cref="Actions"/>.
     /// </summary>
     /// <param name="emoteByDefault">Text ohne Befehl wird als Emote gesendet.</param>
+    /// <param name="colors">RP-Farben für diesen Tab an; sonst bleibt alles in der Grundfarbe.</param>
     public static (bool IsEmote, IReadOnlyList<TextSegment> Segments) Input(
         string text,
-        bool emoteByDefault = false)
+        bool emoteByDefault = false,
+        bool colors = true)
     {
-        if (emoteByDefault && !text.StartsWith('/'))
-            return (true, Speech(text));
-
         var command = EmoteCommands.FirstOrDefault(
             candidate => text.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
+
+        if (!colors)
+            return ((emoteByDefault && !text.StartsWith('/')) || command is not null, [new TextSegment(text, false)]);
+
+        if (emoteByDefault && !text.StartsWith('/'))
+            return (true, Speech(text));
 
         return command is null
             ? (false, Actions(text))
@@ -59,13 +75,13 @@ public static class HighlightSegmenter
             }
             else if (closers.Contains(text[i]))
             {
-                Add(segments, text, start, i + 1, highlighted: true);
+                Add(segments, text, start, i + 1, highlighted: true, RpMark.Quote);
                 start = i + 1;
                 closers = null;
             }
         }
 
-        Add(segments, text, start, text.Length, highlighted: closers is not null);
+        Add(segments, text, start, text.Length, highlighted: closers is not null, RpMark.Quote);
         return segments;
     }
 
@@ -99,7 +115,12 @@ public static class HighlightSegmenter
             }
 
             Add(segments, text, start, i, highlighted: false);
-            Add(segments, text, i, end, highlighted: true);
+            Add(segments, text, i, end, highlighted: true, text[i] switch
+            {
+                '*' => RpMark.Star,
+                '<' => RpMark.Angle,
+                _ => RpMark.Square,
+            });
             start = i = end;
         }
 
@@ -210,9 +231,10 @@ public static class HighlightSegmenter
         _ => null,
     };
 
-    private static void Add(List<TextSegment> segments, string text, int start, int end, bool highlighted)
+    private static void Add(
+        List<TextSegment> segments, string text, int start, int end, bool highlighted, RpMark mark = RpMark.None)
     {
         if (end > start)
-            segments.Add(new TextSegment(text[start..end], highlighted));
+            segments.Add(new TextSegment(text[start..end], highlighted, Mark: highlighted ? mark : RpMark.None));
     }
 }

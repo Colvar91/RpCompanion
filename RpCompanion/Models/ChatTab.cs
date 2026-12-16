@@ -58,6 +58,9 @@ public sealed class ChatTab
     /// <summary>Schriftgröße des Verlaufs in Pixeln, 0 = Standard.</summary>
     public int FontSize { get; set; }
 
+    /// <summary>Handlungen und Rede einfärben; aus, damit etwa FC oder Gruppe normal bleiben.</summary>
+    public bool RpColors { get; set; } = true;
+
     public bool Shows(XivChatType type) => Channels.Contains(ChatChannels.KindOf(type));
 
     private static ChatTab Create(TabPreset preset, bool showUnread, params IEnumerable<ChatChannelKind> channels) =>

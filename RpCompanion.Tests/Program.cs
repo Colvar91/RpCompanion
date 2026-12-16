@@ -20,6 +20,7 @@ SceneAndEditorTests.Run();
 BugfixTests.Run();
 SnooperAndDividerTests.Run();
 PartEchoTests.Run();
+MarkerColorTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

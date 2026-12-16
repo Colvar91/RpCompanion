@@ -250,10 +250,11 @@ public sealed class SnooperWindow : ThemedWindow
         if (!child.Success)
             return;
 
-        // Dieselbe Schrift wie im RP-Tab.
+        // Dieselbe Schrift und dieselben RP-Farben wie im RP-Tab.
         var tabs = configuration.Tabs;
-        using var font = fonts.Push(
-            tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Roleplay)?.FontSize ?? tabs.FirstOrDefault()?.FontSize ?? 0);
+        var roleplay = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Roleplay) ?? tabs.FirstOrDefault();
+        using var font = fonts.Push(roleplay?.FontSize ?? 0);
+        var rpColors = roleplay?.RpColors ?? true;
 
         neededHeight = HeightFor(VisibleChars, childTop);
 
@@ -287,7 +288,7 @@ public sealed class SnooperWindow : ThemedWindow
         foreach (var entry in lines)
         {
             var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask);
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, rpColors);
             if (hit.Link is ItemLink item)
                 hoveredItem = item;
         }

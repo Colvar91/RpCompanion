@@ -141,6 +141,13 @@ public sealed class TabsPage
             saveConfiguration();
         }
 
+        var rpColors = tab.RpColors;
+        if (ImGui.Checkbox(L.RpColorsInTab, ref rpColors))
+        {
+            tab.RpColors = rpColors;
+            saveConfiguration();
+        }
+
         ImGui.Separator();
         ImGui.TextUnformatted(L.ShownChannels);
 

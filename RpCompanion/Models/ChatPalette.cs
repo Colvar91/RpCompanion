@@ -27,6 +27,12 @@ public enum ChatColor
     Healing,
     Buff,
     Debuff,
+
+    // RP-Zeichen; ohne eigene Wahl wie Emotes beziehungsweise Rede.
+    MarkerStar,
+    MarkerAngle,
+    MarkerSquare,
+    MarkerQuote,
 }
 
 public static class ChatPalette
@@ -52,7 +58,27 @@ public static class ChatPalette
 
     /// <summary>Die vom Nutzer gewählte Farbe, sonst die Vorgabe.</summary>
     public static Vector4 Resolve(IReadOnlyDictionary<ChatColor, Vector4> chosen, ChatColor color) =>
-        chosen.TryGetValue(color, out var value) ? value : Default(color);
+        chosen.TryGetValue(color, out var value) ? value
+        : Follows(color) is { } other ? Resolve(chosen, other)
+        : Default(color);
+
+    /// <summary>Farben, die ohne eigene Wahl einer anderen folgen.</summary>
+    public static ChatColor? Follows(ChatColor color) => color switch
+    {
+        ChatColor.MarkerStar or ChatColor.MarkerAngle or ChatColor.MarkerSquare => ChatColor.Emote,
+        ChatColor.MarkerQuote => ChatColor.Speech,
+        _ => null,
+    };
+
+    /// <summary>Die Farbe für ein RP-Zeichen.</summary>
+    public static ChatColor? ForMark(RpMark mark) => mark switch
+    {
+        RpMark.Star => ChatColor.MarkerStar,
+        RpMark.Angle => ChatColor.MarkerAngle,
+        RpMark.Square => ChatColor.MarkerSquare,
+        RpMark.Quote => ChatColor.MarkerQuote,
+        _ => null,
+    };
 
     /// <summary>Welche Farbe eine Nachricht dieses Kanals bekommt.</summary>
     public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ChannelColor(type);

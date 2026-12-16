@@ -12,7 +12,8 @@
   <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
   <a href="#installation"><b>Installation</b></a> &nbsp;·&nbsp;
   <a href="#commands"><b>Commands</b></a> &nbsp;·&nbsp;
-  <a href="#good-to-know"><b>Good to know</b></a>
+  <a href="#good-to-know"><b>Good to know</b></a> &nbsp;·&nbsp;
+  <a href="https://ko-fi.com/colvar"><b>Support on Ko-fi</b></a>
 </p>
 
 <p align="center">
@@ -31,7 +32,8 @@
 
 The writing window wraps your text and colours it while you type: emotes in orange, speech in
 white, `*actions*`, `<actions>` and `[actions]` marked – the last one handy for emotes in party
-chat. If you prefer, the markers can be hidden and only the colours stay. Posts of up to 10,000 characters are split at the end
+chat. Each marker can have its own colour, the markers can be hidden so only the colours stay,
+and tabs such as your FC or party can stay plain. Posts of up to 10,000 characters are split at the end
 of a sentence and sent with a single press of Enter. In the chat they appear as one block again.
 
 <p align="center">

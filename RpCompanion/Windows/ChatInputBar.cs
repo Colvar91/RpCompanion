@@ -65,7 +65,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         var text = SendChannels.Compose(input, tab.SendCommand);
         if (cachedLines is not { } known || known.Text != text || Math.Abs(known.Width - width) > 0.5f)
         {
-            var runs = TextLayout.Wrap(HighlightSegmenter.Input(text).Segments, width, part => ImGui.CalcTextSize(part).X);
+            var runs = TextLayout.Wrap(
+                HighlightSegmenter.Input(text, colors: tab.RpColors).Segments, width, part => ImGui.CalcTextSize(part).X);
             known = (text, width, runs.Count == 0 ? 1 : runs.Max(run => run.Line) + 1);
             cachedLines = known;
         }
@@ -298,7 +299,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     public void DrawColoredDraft(ChatTab tab)
     {
-        var (isEmote, segments) = HighlightSegmenter.Input(SendChannels.Compose(input, tab.SendCommand));
+        var (isEmote, segments) = HighlightSegmenter.Input(SendChannels.Compose(input, tab.SendCommand), colors: tab.RpColors);
         ChatMessageRenderer.DrawColored(
             segments,
             isEmote ? ChatColors.Emote : ChatColors.Speech,
@@ -415,7 +416,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         overflows = ImGui.CalcTextSize(input).X
             > ImGui.GetItemRectSize().X - ImGui.GetStyle().FramePadding.X * 2;
 
-        DrawText(emoteByDefault);
+        DrawText(emoteByDefault, tab.RpColors);
         return submitted;
     }
 
@@ -481,7 +482,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     }
 
     /// <summary>Zeichnet Text und Cursor über das unsichtbare Feld.</summary>
-    private void DrawText(bool emoteByDefault)
+    private void DrawText(bool emoteByDefault, bool rpColors)
     {
         var frameMin = ImGui.GetItemRectMin();
         var frameMax = ImGui.GetItemRectMax();
@@ -496,7 +497,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
                 textOrigin.X -= state.ScrollX;
         }
 
-        var (isEmote, segments) = HighlightSegmenter.Input(input, emoteByDefault);
+        var (isEmote, segments) = HighlightSegmenter.Input(input, emoteByDefault, rpColors);
         var normal = ImGui.GetColorU32(isEmote ? ChatColors.Emote : ChatColors.Speech);
         var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
 

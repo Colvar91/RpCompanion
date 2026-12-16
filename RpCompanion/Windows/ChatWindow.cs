@@ -234,9 +234,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var activeTab = conversation?.Tab ?? tabs.First(tab => tab.Id == activeTabId);
         if (conversation is null)
             lastRegularTabId = activeTabId;
-        else // Schriftgröße wie im Tab, der sonst das Geflüsterte zeigt.
-            conversation.Tab.FontSize = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell)?.FontSize
-                ?? tabs[0].FontSize;
+        else
+        {
+            // Schrift und RP-Farben wie im Tab, der sonst das Geflüsterte zeigt.
+            var tellTab = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell) ?? tabs[0];
+            conversation.Tab.FontSize = tellTab.FontSize;
+            conversation.Tab.RpColors = tellTab.RpColors;
+        }
 
         if (strip.SettingsRequested)
             settings.Open(SettingsWindow.Page.General);
@@ -421,7 +425,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,
             mask.Enabled,
-            configuration.HideRpMarkers);
+            configuration.HideRpMarkers && tab.RpColors);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.
@@ -448,7 +452,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
             var top = ImGui.GetCursorScreenPos().Y;
             var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask);
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, tab.RpColors);
             MarkLine(entry, top);
             lineHeights.Set(entry, shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
             if (hit.Hovered || hit.Link is not null)

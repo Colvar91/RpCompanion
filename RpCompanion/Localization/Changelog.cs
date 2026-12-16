@@ -22,6 +22,23 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.8.0", new DateOnly(2026, 12, 16),
+            new Change(
+                "Unter „Über“ findest du jetzt einen freiwilligen Ko-fi-Link.",
+                "The About page now includes an optional Ko-fi link.",
+                "Un lien de soutien facultatif vers Ko-fi figure désormais dans « À propos ».",
+                "「情報」に任意の支援用の Ko-fi リンクを追加しました。"),
+            new Change(
+                "RP-Farben lassen sich je Tab abschalten (in den Tab-Einstellungen). So bleiben etwa FC oder Gruppe normale Chats, während ein anderer Tab Handlungen und Rede einfärbt.",
+                "RP colours can be switched off per tab (in the tab settings). That way the FC or party, for example, stay regular chats while another tab colours actions and speech.",
+                "Les couleurs RP peuvent être désactivées par onglet (dans les réglages de l'onglet). La CL ou l'équipe restent ainsi des chats normaux, tandis qu'un autre onglet colore actions et paroles.",
+                "RPカラーをタブごとにオフにできます（タブ設定）。FCやパーティは通常のチャットのまま、別のタブで行動とセリフに色を付けられます。"),
+            new Change(
+                "Jedes RP-Zeichen kann seine eigene Farbe haben: *Sternchen*, <spitze> und [eckige] Klammern sowie die Rede im Emote (Einstellungen, Anzeige, Farben). Ohne eigene Wahl bleibt alles wie bisher.",
+                "Each RP marker can have its own colour: *asterisks*, <angle> and [square] brackets and speech in emotes (Settings, Display, Colours). Unless you choose one, everything stays as before.",
+                "Chaque marqueur RP peut avoir sa propre couleur : *astérisques*, <chevrons>, [crochets] et paroles dans les emotes (Réglages, Affichage, Couleurs). Sans choix, rien ne change.",
+                "RP記号ごとに色を設定できます：*アスタリスク*、<山かっこ>、[角かっこ]、エモート内のセリフ（設定 › 表示 › 色）。未設定なら従来どおりです。")),
+
         new("0.5.7.0", new DateOnly(2026, 12, 15),
             new Change(
                 "Text in [eckigen Klammern] wird wie *Handlungen* orange, in jedem Kanal. So gehen Emotes etwa im Gruppenchat, ohne dass alle in der Nähe sie sehen.",

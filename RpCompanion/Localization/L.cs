@@ -367,6 +367,12 @@ public static class L
 
     public static string PageAbout => T("Über", "About", "À propos", "情報");
 
+    public static string SupportOnKoFi => T(
+        "Colvar auf Ko-fi unterstützen",
+        "Support Colvar on Ko-fi",
+        "Soutenir Colvar sur Ko-fi",
+        "Ko-fi で Colvar を応援");
+
     public static string ChatWindowHeading => T("Chatfenster", "Chat window", "Fenêtre de chat", "チャットウィンドウ");
 
     public static string HideNativeChat => T(
@@ -431,10 +437,27 @@ public static class L
         ChatColor.Healing => T("Heilung", "Healing", "Soins", "回復"),
         ChatColor.Buff => T("Stärkungen", "Beneficial effects", "Effets bénéfiques", "強化効果"),
         ChatColor.Debuff => T("Schwächungen", "Detrimental effects", "Effets néfastes", "弱体効果"),
+        ChatColor.MarkerStar => T("*Sternchen*", "*Asterisks*", "*Astérisques*", "*アスタリスク*"),
+        ChatColor.MarkerAngle => T("<Spitze Klammern>", "<Angle brackets>", "<Chevrons>", "<山かっこ>"),
+        ChatColor.MarkerSquare => T("[Eckige Klammern]", "[Square brackets]", "[Crochets]", "[角かっこ]"),
+        ChatColor.MarkerQuote => T(
+            "\"Rede im Emote\"", "\"Speech in emotes\"", "\"Paroles dans les emotes\"", "「エモート内のセリフ」"),
         _ => "?",
     };
 
     public static string BattleColorsHeading => T("Kampflog", "Battle log", "Journal de combat", "バトルログ");
+
+    public static string MarkerColorsHeading => T("RP-Zeichen", "RP markers", "Marqueurs RP", "RP記号");
+
+    public static string MarkerColorsHint => T(
+        "Ohne eigene Wahl wie Emotes und Handlungen, die Rede wie Sagen.",
+        "Unless set, like emotes and actions; speech like say.",
+        "Sans choix, comme les emotes et actions ; les paroles comme Dire.",
+        "未設定なら、記号はエモート・動作、セリフはSayと同じ色です。");
+
+    public static string RpColorsInTab => T(
+        "RP-Farben: Handlungen und Rede einfärben", "RP colours: colour actions and speech",
+        "Couleurs RP : colorer actions et paroles", "RPカラー：行動とセリフに色を付ける");
 
     public static string Reset => T("Zurücksetzen", "Reset", "Réinitialiser", "戻す");
 

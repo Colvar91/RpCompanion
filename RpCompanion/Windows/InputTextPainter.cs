@@ -45,7 +45,10 @@ public static class InputTextPainter
                 new Vector2(Math.Max(left, clipMin.X), clipMin.Y),
                 new Vector2(Math.Min(right, clipMax.X), clipMax.Y),
                 true);
-            draw.AddText(position, segment.IsHighlighted ? highlighted : normal, line);
+            var color = !segment.IsHighlighted ? normal
+                : segment.Mark == RpMark.None ? highlighted
+                : ImGui.GetColorU32(ChatColors.OfMark(segment.Mark, ImGui.ColorConvertU32ToFloat4(highlighted)));
+            draw.AddText(position, color, line);
             draw.PopClipRect();
         }
     }
