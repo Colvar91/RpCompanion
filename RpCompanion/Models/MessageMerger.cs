@@ -25,7 +25,7 @@ public static class MessageMerger
     /// <summary>Index der Nachricht, die <paramref name="next"/> fortsetzt, sonst -1.</summary>
     public static int FindContinued(IReadOnlyList<ChatEntry> entries, ChatEntry next)
     {
-        if (next.Type == XivChatType.StandardEmote || ChatChannels.KindOf(next.Type) == ChatChannelKind.System)
+        if (next.Type == XivChatType.StandardEmote || ChatChannels.IsGameMessage(next.Type))
             return -1;
 
         for (var i = entries.Count - 1; i >= 0 && i >= entries.Count - SearchDepth; i--)

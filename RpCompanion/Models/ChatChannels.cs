@@ -37,8 +37,13 @@ public enum ChatChannelKind
     Cwls8,
     Echo,
 
-    /// <summary>Alles Übrige: Systemmeldungen, Kampflog und so weiter.</summary>
+    /// <summary>Systemmeldungen, Fehler, An- und Abmeldungen der FC, Ausgaben von Plugins.</summary>
     System,
+
+    Battle,
+
+    /// <summary>Was das Spiel sonst meldet: Beute, Handwerk, NPCs und alles Unbekannte.</summary>
+    Other,
 }
 
 public static class ChatChannels
@@ -59,8 +64,14 @@ public static class ChatChannels
         >= ChatChannelKind.Cwls1 and <= ChatChannelKind.Cwls8 =>
             L.CrossWorldLinkshell(kind - ChatChannelKind.Cwls1 + 1),
         ChatChannelKind.Echo => L.Echo,
-        _ => L.SystemAndOther,
+        ChatChannelKind.System => L.SystemMessages,
+        ChatChannelKind.Battle => L.BattleColorsHeading,
+        _ => L.OtherMessages,
     };
+
+    /// <summary>Vom Spiel gemeldet, nicht von einem Spieler geschrieben.</summary>
+    public static bool IsGameMessage(XivChatType type) =>
+        KindOf(type) is ChatChannelKind.System or ChatChannelKind.Battle or ChatChannelKind.Other;
 
     public static ChatChannelKind KindOf(XivChatType type) => type switch
     {
@@ -92,6 +103,19 @@ public static class ChatChannels
         XivChatType.CrossLinkShell7 => ChatChannelKind.Cwls7,
         XivChatType.CrossLinkShell8 => ChatChannelKind.Cwls8,
         XivChatType.Echo => ChatChannelKind.Echo,
-        _ => ChatChannelKind.System,
+        _ => GameMessageKind(type),
+    };
+
+    // In den oberen Bits steht, wen eine Meldung betrifft; die Art sind die unteren sieben.
+    private static ChatChannelKind GameMessageKind(XivChatType type) => ((int)type & 0x7F) switch
+    {
+        // 58 sind die Systemmeldungen des Kampfes.
+        >= 41 and <= 49 or 58 => ChatChannelKind.Battle,
+
+        // Plugins und Hinweise, Wecker, System, Fehler, Ankündigungen und Anmeldungen der
+        // Gesellschaft, Neulingenhilfe, PvP-Team, Spielleiter.
+        <= 3 or 55 or 57 or 60 or 69 or 70 or 75 or 77 or 78 or (>= 80 and <= 94) => ChatChannelKind.System,
+
+        _ => ChatChannelKind.Other,
     };
 }

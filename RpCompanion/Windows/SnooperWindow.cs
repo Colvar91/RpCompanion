@@ -53,6 +53,10 @@ public sealed class SnooperWindow : ThemedWindow
     // Tatsächlich gezeigte Höhe im letzten Bild.
     private float shownHeight;
     private float lastScroll;
+
+    // Die zuletzt gezeichneten Nachrichten und die Breite, in der sie umbrochen wurden.
+    private List<ChatEntry> drawn = [];
+    private float contentWidth;
     private (string Name, string? World)? lastPerson;
 
     public SnooperWindow(
@@ -243,18 +247,57 @@ public sealed class SnooperWindow : ThemedWindow
             Toggle(false);
     }
 
+    /// <summary>
+    /// Wie im Chat: Neues wird vorab gemessen, damit die Ansicht sofort richtig am Ende
+    /// steht. Vor dem Öffnen des Scrollbereichs aufrufen.
+    /// </summary>
+    private void StayAtEnd(List<ChatEntry> lines, int fontSize, bool rpColors)
+    {
+        var changed = drawn.Count > 0 && lines.Count > 0 && !drawn.SequenceEqual(lines, ReferenceEqualityComparer.Instance);
+        drawn = lines;
+        if (!changed || !following || ImGui.GetIO().MouseWheel != 0)
+            return;
+
+        var total = 0f;
+        using var font = fonts.Push(fontSize);
+        HiddenLayout.Run(contentWidth, () =>
+        {
+            var top = ImGui.GetCursorScreenPos().Y;
+            ImGui.PushTextWrapPos(0f);
+            foreach (var entry in lines)
+            {
+                ChatMessageRenderer.Draw(
+                    entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, rpColors);
+            }
+
+            ImGui.PopTextWrapPos();
+            total = ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y;
+        });
+
+        if (total <= 0)
+            return;
+
+        ImGui.SetNextWindowContentSize(new Vector2(0, total));
+        ImGuiP.SetNextWindowScroll(new Vector2(-1, total));
+    }
+
     /// <param name="childTop">Wo der Verlauf im Fenster beginnt.</param>
     private void DrawMessages(float childTop)
     {
+        // Dieselbe Schrift und dieselben RP-Farben wie im RP-Tab.
+        var tabs = configuration.Tabs;
+        var roleplay = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Roleplay) ?? tabs.FirstOrDefault();
+        var rpColors = roleplay?.RpColors ?? true;
+        var lines = chatLog.GetEntries().Where(snooper.Shows).TakeLast(MaxLines).ToList();
+
+        StayAtEnd(lines, roleplay?.FontSize ?? 0, rpColors);
+
         using var child = ImRaii.Child("##snooped", Vector2.Zero, false);
         if (!child.Success)
             return;
 
-        // Dieselbe Schrift und dieselben RP-Farben wie im RP-Tab.
-        var tabs = configuration.Tabs;
-        var roleplay = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Roleplay) ?? tabs.FirstOrDefault();
         using var font = fonts.Push(roleplay?.FontSize ?? 0);
-        var rpColors = roleplay?.RpColors ?? true;
+        contentWidth = ImGui.GetContentRegionAvail().X;
 
         neededHeight = HeightFor(VisibleChars, childTop);
 
@@ -275,7 +318,6 @@ public sealed class SnooperWindow : ThemedWindow
             return;
         }
 
-        var lines = chatLog.GetEntries().Where(snooper.Shows).TakeLast(MaxLines).ToList();
         if (lines.Count == 0)
         {
             using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Muted);

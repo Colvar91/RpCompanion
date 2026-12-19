@@ -84,8 +84,8 @@ public static class ChatPalette
     public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ChannelColor(type);
 
     /// <summary>
-    /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Sie laufen sonst alle unter
-    /// "System und Übriges".
+    /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Ohne eigene Farbe (etwa
+    /// "Kampf beginnt") gilt die der Systemmeldungen.
     /// </summary>
     private static ChatColor? BattleColor(XivChatType type) => ((int)type & 0x7F) switch
     {
@@ -108,7 +108,8 @@ public static class ChatPalette
         ChatChannelKind.Party or ChatChannelKind.Alliance or ChatChannelKind.PvpTeam => ChatColor.Party,
         ChatChannelKind.Tell => ChatColor.Tell,
         ChatChannelKind.FreeCompany => ChatColor.FreeCompany,
-        ChatChannelKind.Echo or ChatChannelKind.System => ChatColor.System,
+        ChatChannelKind.Echo or ChatChannelKind.System or ChatChannelKind.Battle or ChatChannelKind.Other =>
+            ChatColor.System,
 
         // Neulingenhilfe und alle Kontaktkreise.
         _ => ChatColor.Linkshell,

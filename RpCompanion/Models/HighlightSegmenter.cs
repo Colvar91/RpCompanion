@@ -1,6 +1,9 @@
 namespace RpCompanion.Models;
 
-/// <summary>Womit ein hervorgehobenes Stück markiert ist; jede Art kann ihre eigene Farbe haben.</summary>
+/// <summary>
+/// Womit ein hervorgehobenes Stück markiert ist; jede Art kann ihre eigene Farbe haben.
+/// Wird als Zahl gespeichert: neue Werte nur am Ende anfügen.
+/// </summary>
 public enum RpMark
 {
     None,
@@ -23,6 +26,9 @@ public static class HighlightSegmenter
 {
     private static readonly string[] EmoteCommands = ["/em ", "/me ", "/emote "];
 
+    /// <summary>Alle Zeichen, die sich färben und ausblenden lassen.</summary>
+    public static readonly IReadOnlyList<RpMark> AllMarks = [RpMark.Star, RpMark.Angle, RpMark.Square, RpMark.Quote];
+
     /// <summary>
     /// Für den noch nicht gesendeten Text: Bei einem Emote-Befehl wird wie bei
     /// <see cref="Speech"/> getrennt (der Befehl zählt zum Emote), sonst wie bei
@@ -30,10 +36,12 @@ public static class HighlightSegmenter
     /// </summary>
     /// <param name="emoteByDefault">Text ohne Befehl wird als Emote gesendet.</param>
     /// <param name="colors">RP-Farben für diesen Tab an; sonst bleibt alles in der Grundfarbe.</param>
+    /// <param name="quotes">Auch außerhalb von Emotes Rede erkennen, siehe <see cref="Actions"/>.</param>
     public static (bool IsEmote, IReadOnlyList<TextSegment> Segments) Input(
         string text,
         bool emoteByDefault = false,
-        bool colors = true)
+        bool colors = true,
+        bool quotes = false)
     {
         var command = EmoteCommands.FirstOrDefault(
             candidate => text.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
@@ -45,7 +53,7 @@ public static class HighlightSegmenter
             return (true, Speech(text));
 
         return command is null
-            ? (false, Actions(text))
+            ? (false, Actions(text, quotes))
             : (true, [new TextSegment(text[..command.Length], false), .. Speech(text[command.Length..])]);
     }
 
@@ -91,7 +99,11 @@ public static class HighlightSegmenter
     /// Nähe sehen sollen. Anders als bei der Rede ist ein schließendes Zeichen Pflicht,
     /// damit "&lt;3" oder eine Korrektur wie "*meine" nichts einfärben.
     /// </summary>
-    public static IReadOnlyList<TextSegment> Actions(string text)
+    /// <param name="quotes">
+    /// Auch Text in Anführungszeichen hervorheben. Nur sinnvoll, wenn er eine eigene Farbe
+    /// hat; sonst sähe er aus wie der Text darum.
+    /// </param>
+    public static IReadOnlyList<TextSegment> Actions(string text, bool quotes = false)
     {
         var segments = new List<TextSegment>();
         var start = 0;
@@ -104,6 +116,7 @@ public static class HighlightSegmenter
                 '*' => EndOfStarAction(text, i),
                 '<' => EndOfBracketAction(text, i),
                 '[' => EndOfSquareAction(text, i),
+                _ when quotes => EndOfQuote(text, i),
                 _ => -1,
             };
 
@@ -119,7 +132,8 @@ public static class HighlightSegmenter
             {
                 '*' => RpMark.Star,
                 '<' => RpMark.Angle,
-                _ => RpMark.Square,
+                '[' => RpMark.Square,
+                _ => RpMark.Quote,
             });
             start = i = end;
         }
@@ -175,23 +189,43 @@ public static class HighlightSegmenter
         return close + 1;
     }
 
+    /// <returns>Index hinter dem schließenden Anführungszeichen oder -1.</returns>
+    private static int EndOfQuote(string text, int open)
+    {
+        // Maße wie 5" und einzelne Zeichen bleiben normaler Text.
+        var content = open + 1;
+        if (QuoteClosersFor(text[open]) is not { } closers
+            || content >= text.Length || char.IsWhiteSpace(text[content]))
+        {
+            return -1;
+        }
+
+        var close = text.AsSpan(content).IndexOfAny(closers);
+        return close > 0 ? content + close + 1 : -1;
+    }
+
     /// <summary>
     /// Für die Anzeige ohne Zeichen: Hervorgehobene Stücke verlieren ihre Sternchen,
     /// Klammern und Anführungszeichen, die Farbe zeigt weiter, was Handlung oder Rede ist.
     /// Links bleiben, wie sie sind.
     /// </summary>
-    public static IReadOnlyList<TextSegment> WithoutMarkers(IReadOnlyList<TextSegment> segments)
+    /// <param name="hidden">Nur diese Zeichen weglassen.</param>
+    public static IReadOnlyList<TextSegment> WithoutMarkers(
+        IReadOnlyList<TextSegment> segments, IReadOnlySet<RpMark> hidden)
     {
+        if (hidden.Count == 0)
+            return segments;
+
         var result = new List<TextSegment>(segments.Count);
         foreach (var segment in segments)
         {
-            if (!segment.IsHighlighted || segment.Link != 0)
+            if (!segment.IsHighlighted || segment.Link != 0 || !hidden.Contains(segment.Mark))
             {
                 result.Add(segment);
                 continue;
             }
 
-            var text = Unwrap(segment.Text);
+            var text = Unwrap(segment.Text, segment.Mark);
             if (text.Length > 0)
                 result.Add(segment with { Text = text });
         }
@@ -199,13 +233,14 @@ public static class HighlightSegmenter
         return result;
     }
 
-    private static string Unwrap(string text)
+    // Ein Link mittendrin teilt das Stück; jeder Teil verliert nur das Zeichen an seinem Rand.
+    private static string Unwrap(string text, RpMark mark)
     {
-        if (text.StartsWith('*'))
+        if (mark == RpMark.Star)
             return text.Trim('*');
 
-        if (text.Length >= 2 && (text[0], text[^1]) is ('<', '>') or ('[', ']'))
-            return text[1..^1];
+        if (mark is RpMark.Angle or RpMark.Square)
+            return text.TrimStart('<', '[').TrimEnd('>', ']');
 
         var start = QuoteClosersFor(text[0]) is not null ? 1 : 0;
         var end = text.Length > start && "\"“”»«".Contains(text[^1]) ? text.Length - 1 : text.Length;

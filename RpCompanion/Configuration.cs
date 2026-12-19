@@ -64,7 +64,10 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Ohne Schreibfenster: lange Nachrichten über der Eingabe umbrochen zeigen.</summary>
     public bool ShowInputPreview { get; set; } = true;
 
-    /// <summary>*, Anführungszeichen, &lt;&gt; und [] im Verlauf nicht anzeigen, nur die Farben.</summary>
+    /// <summary>Diese RP-Zeichen im Verlauf nicht anzeigen, nur ihre Farbe.</summary>
+    public HashSet<RpMark> HiddenMarkers { get; set; } = [];
+
+    /// <summary>Bis Version 2 der Schalter für alle Zeichen zusammen; nur noch zum Übernehmen.</summary>
     public bool HideRpMarkers { get; set; }
 
     /// <summary>Der Snooper über dem Chat ist eingeblendet.</summary>
@@ -87,6 +90,25 @@ public sealed class Configuration : IPluginConfiguration
             MigrateTabNames();
             Version = 2;
         }
+
+        if (Version < 3)
+        {
+            SplitOldChoices();
+            Version = 3;
+        }
+    }
+
+    // Bis Version 2 gab es "System, Kampflog und Übriges" und die RP-Zeichen je nur zusammen.
+    // Was eingeschaltet war, bleibt es auch einzeln.
+    private void SplitOldChoices()
+    {
+        foreach (var tab in Tabs.Where(tab => tab.Channels.Contains(ChatChannelKind.System)))
+            tab.Channels.UnionWith([ChatChannelKind.Battle, ChatChannelKind.Other]);
+
+        if (HideRpMarkers)
+            HiddenMarkers.UnionWith(HighlightSegmenter.AllMarks);
+
+        HideRpMarkers = false;
     }
 
     // Bis Version 1 waren die Standardnamen fest deutsch gespeichert. Unveränderte

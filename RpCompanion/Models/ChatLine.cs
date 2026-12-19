@@ -36,5 +36,5 @@ public static class ChatLine
 
     /// <summary>Was Menschen geschrieben haben; Kampf- und Systemmeldungen gehören nicht in die Datei.</summary>
     public static bool BelongsInArchive(XivChatType type) =>
-        ChatChannels.KindOf(type) is not (ChatChannelKind.System or ChatChannelKind.Echo);
+        type != XivChatType.Echo && !ChatChannels.IsGameMessage(type);
 }

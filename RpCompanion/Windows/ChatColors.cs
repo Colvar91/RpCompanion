@@ -21,6 +21,12 @@ public static class ChatColors
 
     public static Vector4 Of(XivChatType type) => Get(ChatPalette.KeyFor(type));
 
+    /// <summary>
+    /// Rede auch außerhalb von Emotes färben: erst, wenn sie eine eigene Farbe hat. Sonst
+    /// würde sie etwa im Gruppenchat plötzlich weiß.
+    /// </summary>
+    public static bool QuotesEverywhere => Chosen.ContainsKey(ChatColor.MarkerQuote);
+
     /// <summary>Farbe eines hervorgehobenen Stücks; ohne Zeichen die übergebene.</summary>
     public static Vector4 OfMark(RpMark mark, Vector4 fallback) =>
         ChatPalette.ForMark(mark) is { } key ? Get(key) : fallback;

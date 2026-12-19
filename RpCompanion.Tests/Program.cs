@@ -21,6 +21,7 @@ BugfixTests.Run();
 SnooperAndDividerTests.Run();
 PartEchoTests.Run();
 MarkerColorTests.Run();
+FeedbackTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

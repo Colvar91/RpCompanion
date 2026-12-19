@@ -198,7 +198,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         mask.Enabled = configuration.HideNames;
         mask.Learn(entries);
-        ChatMessageRenderer.HideMarkers = configuration.HideRpMarkers;
+        ChatMessageRenderer.HiddenMarkers = configuration.HiddenMarkers;
         FrameTiming.Mark("Chat-Vorbereitung");
 
         var whispers = conversations.Open
@@ -391,7 +391,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         float footerHeight)
     {
         var state = StateOf(tab, entries);
-        KeepPlace(state, shows, entries);
+        if (state.Following)
+            StayAtEnd(tab, state, shows, entries);
+        else
+            KeepPlace(state, shows, entries);
 
         // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
         using var child = ImRaii.Child($"##messages{tab.Id}", new Vector2(0, -footerHeight), true);
@@ -425,7 +428,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,
             mask.Enabled,
-            configuration.HideRpMarkers && tab.RpColors);
+            tab.RpColors ? MarkerShape() : 0);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.
@@ -484,6 +487,59 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGui.SetScrollHereY(1f);
 
         state.SeenId = LatestId(entries);
+    }
+
+    private int MarkerShape()
+    {
+        var shape = 0;
+        foreach (var mark in configuration.HiddenMarkers)
+            shape |= 1 << (int)mark;
+
+        // Ohne eigene Farbe erkennt das Plugin Rede nur in Emotes und lässt sie sonst stehen.
+        return shape != 0 && ChatColors.QuotesEverywhere ? shape | 1 : shape;
+    }
+
+    /// <summary>
+    /// Kommt etwas Neues, während die Ansicht am Ende steht, wird es vorab gemessen und
+    /// gleich ans neue Ende gescrollt. Sonst stünde der Text für ein Bild falsch: Fällt bei
+    /// vollem Verlauf oben eine lange Nachricht weg, klaffte unten kurz eine Lücke. Vor dem
+    /// Öffnen des Scrollbereichs aufrufen.
+    /// </summary>
+    private void StayAtEnd(ChatTab tab, TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
+    {
+        // Wer gerade am Mausrad dreht, scrollt selbst.
+        if (state.Drawn.Count == 0 || ReferenceEquals(state.Drawn, entries) || ImGui.GetIO().MouseWheel != 0)
+            return;
+
+        var shown = entries.Where(entry => shows(entry) && !scene.Hides(entry)).ToList();
+        var fresh = shown.Where(entry => lineHeights.Previous(entry) is null).Take(MeasuresPerFrame).ToList();
+        if (fresh.Count > 0)
+        {
+            using var font = fonts.Push(tab.FontSize);
+            HiddenLayout.Run(state.Shape.Width, () =>
+            {
+                ImGui.PushTextWrapPos(0f);
+                foreach (var entry in fresh)
+                {
+                    var top = ImGui.GetCursorScreenPos().Y;
+                    ChatMessageRenderer.Draw(
+                        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, tab.RpColors);
+                    lineHeights.Set(
+                        entry, state.Shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
+                }
+
+                ImGui.PopTextWrapPos();
+            });
+        }
+
+        // Dieselben Höhen wie gleich beim Zeichnen; ImGui begrenzt den Scrollstand aufs Ende.
+        var spacing = ImGui.GetStyle().ItemSpacing.Y;
+        var total = shown.Sum(entry => (lineHeights.Previous(entry) ?? state.Shape.FontSize) + spacing) - spacing;
+        if (total <= 0)
+            return;
+
+        ImGui.SetNextWindowContentSize(new Vector2(0, total));
+        ImGuiP.SetNextWindowScroll(new Vector2(-1, total));
     }
 
     /// <summary>

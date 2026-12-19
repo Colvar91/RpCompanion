@@ -16,7 +16,7 @@ public static class HighlightSegmenterTests
     private static void WithoutMarkers()
     {
         static void Case(string name, IReadOnlyList<TextSegment> segments, string expected) =>
-            Check.Equal($"Ohne Zeichen: {name}", Show(HighlightSegmenter.WithoutMarkers(segments)), expected);
+            Check.Equal($"Ohne Zeichen: {name}", Show(HighlightSegmenter.WithoutMarkers(segments, HighlightSegmenter.AllMarks.ToHashSet())), expected);
 
         Case("Stern", HighlightSegmenter.Actions("Hallo *winkt* du"), "-Hallo |+winkt|- du");
         Case("Doppelstern", HighlightSegmenter.Actions("**nickt** ja"), "+nickt|- ja");

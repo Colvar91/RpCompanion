@@ -79,6 +79,6 @@ public static class LocalizationTests
 
         Check.Equal("Alt: Standardname wird übersetzt", configuration.Tabs[0].DisplayName(), "Tell");
         Check.Equal("Alt: eigener Name bleibt", configuration.Tabs[1].DisplayName(), "Meine Szene");
-        Check.Equal("Alt: Version angehoben", configuration.Version, 2);
+        Check.Equal("Alt: Version angehoben", configuration.Version, 3);
     }
 }

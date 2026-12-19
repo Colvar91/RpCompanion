@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 
@@ -126,7 +127,7 @@ public static partial class ChatLinks
     /// </summary>
     public static PlayerLink? SenderOf(ChatEntry entry) =>
         entry.SenderName.Length == 0
-        || ChatChannels.KindOf(entry.Type) is ChatChannelKind.System or ChatChannelKind.Echo
+        || entry.Type == XivChatType.Echo || ChatChannels.IsGameMessage(entry.Type)
             ? null
             : new PlayerLink(0, 0, entry.SenderName, entry.SenderWorld, entry.SenderWorldId);
 

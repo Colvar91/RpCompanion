@@ -30,7 +30,7 @@ public static class MarkerColorTests
             "-None:nickt. |+Quote:\"Ja.\"|-None: Dann");
         Check.Equal(
             "Zeichen: ausgeblendet behält die Art",
-            Show(HighlightSegmenter.WithoutMarkers(HighlightSegmenter.Actions("[winkt]"))),
+            Show(HighlightSegmenter.WithoutMarkers(HighlightSegmenter.Actions("[winkt]"), new HashSet<RpMark> { RpMark.Square })),
             "+Square:winkt");
     }
 

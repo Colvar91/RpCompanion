@@ -22,6 +22,28 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.9.0", new DateOnly(2026, 12, 19),
+            new Change(
+                "Systemmeldungen, Kampflog und Übriges (Beute, Handwerk, NPCs) sind in den Tabs jetzt getrennt wählbar. Ein Kampf verdrängt auch keine Systemmeldungen mehr aus dem Verlauf, etwa FC-Anmeldungen.",
+                "System messages, the battle log and other messages (loot, crafting, NPCs) can now be chosen separately for each tab. A fight also no longer pushes system messages such as FC logins out of the history.",
+                "Les messages système, le journal de combat et le reste (butin, artisanat, PNJ) se choisissent maintenant séparément dans les onglets. Un combat ne chasse plus non plus les messages système, comme les connexions de la CL, de l'historique.",
+                "システムメッセージ、バトルログ、その他（戦利品・製作・NPC）をタブごとに別々に選べるようになりました。戦闘でFCのログインなどのシステムメッセージが履歴から押し出されることもなくなりました。"),
+            new Change(
+                "Hat Rede eine eigene Farbe, gilt sie jetzt in allen Kanälen und nicht nur in Emotes.",
+                "If speech has its own colour, it now applies in every channel, not only in emotes.",
+                "Si les paroles ont leur propre couleur, elle s'applique maintenant dans tous les canaux, pas seulement dans les emotes.",
+                "セリフに専用の色を設定すると、エモートだけでなく全チャンネルで適用されます。"),
+            new Change(
+                "RP-Zeichen lassen sich einzeln ausblenden, zum Beispiel nur die Sternchen.",
+                "RP markers can be hidden one by one, for example only the asterisks.",
+                "Les marqueurs RP peuvent être masqués un par un, par exemple seulement les astérisques.",
+                "RP記号を個別に隠せるようになりました（例：アスタリスクだけ）。"),
+            new Change(
+                "Chat und Snooper zucken nicht mehr kurz, wenn bei vollem Verlauf eine neue Nachricht kommt oder eine längere weiterwächst.",
+                "The chat and the snooper no longer flicker briefly when a new message arrives with a full history or a longer one keeps growing.",
+                "Le chat et l'espion ne tressautent plus quand un message arrive alors que l'historique est plein ou qu'un long message s'allonge.",
+                "履歴がいっぱいのときに新しいメッセージが届いたり、長いメッセージが続いたりしても、チャットとスヌーパーが一瞬ちらつかなくなりました。")),
+
         new("0.5.8.0", new DateOnly(2026, 12, 16),
             new Change(
                 "Unter „Über“ findest du jetzt einen freiwilligen Ko-fi-Link.",

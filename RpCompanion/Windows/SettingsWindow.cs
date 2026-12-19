@@ -313,8 +313,7 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
         Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);
         Hint(L.HideNamesHint);
-        Toggle(L.HideRpMarkers, configuration.HideRpMarkers, v => configuration.HideRpMarkers = v);
-        Hint(L.HideRpMarkersHint);
+        DrawHiddenMarkers();
         Hint(L.FontSizeHint);
 
         DrawColors();
@@ -326,6 +325,28 @@ public sealed class SettingsWindow : ThemedWindow
         ImGui.TextColored(ChatColors.Speech, L.SampleFarewell);
         ImGui.SameLine(0, 0);
         ImGui.TextColored(ChatColors.Emote, L.SampleWave);
+    }
+
+    private void DrawHiddenMarkers()
+    {
+        ImGui.Spacing();
+        ImGui.TextUnformatted(L.HideRpMarkers);
+        foreach (var mark in HighlightSegmenter.AllMarks)
+        {
+            using var id = ImRaii.PushId($"hide{mark}");
+            Toggle(
+                L.ColorName(ChatPalette.ForMark(mark)!.Value),
+                configuration.HiddenMarkers.Contains(mark),
+                hide =>
+                {
+                    if (hide)
+                        configuration.HiddenMarkers.Add(mark);
+                    else
+                        configuration.HiddenMarkers.Remove(mark);
+                });
+        }
+
+        Hint(L.HideRpMarkersHint);
     }
 
     // Beim Ziehen in der Farbauswahl ändert sich der Wert ständig; gespeichert wird beim Loslassen.

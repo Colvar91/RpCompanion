@@ -1,36 +1,27 @@
 namespace RpCompanion.Models;
 
 /// <summary>
-/// Hält den Verlauf klein. System- und Kampfmeldungen haben ihre eigene Obergrenze,
-/// damit ein Kampf nicht das Gespräch davor verdrängt.
+/// Hält den Verlauf klein. Gespräche, Systemmeldungen und der Rest (Kampf, Beute, Handwerk)
+/// haben je ihre eigene Obergrenze, damit ein Kampf weder das Gespräch davor noch eine
+/// Anmeldung in der Gesellschaft verdrängt.
 /// </summary>
 public static class HistoryLimit
 {
     public static void Apply(List<ChatEntry> entries, int limit)
     {
         limit = Math.Max(1, limit);
-        var chat = 0;
-        var system = 0;
+        Span<int> counts = stackalloc int[3];
         foreach (var entry in entries)
-        {
-            if (IsSystem(entry))
-                system++;
-            else
-                chat++;
-        }
+            counts[GroupOf(entry)]++;
 
         // Die ältesten ihrer Art gehen zuerst.
-        for (var i = 0; i < entries.Count && (chat > limit || system > limit);)
+        for (var i = 0; i < entries.Count && (counts[0] > limit || counts[1] > limit || counts[2] > limit);)
         {
-            if (IsSystem(entries[i]) && system > limit)
+            var group = GroupOf(entries[i]);
+            if (counts[group] > limit)
             {
                 entries.RemoveAt(i);
-                system--;
-            }
-            else if (!IsSystem(entries[i]) && chat > limit)
-            {
-                entries.RemoveAt(i);
-                chat--;
+                counts[group]--;
             }
             else
             {
@@ -39,5 +30,10 @@ public static class HistoryLimit
         }
     }
 
-    private static bool IsSystem(ChatEntry entry) => ChatChannels.KindOf(entry.Type) == ChatChannelKind.System;
+    private static int GroupOf(ChatEntry entry) => ChatChannels.KindOf(entry.Type) switch
+    {
+        ChatChannelKind.System => 1,
+        ChatChannelKind.Battle or ChatChannelKind.Other => 2,
+        _ => 0,
+    };
 }

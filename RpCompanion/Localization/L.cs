@@ -147,8 +147,7 @@ public static class L
         "作成ウィンドウを使わないときのみ。高さはチャットの3分の1まで、残りはスクロールします。");
 
     public static string HideRpMarkers => T(
-        "RP-Zeichen ausblenden: * \" < > [ ]", "Hide RP markers: * \" < > [ ]",
-        "Masquer les marqueurs RP : * \" < > [ ]", "RP記号を隠す：* \" < > [ ]");
+        "RP-Zeichen ausblenden:", "Hide RP markers:", "Masquer les marqueurs RP :", "RP記号を隠す：");
 
     public static string HideRpMarkersHint => T(
         "Nur in der Anzeige: Die Farbe zeigt weiter, was Handlung und was Rede ist. Gesendet wird mit den Zeichen.",
@@ -440,8 +439,7 @@ public static class L
         ChatColor.MarkerStar => T("*Sternchen*", "*Asterisks*", "*Astérisques*", "*アスタリスク*"),
         ChatColor.MarkerAngle => T("<Spitze Klammern>", "<Angle brackets>", "<Chevrons>", "<山かっこ>"),
         ChatColor.MarkerSquare => T("[Eckige Klammern]", "[Square brackets]", "[Crochets]", "[角かっこ]"),
-        ChatColor.MarkerQuote => T(
-            "\"Rede im Emote\"", "\"Speech in emotes\"", "\"Paroles dans les emotes\"", "「エモート内のセリフ」"),
+        ChatColor.MarkerQuote => T("\"Rede\"", "\"Speech\"", "\"Paroles\"", "\"セリフ\""),
         _ => "?",
     };
 
@@ -450,10 +448,10 @@ public static class L
     public static string MarkerColorsHeading => T("RP-Zeichen", "RP markers", "Marqueurs RP", "RP記号");
 
     public static string MarkerColorsHint => T(
-        "Ohne eigene Wahl wie Emotes und Handlungen, die Rede wie Sagen.",
-        "Unless set, like emotes and actions; speech like say.",
-        "Sans choix, comme les emotes et actions ; les paroles comme Dire.",
-        "未設定なら、記号はエモート・動作、セリフはSayと同じ色です。");
+        "Ohne eigene Wahl wie Emotes und Handlungen. Rede wird nur in Emotes gefärbt, mit eigener Farbe in allen Kanälen.",
+        "Unless set, like emotes and actions. Speech is only coloured in emotes, with its own colour in every channel.",
+        "Sans choix, comme les emotes et actions. Les paroles ne sont colorées que dans les emotes ; avec leur propre couleur, dans tous les canaux.",
+        "未設定ならエモート・動作と同じ色です。セリフはエモート内だけ色が付き、専用の色を選ぶと全チャンネルで付きます。");
 
     public static string RpColorsInTab => T(
         "RP-Farben: Handlungen und Rede einfärben", "RP colours: colour actions and speech",
@@ -560,8 +558,13 @@ public static class L
 
     public static string Echo => T("Echo", "Echo", "Écho", "エコー");
 
-    public static string SystemAndOther => T(
-        "System, Kampflog und Übriges", "System, battle log and other", "Système, combat et divers", "システム・戦闘ログなど");
+    public static string SystemMessages => T(
+        "System, Fehler, FC-Anmeldungen", "System, errors, FC logins", "Système, erreurs, connexions CL",
+        "システム・エラー・FCログイン");
+
+    public static string OtherMessages => T(
+        "Übriges: Beute, Handwerk, NPCs", "Other: loot, crafting, NPCs", "Divers : butin, artisanat, PNJ",
+        "その他：戦利品・製作・NPC");
 
     public static string GroupRoleplay => T("Rollenspiel", "Roleplay", "Jeu de rôle", "ロールプレイ");
 

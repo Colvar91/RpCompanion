@@ -47,7 +47,9 @@ public sealed class TabsPage
         (() => L.GroupOther,
         [
             (ChatChannelKind.Echo, () => L.Echo),
-            (ChatChannelKind.System, () => L.SystemAndOther),
+            (ChatChannelKind.System, () => L.SystemMessages),
+            (ChatChannelKind.Battle, () => L.BattleColorsHeading),
+            (ChatChannelKind.Other, () => L.OtherMessages),
         ]),
     ];
 

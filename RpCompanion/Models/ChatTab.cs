@@ -89,7 +89,10 @@ public sealed class ChatTab
         Enum.GetValues<ChatChannelKind>().Where(
             kind => kind is >= ChatChannelKind.FreeCompany and <= ChatChannelKind.Cwls8));
 
-    public static ChatTab SystemMessages() => Create(TabPreset.System, false, ChatChannelKind.Echo, ChatChannelKind.System);
+    public static ChatTab SystemMessages() => Create(
+        TabPreset.System,
+        false,
+        ChatChannelKind.Echo, ChatChannelKind.System, ChatChannelKind.Battle, ChatChannelKind.Other);
 
     public static IEnumerable<ChatTab> Defaults() =>
         [All(), Roleplay(), Group(), Tell(), Community(), SystemMessages()];
