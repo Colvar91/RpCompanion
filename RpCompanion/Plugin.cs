@@ -61,6 +61,13 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ChatFonts fonts;
 
     private readonly NameMask nameMask;
+    private readonly CharacterSettingsStore characterSettings;
+
+    // Aus dem Framework-Update; die Einstellungen wechseln erst vor dem nächsten Zeichnen, damit
+    // kein Fenster mittendrin andere bekommt.
+    private volatile LoggedInCharacter? loggedIn;
+
+    private sealed record LoggedInCharacter(ulong ContentId, string Name);
 
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
@@ -71,6 +78,8 @@ public sealed class Plugin : IDalamudPlugin
         ApplyLanguage();
         configuration.EnsureTabs();
         ChatColors.Chosen = configuration.Colors;
+        characterSettings = new CharacterSettingsStore(configuration);
+        characterSettings.Switched += OnSettingsSwitched;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
         chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
@@ -85,7 +94,8 @@ public sealed class Plugin : IDalamudPlugin
             SaveConfiguration,
             TextureProvider,
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
-            archive);
+            archive,
+            () => loggedIn?.Name);
         windowSystem.AddWindow(settings);
 
         var items = new ItemInfoService(DataManager, Log);
@@ -166,6 +176,9 @@ public sealed class Plugin : IDalamudPlugin
     private void DrawWindows()
     {
         FrameTiming.Begin();
+        if (loggedIn is { } character)
+            characterSettings.LogIn(character.ContentId);
+
         windowSystem.Draw();
         FrameTiming.End(Log);
     }
@@ -178,12 +191,28 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow.ResetSession();
         snooper.Clear();
         ownCharacter = null;
+        loggedIn = null;
+    }
+
+    private void OnSettingsSwitched()
+    {
+        // Wer lange nicht angemeldet war, kann noch Angaben aus einer früheren Version haben.
+        configuration.EnsureTabs();
+        ChatColors.Chosen = configuration.Colors;
+        snooperWindow.IsOpen = configuration.SnooperOpen;
+        SaveConfiguration();
     }
 
     private void OnFrameworkUpdate(IFramework framework)
     {
         // Der eigene Name bleibt auch mit verborgenen Namen sichtbar.
         nameMask.OwnName = OwnCharacter()?.Name;
+
+        if (ClientState.IsLoggedIn && PlayerState.IsLoaded
+            && PlayerState.ContentId is not 0 and var contentId && contentId != loggedIn?.ContentId)
+        {
+            loggedIn = new LoggedInCharacter(contentId, PlayerState.CharacterName);
+        }
     }
 
     /// <summary>
@@ -206,6 +235,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void SaveConfiguration()
     {
+        characterSettings.Store();
         PluginInterface.SavePluginConfig(configuration);
         ApplyLanguage();
 

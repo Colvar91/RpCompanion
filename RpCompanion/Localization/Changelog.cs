@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.11.0", new DateOnly(2026, 12, 19),
+            new Change(
+                "Jeder Charakter hat jetzt seine eigenen Einstellungen, samt Tabs, Farben und Aussehen. Das geschieht von selbst: Beim ersten Einloggen übernimmt er die zuletzt benutzten, danach merkt sich das Plugin seine Änderungen. Nur die Sprache gilt für alle.",
+                "Each character now has its own settings, including tabs, colours and look. This happens by itself: on first login it takes over the settings used last, and from then on the plugin remembers its changes. Only the language is shared.",
+                "Chaque personnage a maintenant ses propres réglages, avec onglets, couleurs et apparence. Cela se fait tout seul : à la première connexion, il reprend les derniers réglages utilisés, puis le plugin retient ses modifications. Seule la langue est commune.",
+                "キャラクターごとにタブ、色、外観を含む設定が自動で保存されるようになりました。初回ログイン時は直前の設定を引き継ぎ、以後はそのキャラクターの変更が記憶されます。言語のみ共通です。")),
+
         new("0.5.10.0", new DateOnly(2026, 12, 19),
             new Change(
                 "Die Meldungen des Spiels sind in den Tabs jetzt alle einzeln wählbar: System, Fehler, FC-Anmeldungen, Kampflog, Beute, Erfahrung, Handwerk, NPCs, Würfeln (/random) und Übriges. Bestehende Tabs zeigen weiter dasselbe.",

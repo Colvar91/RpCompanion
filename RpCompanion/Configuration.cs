@@ -14,7 +14,19 @@ public sealed class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 1;
 
+    /// <summary>
+    /// Die Einstellungen je Charakter, siehe <see cref="CharacterSettingsStore"/>. Die übrigen
+    /// hier gehören zum zuletzt angemeldeten.
+    /// </summary>
+    [SharedByCharacters]
+    public List<CharacterSettings> Characters { get; set; } = [];
+
+    /// <summary>Nummer des zuletzt angemeldeten Charakters, 0 vor dem ersten.</summary>
+    [SharedByCharacters]
+    public ulong ActiveCharacter { get; set; }
+
     /// <summary>Sprache der Oberfläche.</summary>
+    [SharedByCharacters]
     public UiLanguage Language { get; set; } = UiLanguage.Auto;
 
     public bool ShowTimestamps { get; set; } = true;

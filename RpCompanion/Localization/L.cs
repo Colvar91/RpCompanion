@@ -139,6 +139,9 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    public static string SettingsFor => T(
+        "Einstellungen für", "Settings for", "Réglages de", "設定の対象：");
+
     public static string CompactLook => T(
         "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
 

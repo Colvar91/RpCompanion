@@ -40,6 +40,7 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
+    private readonly Func<string?> characterName;
     private readonly AnimatedBanner banner;
 
     private Page current = Page.General;
@@ -49,7 +50,8 @@ public sealed class SettingsWindow : ThemedWindow
         Action saveConfiguration,
         ITextureProvider textures,
         string imageDirectory,
-        ChatArchive archive)
+        ChatArchive archive,
+        Func<string?> characterName)
         : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
@@ -58,6 +60,7 @@ public sealed class SettingsWindow : ThemedWindow
         this.textures = textures;
         this.imageDirectory = imageDirectory;
         tabsPage = new TabsPage(configuration, saveConfiguration);
+        this.characterName = characterName;
         banner = new AnimatedBanner(textures, imageDirectory);
 
         Size = new Vector2(760, 600);
@@ -204,6 +207,17 @@ public sealed class SettingsWindow : ThemedWindow
             ImGui.SetCursorPos(new Vector2(start.X + 4 + iconWidth, textY));
             ImGui.TextUnformatted(label());
             ImGui.SetCursorPos(next);
+        }
+
+        // Jeder Charakter hat seine eigenen Einstellungen; hier sieht man, wessen man ändert.
+        if (characterName() is { Length: > 0 } name)
+        {
+            var lineHeight = ImGui.GetTextLineHeightWithSpacing();
+            ImGui.SetCursorPosY(Math.Max(
+                ImGui.GetCursorPosY(), ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - 2 * lineHeight));
+            ImGui.TextColored(Theme.Muted, L.SettingsFor);
+            using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Gold);
+            ImGui.TextUnformatted(name);
         }
     }
 
