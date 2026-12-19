@@ -23,8 +23,8 @@ public static class ChatCategories
 
         ChatChannelKind.Tell => ChatCategory.Tell,
 
-        ChatChannelKind.Echo or ChatChannelKind.System or ChatChannelKind.Battle or ChatChannelKind.Other =>
-            ChatCategory.System,
+        ChatChannelKind.Echo => ChatCategory.System,
+        _ when ChatChannels.IsGameMessage(type) => ChatCategory.System,
 
         // Freie Gesellschaft, Neulingenhilfe und alle Kontaktkreise.
         _ => ChatCategory.Community,

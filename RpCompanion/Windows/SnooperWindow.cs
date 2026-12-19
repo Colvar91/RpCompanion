@@ -120,6 +120,8 @@ public sealed class SnooperWindow : ThemedWindow
     // Nur zusammen mit dem Chat, also nicht in Zwischensequenzen oder ohne Charakter.
     public override bool DrawConditions() => chat.IsShown;
 
+    protected override bool IsCompact => configuration.CompactLook;
+
     public override void PreDraw()
     {
         Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize
@@ -178,7 +180,7 @@ public sealed class SnooperWindow : ThemedWindow
         var scale = ImGuiHelpers.GlobalScale;
         var cursor = ImGui.GetCursorPos();
         var windowSize = ImGui.GetWindowSize();
-        var edge = 5 * scale;
+        var edge = Math.Min(5 * scale, ImGui.GetStyle().WindowPadding.Y);
 
         ImGui.SetCursorPos(new Vector2(0, below ? windowSize.Y - edge : 0));
         ImGui.InvisibleButton("##resize", new Vector2(windowSize.X, edge));

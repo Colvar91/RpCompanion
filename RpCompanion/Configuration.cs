@@ -58,6 +58,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Verschieben und Größenänderung des Chatfensters sperren.</summary>
     public bool LockWindow { get; set; }
 
+    /// <summary>Chat, Schreibfenster und Snooper eckig und mit kleineren Abständen.</summary>
+    public bool CompactLook { get; set; }
+
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
 
@@ -95,6 +98,31 @@ public sealed class Configuration : IPluginConfiguration
         {
             SplitOldChoices();
             Version = 3;
+        }
+
+        if (Version < 4)
+        {
+            SplitGameMessages();
+            Version = 4;
+        }
+    }
+
+    // Version 3 fasste "System, Fehler, FC-Anmeldungen" und "Beute, Handwerk, NPCs" noch zusammen.
+    private void SplitGameMessages()
+    {
+        foreach (var channels in Tabs.Select(tab => tab.Channels))
+        {
+            if (channels.Contains(ChatChannelKind.System))
+                channels.UnionWith([ChatChannelKind.Error, ChatChannelKind.CompanyNotice]);
+
+            if (channels.Contains(ChatChannelKind.Other))
+            {
+                channels.UnionWith(
+                [
+                    ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting,
+                    ChatChannelKind.Npc, ChatChannelKind.Dice,
+                ]);
+            }
         }
     }
 

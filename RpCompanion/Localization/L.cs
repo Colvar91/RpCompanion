@@ -53,6 +53,10 @@ public static class L
     public static string Unread(int count) => T(
         $"{count} ungelesen", $"{count} unread", $"{count} non lu(s)", $"未読 {count}件");
 
+    public static string MoreTells(int count) => T(
+        $"Weitere Flüstergespräche: {count}", $"More conversations: {count}",
+        $"Autres conversations : {count}", $"その他の会話：{count}件");
+
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 
@@ -134,6 +138,15 @@ public static class L
     public static string OnlyScene(int count) => T(
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
+
+    public static string CompactLook => T(
+        "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
+
+    public static string CompactLookHint => T(
+        "Chat, Schreibfenster und Snooper ohne Rundungen und mit kleineren Abständen; so passt mehr Text hinein.",
+        "Chat, writing window and snooper without rounded corners and with less spacing, so more text fits.",
+        "Chat, fenêtre d'écriture et espion sans arrondis et avec moins d'espace : plus de texte y tient.",
+        "チャット、作成ウィンドウ、スヌーパーの角丸をなくし、余白を減らしてより多くの文字を表示します。");
 
     // Vorschau und RP-Zeichen
     public static string ShowInputPreview => T(
@@ -559,12 +572,28 @@ public static class L
     public static string Echo => T("Echo", "Echo", "Écho", "エコー");
 
     public static string SystemMessages => T(
-        "System, Fehler, FC-Anmeldungen", "System, errors, FC logins", "Système, erreurs, connexions CL",
-        "システム・エラー・FCログイン");
+        "Systemmeldungen", "System messages", "Messages système", "システムメッセージ");
+
+    public static string ErrorMessages => T("Fehlermeldungen", "Error messages", "Messages d'erreur", "エラーメッセージ");
+
+    public static string CompanyNotices => T(
+        "FC: Anmeldungen und Mitteilungen", "FC logins and notices", "CL : connexions et annonces", "FCのログイン・お知らせ");
+
+    public static string LootMessages => T("Beute", "Loot", "Butin", "戦利品");
+
+    public static string ExperienceMessages => T(
+        "Erfahrung und Stufen", "Experience and levels", "Expérience et niveaux", "経験値・レベル");
+
+    public static string CraftingMessages => T(
+        "Handwerk und Sammeln", "Crafting and gathering", "Artisanat et récolte", "製作・採集");
+
+    public static string NpcMessages => T("NPCs", "NPCs", "PNJ", "NPC");
+
+    public static string DiceMessages => T("Würfeln (/random)", "Dice rolls (/random)", "Dés (/random)", "ダイス（/random）");
 
     public static string OtherMessages => T(
-        "Übriges: Beute, Handwerk, NPCs", "Other: loot, crafting, NPCs", "Divers : butin, artisanat, PNJ",
-        "その他：戦利品・製作・NPC");
+        "Übriges: Gehilfen, Gruppensuche …", "Other: retainers, party finder …", "Divers : servants, recherche d'équipe…",
+        "その他：リテイナー・パーティ募集など");
 
     public static string GroupRoleplay => T("Rollenspiel", "Roleplay", "Jeu de rôle", "ロールプレイ");
 

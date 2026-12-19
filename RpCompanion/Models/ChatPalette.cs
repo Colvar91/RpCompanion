@@ -108,8 +108,8 @@ public static class ChatPalette
         ChatChannelKind.Party or ChatChannelKind.Alliance or ChatChannelKind.PvpTeam => ChatColor.Party,
         ChatChannelKind.Tell => ChatColor.Tell,
         ChatChannelKind.FreeCompany => ChatColor.FreeCompany,
-        ChatChannelKind.Echo or ChatChannelKind.System or ChatChannelKind.Battle or ChatChannelKind.Other =>
-            ChatColor.System,
+        ChatChannelKind.Echo => ChatColor.System,
+        _ when ChatChannels.IsGameMessage(type) => ChatColor.System,
 
         // Neulingenhilfe und alle Kontaktkreise.
         _ => ChatColor.Linkshell,

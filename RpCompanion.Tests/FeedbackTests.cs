@@ -24,28 +24,41 @@ public static class FeedbackTests
 
         Case("Plugin", 1, ChatChannelKind.System);
         Case("System", 57, ChatChannelKind.System);
-        Case("Fehler", 60, ChatChannelKind.System);
-        Case("FC-Anmeldung", 70, ChatChannelKind.System);
+        Case("Fehler", 60, ChatChannelKind.Error);
+        Case("FC-Anmeldung", 70, ChatChannelKind.CompanyNotice);
+        Case("FC-Mitteilung", 69, ChatChannelKind.CompanyNotice);
         Case("Spielleiter", 80, ChatChannelKind.System);
         Case("Schaden", 41, ChatChannelKind.Battle);
         Case("Schwächung endet", 49, ChatChannelKind.Battle);
         Case("Kampfsystem", 58, ChatChannelKind.Battle);
-        Case("Beute", 62, ChatChannelKind.Other);
-        Case("Handwerk", 66, ChatChannelKind.Other);
-        Case("NPC", 61, ChatChannelKind.Other);
+        Case("Beute", 62, ChatChannelKind.Loot);
+        Case("Erfahrung", 64, ChatChannelKind.Experience);
+        Case("Handwerk", 66, ChatChannelKind.Crafting);
+        Case("Sammeln", 67, ChatChannelKind.Crafting);
+        Case("NPC", 61, ChatChannelKind.Npc);
+        Case("Würfeln", 74, ChatChannelKind.Dice);
+        Case("Gehilfe", 71, ChatChannelKind.Other);
         Case("Unbekanntes", 120, ChatChannelKind.Other);
 
         // In den oberen Bits steht, wen es betrifft.
         Case("Schaden an anderen", 0x12a9, ChatChannelKind.Battle);
-        Case("Handwerk anderer", 0x2042, ChatChannelKind.Other);
+        Case("Handwerk anderer", 0x2042, ChatChannelKind.Crafting);
 
         // Spielerkanäle bleiben, wie sie waren, auch die mit hohen Nummern.
         Case("Sagen", 10, ChatChannelKind.Say);
         Case("Echo", 56, ChatChannelKind.Echo);
         Case("Weltenübergreifend 2", 101, ChatChannelKind.Cwls2);
 
+        // Jede Art hat ihr eigenes Häkchen und ihren eigenen Namen.
+        Check.Equal("Meldungsart: keine doppelt", ChatChannels.GameMessages.Distinct().Count(), ChatChannels.GameMessages.Count);
+        Check.Equal("Meldungsart: Namen verschieden",
+            ChatChannels.GameMessages.Select(ChatChannels.LabelOf).Distinct().Count(), ChatChannels.GameMessages.Count);
+
         foreach (var type in Enum.GetValues<XivChatType>())
         {
+            if (ChatChannels.IsGameMessage(type))
+                Check.True($"Meldungsart: {type} hat ein Häkchen", ChatChannels.GameMessages.Contains(ChatChannels.KindOf(type)));
+
             var isSystem = ChatCategories.Of(type) == ChatCategory.System;
             Check.Equal($"Meldungsart: {type} Kategorie", isSystem,
                 type == XivChatType.Echo || ChatChannels.IsGameMessage(type));
@@ -70,7 +83,7 @@ public static class FeedbackTests
         // 28 = System, bis Version 2 samt Kampflog und Übrigem.
         var old = Load("{\"Version\":2,\"HideRpMarkers\":true,\"Tabs\":[{\"Name\":\"A\",\"Channels\":[0,28]},{\"Name\":\"B\",\"Channels\":[0]}]}");
         Check.True("Umstellung: Tab zeigt weiter alles",
-            old.Tabs[0].Channels.SetEquals([ChatChannelKind.Say, ChatChannelKind.System, ChatChannelKind.Battle, ChatChannelKind.Other]));
+            old.Tabs[0].Channels.SetEquals(ChatChannels.GameMessages.Prepend(ChatChannelKind.Say)));
         Check.True("Umstellung: andere Tabs unverändert", old.Tabs[1].Channels.SetEquals([ChatChannelKind.Say]));
         Check.True("Umstellung: alle Zeichen weiter verborgen", old.HiddenMarkers.SetEquals(HighlightSegmenter.AllMarks));
         Check.True("Umstellung: alter Schalter erledigt", !old.HideRpMarkers);
@@ -82,6 +95,18 @@ public static class FeedbackTests
         Check.True("Umstellung: Kampflog bleibt abgewählt", !again.Tabs[0].Channels.Contains(ChatChannelKind.Battle));
         Check.True("Umstellung: Zeichen bleibt sichtbar", !again.HiddenMarkers.Contains(RpMark.Quote));
         Check.Equal("Umstellung: übrige verborgen", again.HiddenMarkers.Count, 3);
+
+        // Aus 0.5.9.0: 28 = System samt Fehlern und FC, 29 = Kampf, 30 = Beute, Handwerk, NPCs.
+        var grouped = Load("{\"Version\":3,\"Tabs\":[{\"Name\":\"A\",\"Channels\":[28]},{\"Name\":\"B\",\"Channels\":[30]},{\"Name\":\"C\",\"Channels\":[29]}]}");
+        Check.True("Umstellung: nur System", grouped.Tabs[0].Channels.SetEquals(
+            [ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.CompanyNotice]));
+        Check.True("Umstellung: nur Übriges", grouped.Tabs[1].Channels.SetEquals(
+            [ChatChannelKind.Other, ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting, ChatChannelKind.Npc, ChatChannelKind.Dice]));
+        Check.True("Umstellung: nur Kampf", grouped.Tabs[2].Channels.SetEquals([ChatChannelKind.Battle]));
+
+        grouped.Tabs[0].Channels.Remove(ChatChannelKind.Error);
+        Check.True("Umstellung: einzeln abgewählt bleibt es",
+            !Load(JsonConvert.SerializeObject(grouped)).Tabs[0].Channels.Contains(ChatChannelKind.Error));
 
         Check.Equal("Neu: anfangs nichts verborgen", Load("{}").HiddenMarkers.Count, 0);
         Check.True("Neu: System-Tab zeigt alle Meldungen",

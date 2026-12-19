@@ -1,9 +1,9 @@
 namespace RpCompanion.Models;
 
 /// <summary>
-/// Hält den Verlauf klein. Gespräche, Systemmeldungen und der Rest (Kampf, Beute, Handwerk)
-/// haben je ihre eigene Obergrenze, damit ein Kampf weder das Gespräch davor noch eine
-/// Anmeldung in der Gesellschaft verdrängt.
+/// Hält den Verlauf klein. Gespräche, seltene Meldungen (System, Gesellschaft, Würfeln) und
+/// der laute Rest (Kampf, Fehler, Beute, Handwerk) haben je ihre eigene Obergrenze, damit
+/// ein Kampf weder das Gespräch davor noch eine Anmeldung in der Gesellschaft verdrängt.
 /// </summary>
 public static class HistoryLimit
 {
@@ -32,8 +32,8 @@ public static class HistoryLimit
 
     private static int GroupOf(ChatEntry entry) => ChatChannels.KindOf(entry.Type) switch
     {
-        ChatChannelKind.System => 1,
-        ChatChannelKind.Battle or ChatChannelKind.Other => 2,
+        ChatChannelKind.System or ChatChannelKind.CompanyNotice or ChatChannelKind.Dice => 1,
+        _ when ChatChannels.IsGameMessage(entry.Type) => 2,
         _ => 0,
     };
 }

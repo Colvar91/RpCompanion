@@ -22,6 +22,23 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.10.0", new DateOnly(2026, 12, 19),
+            new Change(
+                "Die Meldungen des Spiels sind in den Tabs jetzt alle einzeln wählbar: System, Fehler, FC-Anmeldungen, Kampflog, Beute, Erfahrung, Handwerk, NPCs, Würfeln (/random) und Übriges. Bestehende Tabs zeigen weiter dasselbe.",
+                "The game's messages can now all be chosen individually for each tab: system, errors, FC logins, battle log, loot, experience, crafting, NPCs, dice rolls (/random) and other. Existing tabs keep showing the same.",
+                "Les messages du jeu se choisissent maintenant tous un par un dans les onglets : système, erreurs, connexions de la CL, combat, butin, expérience, artisanat, PNJ, dés (/random) et divers. Les onglets existants affichent toujours la même chose.",
+                "ゲームのメッセージをタブごとに一つずつ選べるようになりました：システム、エラー、FCログイン、バトルログ、戦利品、経験値、製作、NPC、ダイス（/random）、その他。既存のタブの表示は変わりません。"),
+            new Change(
+                "Passen nicht alle Flüstergespräche in die Tab-Leiste, klappt ein Knopf (etwa „+5“) die übrigen aus: mit vollem Namen, Zahl der ungelesenen Nachrichten und Kreuz zum Schließen.",
+                "If not all tell conversations fit into the tab bar, a button (such as \"+5\") unfolds the rest: with full names, the number of unread messages and a cross to close them.",
+                "Si toutes les conversations privées ne tiennent pas dans la barre d'onglets, un bouton (par exemple « +5 ») déplie les autres : avec nom complet, nombre de messages non lus et croix pour les fermer.",
+                "Tellの会話がタブバーに収まらないときは、ボタン（例：「+5」）で残りを一覧表示できます。フルネーム、未読数、閉じるための×付きです。"),
+            new Change(
+                "Neu in den Einstellungen unter Anzeige: „Eckig und kompakt“. Chat, Schreibfenster und Snooper verlieren ihre Rundungen und bekommen kleinere Abstände, so passt mehr Text hinein.",
+                "New in the display settings: \"Square and compact\". The chat, writing window and snooper lose their rounded corners and get less spacing, so more text fits.",
+                "Nouveau dans les réglages d'affichage : « Carré et compact ». Le chat, la fenêtre d'écriture et l'espion perdent leurs arrondis et ont moins d'espace : plus de texte y tient.",
+                "表示設定に「角ばったコンパクト表示」を追加。チャット、作成ウィンドウ、スヌーパーの角丸がなくなり、余白が減ってより多くの文字を表示できます。")),
+
         new("0.5.9.0", new DateOnly(2026, 12, 19),
             new Change(
                 "Systemmeldungen, Kampflog und Übriges (Beute, Handwerk, NPCs) sind in den Tabs jetzt getrennt wählbar. Ein Kampf verdrängt auch keine Systemmeldungen mehr aus dem Verlauf, etwa FC-Anmeldungen.",

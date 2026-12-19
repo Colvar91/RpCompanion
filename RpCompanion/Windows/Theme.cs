@@ -51,28 +51,38 @@ public static class Theme
 
     private const int StyleVars = 11;
 
-    public static void Push()
+    /// <summary>Das Fenster, das gerade gezeichnet wird, ist eckig und kompakt.</summary>
+    public static bool Compact { get; private set; }
+
+    /// <summary>Rundung selbst gezeichneter Flächen wie Tabs und Symbolknöpfe.</summary>
+    public static float SmallRounding => Compact ? 0 : 4 * ImGuiHelpers.GlobalScale;
+
+    /// <param name="compact">Ohne Rundungen und mit kleineren Abständen.</param>
+    public static void Push(bool compact = false)
     {
+        Compact = compact;
         var scale = ImGuiHelpers.GlobalScale;
+        var round = compact ? 0f : scale;
 
         foreach (var (slot, color) in Colors)
             ImGui.PushStyleColor(slot, color);
 
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, WindowRounding * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 7f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 7f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 8f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 5f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 6f * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(9f, 9f) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(9f, 5f) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(8f, 6f) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 10f * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, WindowRounding * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 7f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 6f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 7f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 8f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 5f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 6f * round);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, (compact ? new Vector2(5f, 4f) : new Vector2(9f, 9f)) * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, (compact ? new Vector2(6f, 3f) : new Vector2(9f, 5f)) * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, (compact ? new Vector2(6f, 3f) : new Vector2(8f, 6f)) * scale);
+        ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, (compact ? 8f : 10f) * scale);
     }
 
     public static void Pop()
     {
+        Compact = false;
         ImGui.PopStyleVar(StyleVars);
         ImGui.PopStyleColor(Colors.Length);
     }
@@ -98,6 +108,9 @@ public static class Theme
 /// <summary>Basis aller Fenster: wendet das Design an.</summary>
 public abstract class ThemedWindow(string name) : Window(name)
 {
+    /// <summary>Eckig und mit kleineren Abständen; nur die Chatfenster bieten das an.</summary>
+    protected virtual bool IsCompact => false;
+
     // PreDraw/PostDraw, weil Rundungen und Ränder schon beim Öffnen des Fensters gelten müssen.
     public override void PreDraw()
     {
@@ -109,7 +122,7 @@ public abstract class ThemedWindow(string name) : Window(name)
         IsClickthrough = false;
 
         ScreenClamp.Apply(WindowName);
-        Theme.Push();
+        Theme.Push(IsCompact);
     }
 
     public override void PostDraw() => Theme.Pop();

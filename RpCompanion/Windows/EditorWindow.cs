@@ -71,6 +71,11 @@ public sealed class EditorWindow : ThemedWindow
 
     public override bool DrawConditions() => isVisible();
 
+    /// <summary>Eckig und kompakt wie der Chat; setzt das Chatfenster.</summary>
+    public Func<bool> CompactLook { get; init; } = () => false;
+
+    protected override bool IsCompact => CompactLook();
+
     public override void PreDraw()
     {
         // Beim ersten Mal in der Mitte, danach dort, wohin man es geschoben hat.

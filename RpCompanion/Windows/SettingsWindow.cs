@@ -309,6 +309,8 @@ public sealed class SettingsWindow : ThemedWindow
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
+        Toggle(L.CompactLook, configuration.CompactLook, v => configuration.CompactLook = v);
+        Hint(L.CompactLookHint);
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
         Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);

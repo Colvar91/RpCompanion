@@ -90,9 +90,7 @@ public sealed class ChatTab
             kind => kind is >= ChatChannelKind.FreeCompany and <= ChatChannelKind.Cwls8));
 
     public static ChatTab SystemMessages() => Create(
-        TabPreset.System,
-        false,
-        ChatChannelKind.Echo, ChatChannelKind.System, ChatChannelKind.Battle, ChatChannelKind.Other);
+        TabPreset.System, false, ChatChannels.GameMessages.Prepend(ChatChannelKind.Echo));
 
     public static IEnumerable<ChatTab> Defaults() =>
         [All(), Roleplay(), Group(), Tell(), Community(), SystemMessages()];

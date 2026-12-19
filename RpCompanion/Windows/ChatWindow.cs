@@ -80,7 +80,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.isInCutscene = isInCutscene;
         this.areas = areas;
         inputBar = new ChatInputBar(chatSender, saveConfiguration) { DisplayName = mask.Name };
-        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas);
+        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas)
+        {
+            CompactLook = () => configuration.CompactLook,
+        };
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -157,6 +160,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     // Im Titelmenü und in der Charakterauswahl gibt es keinen Chat.
     public override bool DrawConditions() =>
         isLoggedIn() && !isInCutscene();
+
+    protected override bool IsCompact => configuration.CompactLook;
 
     public override void PreDraw()
     {
@@ -573,12 +578,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             return;
 
         var scale = ImGuiHelpers.GlobalScale;
-        var left = ImGui.GetWindowPos().X + 2 * scale;
+        var (inset, thickness) = Theme.Compact ? (scale, 2 * scale) : (2 * scale, 3 * scale);
+        var left = ImGui.GetWindowPos().X + inset;
         var bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
         var color = mention ? Theme.Gold : Theme.Accent;
         var draw = ImGui.GetWindowDrawList();
 
-        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + 3 * scale, bottom), ImGui.GetColorU32(color));
+        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + thickness, bottom), ImGui.GetColorU32(color));
 
         if (mention)
         {
