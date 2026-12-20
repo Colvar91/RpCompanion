@@ -159,6 +159,7 @@ public sealed class SnooperWindow : ThemedWindow
     public override void Draw()
     {
         FrameTiming.Mark("Schreibfenster");
+        using var font = fonts.Push(0);
 
         // Auch hier sollen Tooltips des Spiels nicht aufgehen.
         ChatWindow.ReportArea(areas, "snooper");

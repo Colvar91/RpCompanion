@@ -464,6 +464,18 @@ public static class L
         "La taille du texte se règle par onglet dans « Onglets ».",
         "文字サイズは「チャットタブ」でタブごとに設定します。");
 
+    public static string SharpFont => T(
+        "Schrift, die in jeder Größe scharf ist",
+        "Font that stays sharp at every size",
+        "Police nette à toutes les tailles",
+        "どの文字サイズでも鮮明なフォントを使う");
+
+    public static string SharpFontHint => T(
+        "Die Spielschrift gibt es nur in wenigen Größen, dazwischen wirkt sie verwaschen. Ausgeschaltet nimmt der Chat die Schrift aus Dalamud. Hast du dort eine eigene gewählt, gilt immer diese.",
+        "The game's font only exists in a few sizes and looks blurry in between. When off, the chat uses the font from Dalamud. If you picked your own font there, it is always used.",
+        "La police du jeu n'existe qu'en quelques tailles et paraît floue entre celles-ci. Désactivé, le chat utilise la police de Dalamud. Si vous y avez choisi votre propre police, c'est toujours elle qui est utilisée.",
+        "ゲームのフォントは一部のサイズしかなく、その間ではぼやけて見えます。オフにするとDalamudのフォントを使います。Dalamudで独自のフォントを選んでいる場合は、常にそれが使われます。");
+
     public static string ColorsHeading => T("Farben", "Colours", "Couleurs", "色");
 
     public static string ColorName(ChatColor color) => color switch

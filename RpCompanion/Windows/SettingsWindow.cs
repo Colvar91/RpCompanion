@@ -54,6 +54,7 @@ public sealed class SettingsWindow : ThemedWindow
         string imageDirectory,
         ChatArchive archive,
         CharacterSettingsStore characterSettings,
+        ChatFonts fonts,
         Func<string?> characterName)
         : base("RP Companion###RpCompanionSettings")
     {
@@ -62,7 +63,7 @@ public sealed class SettingsWindow : ThemedWindow
         this.archive = archive;
         this.textures = textures;
         this.imageDirectory = imageDirectory;
-        tabsPage = new TabsPage(configuration, saveConfiguration);
+        tabsPage = new TabsPage(configuration, saveConfiguration, fonts);
         this.characterSettings = characterSettings;
         this.characterName = characterName;
         banner = new AnimatedBanner(textures, imageDirectory);
@@ -361,12 +362,14 @@ public sealed class SettingsWindow : ThemedWindow
 
         Toggle(L.CompactLook, configuration.CompactLook, v => configuration.CompactLook = v);
         Hint(L.CompactLookHint);
+        Toggle(L.SharpFont, configuration.SharpFont, v => configuration.SharpFont = v);
+        Hint(L.SharpFontHint);
+        Hint(L.FontSizeHint);
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
         Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);
         Hint(L.HideNamesHint);
         DrawHiddenMarkers();
-        Hint(L.FontSizeHint);
 
         DrawColors();
 

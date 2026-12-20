@@ -19,7 +19,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     // Höhe der Vorschau in diesem Bild, berechnet in HeightFor.
     private float previewHeight;
-    private (string Text, float Width, int Lines)? cachedLines;
+    private (string Text, float Width, ImFontPtr Font, int Lines)? cachedLines;
 
     // Das Aufteilen langer Texte nur neu rechnen, wenn sich etwas geändert hat.
     private (string Text, SplitResult Result)? cachedSplit;
@@ -70,13 +70,14 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         var style = ImGui.GetStyle();
         var width = Math.Max(1f, ImGui.GetContentRegionAvail().X - 2 * style.WindowPadding.X - style.ScrollbarSize);
         var text = SendChannels.Compose(input, tab.SendCommand);
-        if (cachedLines is not { } known || known.Text != text || Math.Abs(known.Width - width) > 0.5f)
+        var font = ImGui.GetFont();
+        if (cachedLines is not { } known || known.Text != text || known.Font != font || Math.Abs(known.Width - width) > 0.5f)
         {
             var runs = TextLayout.Wrap(
                 HighlightSegmenter.Input(text, colors: tab.RpColors, quotes: ChatColors.QuotesEverywhere).Segments,
                 width,
                 part => ImGui.CalcTextSize(part).X);
-            known = (text, width, runs.Count == 0 ? 1 : runs.Max(run => run.Line) + 1);
+            known = (text, width, font, runs.Count == 0 ? 1 : runs.Max(run => run.Line) + 1);
             cachedLines = known;
         }
 

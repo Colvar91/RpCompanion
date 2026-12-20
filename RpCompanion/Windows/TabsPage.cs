@@ -53,13 +53,18 @@ public sealed class TabsPage
 
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
+    private readonly ChatFonts fonts;
 
     private Guid selectedId;
 
-    public TabsPage(Configuration configuration, Action saveConfiguration)
+    // Während man am Regler zieht; gilt erst beim Loslassen.
+    private int? draggedSize;
+
+    public TabsPage(Configuration configuration, Action saveConfiguration, ChatFonts fonts)
     {
         this.configuration = configuration;
         this.saveConfiguration = saveConfiguration;
+        this.fonts = fonts;
     }
 
     public void Select(Guid tabId) => selectedId = tabId;
@@ -239,17 +244,33 @@ public sealed class TabsPage
 
     private void DrawFontSize(ChatTab tab)
     {
-        using var combo = ImRaii.Combo(L.FontSize, ChatFonts.Label(tab.FontSize));
-        if (!combo.Success)
-            return;
-
-        foreach (var size in ChatFonts.Sizes)
+        var size = draggedSize ?? (tab.FontSize == 0 ? fonts.DefaultSize : tab.FontSize);
+        if (ImGui.SliderInt(
+                L.FontSize, ref size, ChatFonts.MinSize, ChatFonts.MaxSize, "%d px", ImGuiSliderFlags.AlwaysClamp))
         {
-            if (ImGui.Selectable(ChatFonts.Label(size), size == tab.FontSize))
+            draggedSize = size;
+        }
+
+        // Erst beim Loslassen: Jede Größe wird eigens geladen.
+        if (ImGui.IsItemDeactivated())
+        {
+            if (draggedSize is { } chosen && chosen != tab.FontSize)
             {
-                tab.FontSize = size;
+                tab.FontSize = chosen;
                 saveConfiguration();
             }
+
+            draggedSize = null;
+        }
+
+        if (tab.FontSize == 0)
+            return;
+
+        ImGui.SameLine();
+        if (ImGui.Button(L.DefaultSize))
+        {
+            tab.FontSize = 0;
+            saveConfiguration();
         }
     }
 

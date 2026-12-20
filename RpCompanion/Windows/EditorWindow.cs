@@ -27,6 +27,7 @@ public sealed class EditorWindow : ThemedWindow
     private readonly Func<bool> isVisible;
     private readonly ChatScreenAreas areas;
     private readonly InputCompletion completion;
+    private readonly ChatFonts fonts;
 
     private ChatTab? target;
     private bool focusRequested;
@@ -40,7 +41,8 @@ public sealed class EditorWindow : ThemedWindow
         Func<bool> isEnabled,
         Func<bool> isVisible,
         ChatScreenAreas areas,
-        InputCompletion completion)
+        InputCompletion completion,
+        ChatFonts fonts)
         : base("RP Editor###RpCompanionEditor")
     {
         this.inputBar = inputBar;
@@ -48,6 +50,7 @@ public sealed class EditorWindow : ThemedWindow
         this.isVisible = isVisible;
         this.areas = areas;
         this.completion = completion;
+        this.fonts = fonts;
 
         Flags = BaseFlags;
         Size = new Vector2(460, 170);
@@ -94,6 +97,7 @@ public sealed class EditorWindow : ThemedWindow
     public override void Draw()
     {
         ChatWindow.ReportArea(areas, "editor");
+        using var font = fonts.Push(0);
 
         if (target is null)
             return;

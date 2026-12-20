@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.13.0", new DateOnly(2026, 12, 20),
+            new Change(
+                "Der Chat hat eine neue Schrift, die in jeder Größe scharf bleibt. Die Schriftgröße lässt sich je Tab jetzt frei von 10 bis 48 px einstellen. Wer die Spielschrift lieber mag, schaltet sie unter Aussehen wieder ein.",
+                "The chat has a new font that stays sharp at every size. The font size can now be set freely for each tab, from 10 to 48 px. If you prefer the game's font, you can switch back in the appearance settings.",
+                "Le chat a une nouvelle police, nette à toutes les tailles. La taille du texte se règle maintenant librement pour chaque onglet, de 10 à 48 px. Si vous préférez la police du jeu, vous pouvez y revenir dans les réglages d'apparence.",
+                "チャットのフォントを、どのサイズでも鮮明なものに変更しました。文字サイズはタブごとに10～48pxの範囲で自由に設定できます。ゲームのフォントに戻すには、外観の設定で切り替えてください。")),
+
         new("0.5.12.0", new DateOnly(2026, 12, 20),
             new Change(
                 "Neu: das Übersetzungswörterbuch des Spiels. Ein Wort schreiben und Tab drücken, etwa \"Hallo\" oder einen Ort; jeder liest den Begriff in der Sprache seines Spiels. Tab geht zum nächsten Vorschlag, Umschalt+Tab zurück.",

@@ -90,7 +90,12 @@ public sealed class Plugin : IDalamudPlugin
         completionData.Preload();
         chatSender = new ChatSender(Framework, ClientState, Log, () => completionData.Phrases);
         chatLog.Received += chatSender.OnReceived;
-        fonts = new ChatFonts(PluginInterface.UiBuilder.FontAtlas);
+        fonts = new ChatFonts(
+            PluginInterface.UiBuilder,
+            DataManager,
+            Log,
+            () => configuration.SharpFont,
+            () => configuration.Tabs.Select(tab => tab.FontSize));
 
         settings = new SettingsWindow(
             configuration,
@@ -99,6 +104,7 @@ public sealed class Plugin : IDalamudPlugin
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
             archive,
             characterSettings,
+            fonts,
             () => loggedIn?.Name);
         windowSystem.AddWindow(settings);
 

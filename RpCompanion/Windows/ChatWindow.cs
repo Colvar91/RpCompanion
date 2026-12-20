@@ -85,7 +85,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         };
         Editor = new EditorWindow(
             inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas,
-            completionData.CreateCompletion(showCommands))
+            completionData.CreateCompletion(showCommands), fonts)
         {
             CompactLook = () => configuration.CompactLook,
         };
@@ -187,6 +187,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public override void Draw()
     {
         FrameTiming.Mark("Vor dem Chat");
+        using var font = fonts.Push(0);
         lastDrawTick = Environment.TickCount64;
         DrawnPosition = ImGui.GetWindowPos();
         DrawnSize = ImGui.GetWindowSize();
@@ -439,7 +440,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var width = ImGui.GetContentRegionAvail().X;
         var shape = new LineShape(
             width,
-            ImGui.CalcTextSize("Mg 0123").X,
+            ImGui.GetFont(),
             ImGui.GetFontSize(),
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,

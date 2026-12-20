@@ -73,6 +73,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Chat, Schreibfenster und Snooper eckig und mit kleineren Abständen.</summary>
     public bool CompactLook { get; set; }
 
+    /// <summary>Im Chat eine Schrift, die in jeder Größe scharf ist, statt der Spielschrift.</summary>
+    public bool SharpFont { get; set; } = true;
+
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
 
