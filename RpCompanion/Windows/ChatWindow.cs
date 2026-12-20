@@ -20,8 +20,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
     private readonly ItemTooltip itemTooltip;
-    private readonly ChatMenu chatMenu;
-    private readonly ChatActions chatActions;
+    private readonly MessageClicks clicks;
     private readonly Scene scene;
     private readonly NameMask mask;
     private readonly ConversationList conversations = new();
@@ -42,8 +41,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     // Aus dem Spiel gewünschtes Gespräch, wird beim nächsten Zeichnen geöffnet.
     private (string Name, string? World)? requestedWhisper;
 
-    // Rechte Taste auf dem Verlauf gedrückt; Kameradrehen beginnt woanders.
-    private bool rightPressedOnChat;
+    // Die neueste Nummer zur zuletzt gesehenen Liste; sie ändert sich nur mit einer neuen Liste.
+    private (IReadOnlyList<ChatEntry>? Entries, long Id) latest;
 
     private long lastDrawTick;
     private long lastTypingTick;
@@ -60,6 +59,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ChatActions chatActions,
         Scene scene,
         NameMask mask,
+        CompletionData completionData,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
         ChatScreenAreas areas)
@@ -72,15 +72,20 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.settings = settings;
         this.fonts = fonts;
         this.itemTooltip = itemTooltip;
-        this.chatMenu = chatMenu;
-        this.chatActions = chatActions;
+        clicks = new MessageClicks(chatMenu, chatActions);
         this.scene = scene;
         this.mask = mask;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         this.areas = areas;
-        inputBar = new ChatInputBar(chatSender, saveConfiguration) { DisplayName = mask.Name };
-        Editor = new EditorWindow(inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas)
+        var showCommands = () => configuration.ShowCommandHelp;
+        inputBar = new ChatInputBar(chatSender, saveConfiguration, completionData.CreateCompletion(showCommands))
+        {
+            DisplayName = mask.Name,
+        };
+        Editor = new EditorWindow(
+            inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas,
+            completionData.CreateCompletion(showCommands))
         {
             CompactLook = () => configuration.CompactLook,
         };
@@ -150,8 +155,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public void RequestWhisper(string name, string? world)
     {
         if (WantsToReplaceNativeChat)
-            requestedWhisper = (name, world is { Length: > 0 } ? world : null);
+            OpenWhisper(name, world);
     }
+
+    /// <summary>Öffnet das Gespräch beim nächsten Zeichnen, etwa aus dem Snooper.</summary>
+    public void OpenWhisper(string name, string? world) =>
+        requestedWhisper = (name, world is { Length: > 0 } ? world : null);
 
     // Ohne Chatfenster gäbe es weder Rückmeldung zum Senden noch Tabs.
     public override void OnClose() => Editor.IsOpen = false;
@@ -369,8 +378,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         var state = StateOf(tab, entries);
         return tab.ShowUnread && tab.Id != activeTabId
-            ? entries.Count(entry => entry.LastId > state.SeenId && tab.Shows(entry.Type) && !entry.IsDivider
-                && !scene.Hides(entry))
+            ? state.CountUnread(
+                entries,
+                (tab.Channels.Count, scene.Version),
+                entry => tab.Shows(entry.Type) && !entry.IsDivider && !scene.Hides(entry))
             : 0;
     }
 
@@ -384,8 +395,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
 
         return conversation.Tab.Id != activeTabId
-            ? entries.Count(entry => entry.LastId > state.SeenId
-                && entry.Type == XivChatType.TellIncoming && conversation.Shows(entry))
+            ? state.CountUnread(
+                entries, default, entry => entry.Type == XivChatType.TellIncoming && conversation.Shows(entry))
             : 0;
     }
 
@@ -475,18 +486,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (hoveredLink is ItemLink item)
             itemTooltip.Draw(item.ItemId, item.IsHq);
 
-        if (hoveredEntry is not null)
-        {
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right))
-                rightPressedOnChat = true;
-
-            HandleClick(hoveredLink, hoveredEntry);
-        }
-
-        if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
-            rightPressedOnChat = false;
-
-        chatMenu.Draw(player => Whisper(player.Name, player.World, entries));
+        clicks.Handle(hoveredEntry, hoveredLink, player => Whisper(player.Name, player.World, entries));
 
         if (state.Following)
             ImGui.SetScrollHereY(1f);
@@ -603,41 +603,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         _ => null,
     };
 
-    /// <summary>
-    /// Rechtsklick öffnet das Menü. Linksklick zeigt Karte und Gruppensuche direkt,
-    /// bei Namen, Gegenständen und Webadressen ebenfalls das Menü.
-    /// </summary>
-    private void HandleClick(ChatLink? link, ChatEntry entry)
-    {
-        if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
-        {
-            if (rightPressedOnChat && ImGui.GetMouseDragDelta(ImGuiMouseButton.Right).LengthSquared() == 0)
-                chatMenu.Open(link, entry);
-
-            return;
-        }
-
-        // Wer mit der Maus das Fenster verschiebt, klickt nichts an.
-        if (link is null || !ImGui.IsMouseReleased(ImGuiMouseButton.Left)
-            || ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).LengthSquared() > 0)
-        {
-            return;
-        }
-
-        switch (link)
-        {
-            case MapLink map:
-                chatActions.ShowOnMap(map);
-                break;
-            case PartyLink party:
-                chatActions.ShowPartyListing(party);
-                break;
-            default:
-                chatMenu.Open(link, entry);
-                break;
-        }
-    }
-
     private void Whisper(string name, string? world, IReadOnlyList<ChatEntry> entries)
     {
         activeTabId = conversations.OpenWith(name, world, LatestId(entries)).Tab.Id;
@@ -645,8 +610,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     }
 
     // Ein weiter oben stehender Block kann den neuesten Teil enthalten.
-    private static long LatestId(IReadOnlyList<ChatEntry> entries) =>
-        entries.Count > 0 ? entries.Max(entry => entry.LastId) : 0;
+    private long LatestId(IReadOnlyList<ChatEntry> entries)
+    {
+        if (!ReferenceEquals(latest.Entries, entries))
+            latest = (entries, entries.Count > 0 ? entries.Max(entry => entry.LastId) : 0);
+
+        return latest.Id;
+    }
 
     private void DrawOptions()
     {
@@ -700,5 +670,27 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         public IReadOnlyList<ChatEntry> Drawn { get; set; } = [];
 
         public LineShape Shape { get; set; }
+
+        // Das letzte Ergebnis von CountUnread und wofür es gilt.
+        private IReadOnlyList<ChatEntry>? countedEntries;
+        private (long SeenId, (int, int) Filter) countedFor;
+        private int unread;
+
+        /// <summary>
+        /// Zählt Ungelesenes nur neu, wenn sich etwas geändert hat, statt in jedem Bild den
+        /// ganzen Verlauf durchzugehen.
+        /// </summary>
+        /// <param name="filter">Ändert sich, sobald <paramref name="counts"/> anders entscheidet.</param>
+        public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int) filter, Func<ChatEntry, bool> counts)
+        {
+            if (!ReferenceEquals(countedEntries, entries) || countedFor != (SeenId, filter))
+            {
+                countedEntries = entries;
+                countedFor = (SeenId, filter);
+                unread = entries.Count(entry => entry.LastId > SeenId && counts(entry));
+            }
+
+            return unread;
+        }
     }
 }

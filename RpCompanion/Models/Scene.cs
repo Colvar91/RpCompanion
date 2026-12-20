@@ -7,23 +7,39 @@ namespace RpCompanion.Models;
 public sealed class Scene
 {
     private readonly List<(string Name, string? World)> members = [];
+    private bool onlyScene;
+
+    /// <summary>Zählt bei jeder Änderung hoch; wer Ergebnisse aufhebt, bemerkt sie daran.</summary>
+    public int Version { get; private set; }
 
     public int Count => members.Count;
 
     /// <summary>Andere in Sagen, Rufen, Schreien und Emotes ausblenden.</summary>
-    public bool OnlyScene { get; set; }
+    public bool OnlyScene
+    {
+        get => onlyScene;
+        set
+        {
+            onlyScene = value;
+            Version++;
+        }
+    }
 
     public bool Contains(string name, string? world) => members.Any(member => Same(member, name, world));
 
     public void Add(string name, string? world)
     {
-        if (!Contains(name, world))
-            members.Add((name, world));
+        if (Contains(name, world))
+            return;
+
+        members.Add((name, world));
+        Version++;
     }
 
     public void Remove(string name, string? world)
     {
         members.RemoveAll(member => Same(member, name, world));
+        Version++;
         if (members.Count == 0)
             OnlyScene = false;
     }

@@ -24,8 +24,6 @@ public readonly record struct TextSegment(string Text, bool IsHighlighted, int L
 /// </summary>
 public static class HighlightSegmenter
 {
-    private static readonly string[] EmoteCommands = ["/em ", "/me ", "/emote "];
-
     /// <summary>Alle Zeichen, die sich färben und ausblenden lassen.</summary>
     public static readonly IReadOnlyList<RpMark> AllMarks = [RpMark.Star, RpMark.Angle, RpMark.Square, RpMark.Quote];
 
@@ -43,18 +41,26 @@ public static class HighlightSegmenter
         bool colors = true,
         bool quotes = false)
     {
-        var command = EmoteCommands.FirstOrDefault(
-            candidate => text.StartsWith(candidate, StringComparison.OrdinalIgnoreCase));
+        var command = EmoteCommandLength(text);
 
         if (!colors)
-            return ((emoteByDefault && !text.StartsWith('/')) || command is not null, [new TextSegment(text, false)]);
+            return ((emoteByDefault && !text.StartsWith('/')) || command > 0, [new TextSegment(text, false)]);
 
         if (emoteByDefault && !text.StartsWith('/'))
             return (true, Speech(text));
 
-        return command is null
+        return command == 0
             ? (false, Actions(text, quotes))
-            : (true, [new TextSegment(text[..command.Length], false), .. Speech(text[command.Length..])]);
+            : (true, [new TextSegment(text[..command], false), .. Speech(text[command..])]);
+    }
+
+    /// <summary>Länge des Emote-Befehls samt Leerzeichen, 0 wenn der Text keiner ist.</summary>
+    private static int EmoteCommandLength(string text)
+    {
+        if (!text.StartsWith('/') || text.IndexOf(' ') is not (> 0 and var space))
+            return 0;
+
+        return MessageSplitter.Canonical(text[..space]) is "/em" or "/me" or "/emote" ? space + 1 : 0;
     }
 
     /// <summary>

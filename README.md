@@ -46,6 +46,7 @@ of a sentence and sent with a single press of Enter. In the chat they appear as 
 - Your own tabs and channels, and a tab for each tell conversation
 - Messages that mention you stand out, with an optional sound
 - Hover a linked item to see what it is
+- Auto-translate phrases: type a word and press Tab. Commands are suggested and explained as you type `/`
 
 <p align="center">
   <img src="docs/feature-chat.webp" alt="Chat tabs with a tell conversation, an item tooltip and a highlighted mention" width="800">

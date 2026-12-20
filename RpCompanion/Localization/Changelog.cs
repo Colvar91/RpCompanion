@@ -22,6 +22,38 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.12.0", new DateOnly(2026, 12, 20),
+            new Change(
+                "Neu: das Übersetzungswörterbuch des Spiels. Ein Wort schreiben und Tab drücken, etwa \"Hallo\" oder einen Ort; jeder liest den Begriff in der Sprache seines Spiels. Tab geht zum nächsten Vorschlag, Umschalt+Tab zurück.",
+                "New: the game's auto-translate dictionary. Type a word and press Tab, for example \"Hello\" or a place; everyone reads the phrase in their own game language. Tab moves to the next suggestion, Shift+Tab back.",
+                "Nouveau : le dictionnaire de traduction automatique du jeu. Écrivez un mot puis Tab, par exemple « Bonjour » ou un lieu ; chacun lit l'expression dans la langue de son jeu. Tab passe à la suggestion suivante, Maj+Tab revient en arrière.",
+                "新機能：ゲームの定型文辞書に対応しました。「こんにちは」や地名などを入力してTabを押すと、相手のゲームの言語で表示されます。Tabで次の候補、Shift+Tabで前の候補に移ります。"),
+            new Change(
+                "Neu: Wer einen Befehl mit / beginnt, sieht passende Befehle von Spiel und Plugins samt Erklärung. Abschaltbar unter Allgemein. Lange Nachrichten lassen sich jetzt auch mit Befehlen wie /sagen oder /gruppe aufteilen.",
+                "New: start a command with / to see matching commands from the game and your plugins, with an explanation. Can be turned off in the general settings. Long messages can now also be split when using the command names of your game language.",
+                "Nouveau : commencez une commande par / pour voir celles du jeu et de vos plugins, avec une explication. Désactivable dans les réglages généraux. Les longs messages peuvent maintenant aussi être découpés avec les noms de commandes dans la langue de votre jeu.",
+                "新機能：/ で始まるコマンドを入力すると、ゲームとプラグインの該当コマンドが説明付きで表示されます。一般設定でオフにできます。また、ゲームの言語のコマンド名を使った長文も分割できるようになりました。"),
+            new Change(
+                "Neu in den Einstellungen unter Allgemein: Die jetzigen Einstellungen lassen sich mit einem Knopf für alle anderen Charaktere übernehmen.",
+                "New in the general settings: one button applies the current settings to all your other characters.",
+                "Nouveau dans les réglages généraux : un bouton applique les réglages actuels à tous vos autres personnages.",
+                "一般設定に、現在の設定を他の全キャラクターに適用するボタンを追加しました。"),
+            new Change(
+                "Im Snooper lassen sich Namen, Gegenstände und andere Links jetzt anklicken, mit demselben Menü wie im Chat.",
+                "Names, items and other links in the snooper can now be clicked, with the same menu as in the chat.",
+                "Dans l'espion, les noms, objets et autres liens sont maintenant cliquables, avec le même menu que dans le chat.",
+                "スヌーパー内の名前やアイテムなどのリンクをクリックできるようになりました。メニューはチャットと同じです。"),
+            new Change(
+                "Der mitgelieferte RP-Tab zeigt jetzt auch Würfelergebnisse (/random).",
+                "The built-in RP tab now also shows dice rolls (/random).",
+                "L'onglet RP fourni affiche maintenant aussi les jets de dés (/random).",
+                "標準のRPタブにダイスの結果（/random）も表示されるようになりました。"),
+            new Change(
+                "Behoben: Der Snooper flackerte bei manchen Textlängen, der erste Gegenstand im Chat ließ das Spiel kurz haken, und lange Fehlermeldungen verschoben in einem schmalen Chat die Eingabezeile. Mit vollem Verlauf rechnet der Chat außerdem weniger.",
+                "Fixed: the snooper flickered with some text lengths, the first item in the chat made the game stutter briefly, and long error messages pushed the input line down in a narrow chat. The chat also does less work with a full history.",
+                "Corrigé : l'espion scintillait avec certaines longueurs de texte, le premier objet dans le chat provoquait une brève saccade, et les longs messages d'erreur décalaient la ligne de saisie dans un chat étroit. Le chat calcule aussi moins avec un historique plein.",
+                "修正：文章の長さによってスヌーパーがちらつく問題、チャットに最初のアイテムが出たときに一瞬止まる問題、狭いチャットで長いエラーが入力欄を押し下げる問題。履歴がいっぱいのときの処理も軽くなりました。")),
+
         new("0.5.11.0", new DateOnly(2026, 12, 19),
             new Change(
                 "Jeder Charakter hat jetzt seine eigenen Einstellungen, samt Tabs, Farben und Aussehen. Das geschieht von selbst: Beim ersten Einloggen übernimmt er die zuletzt benutzten, danach merkt sich das Plugin seine Änderungen. Nur die Sprache gilt für alle.",

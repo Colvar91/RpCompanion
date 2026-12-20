@@ -139,6 +139,20 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    public static string CharactersHeading => T("Charaktere", "Characters", "Personnages", "キャラクター");
+
+    public static string CopyToCharacters(int count) => T(
+        $"Für alle anderen übernehmen: {count} (Strg)", $"Apply to all others: {count} (Ctrl)",
+        $"Appliquer à tous les autres : {count} (Ctrl)", $"他の全キャラクターに適用：{count} (Ctrl)");
+
+    public static string CopiedToCharacters => T("Übernommen", "Applied", "Appliqué", "適用しました");
+
+    public static string CopyToCharactersHint => T(
+        "Überschreibt die Einstellungen deiner anderen Charaktere mit diesen, Tabs und Farben eingeschlossen. Die Namen, auf die der Chat achtet, behält jeder.",
+        "Replaces the settings of your other characters with these, including tabs and colours. Each keeps the names the chat looks out for.",
+        "Remplace les réglages de vos autres personnages par ceux-ci, onglets et couleurs compris. Chacun garde les noms que le chat surveille.",
+        "タブや色を含め、他のキャラクターの設定を現在の設定で上書きします。チャットが反応する名前はそれぞれのまま残ります。");
+
     public static string SettingsFor => T(
         "Einstellungen für", "Settings for", "Réglages de", "設定の対象：");
 
@@ -219,6 +233,24 @@ public static class L
     public static string UseWritingWindow => T(
         "Zum Schreiben ein eigenes Fenster öffnen", "Open a separate window for writing",
         "Écrire dans une fenêtre à part", "入力用のウィンドウを開く");
+
+    public static string ShowCommandHelp => T(
+        "Beim Tippen von Befehlen (/) Vorschläge und Erklärung zeigen",
+        "Show suggestions and help while typing commands (/)",
+        "Proposer et expliquer les commandes pendant la saisie (/)",
+        "コマンド（/）の入力中に候補と説明を表示する");
+
+    public static string TranslateHint => T(
+        "Übersetzbare Begriffe: ein Wort schreiben und Tab drücken. Jeder liest sie in der Sprache seines Spiels.",
+        "Auto-translate: type a word and press Tab. Everyone reads the phrase in their own game language.",
+        "Traduction automatique : écrivez un mot puis Tab. Chacun lit l'expression dans la langue de son jeu.",
+        "定型文辞書：単語を入力してTabを押すと、相手のゲームの言語で表示されます。");
+
+    public static string SuggestionHint => T(
+        "Tab: weiter, Umschalt+Tab: zurück",
+        "Tab: next, Shift+Tab: previous",
+        "Tab : suivant, Maj+Tab : précédent",
+        "Tab：次へ、Shift+Tab：前へ");
 
     // Menü zu Namen, Links und Nachrichten
     public static string TellNotToSelf => T(

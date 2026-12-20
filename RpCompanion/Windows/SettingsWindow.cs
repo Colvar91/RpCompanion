@@ -40,7 +40,9 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
+    private readonly CharacterSettingsStore characterSettings;
     private readonly Func<string?> characterName;
+    private long copiedAt = long.MinValue / 2;
     private readonly AnimatedBanner banner;
 
     private Page current = Page.General;
@@ -51,6 +53,7 @@ public sealed class SettingsWindow : ThemedWindow
         ITextureProvider textures,
         string imageDirectory,
         ChatArchive archive,
+        CharacterSettingsStore characterSettings,
         Func<string?> characterName)
         : base("RP Companion###RpCompanionSettings")
     {
@@ -60,6 +63,7 @@ public sealed class SettingsWindow : ThemedWindow
         this.textures = textures;
         this.imageDirectory = imageDirectory;
         tabsPage = new TabsPage(configuration, saveConfiguration);
+        this.characterSettings = characterSettings;
         this.characterName = characterName;
         banner = new AnimatedBanner(textures, imageDirectory);
 
@@ -230,6 +234,8 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
         Toggle(L.ShowInputPreview, configuration.ShowInputPreview, v => configuration.ShowInputPreview = v);
         Hint(L.ShowInputPreviewHint);
+        Toggle(L.ShowCommandHelp, configuration.ShowCommandHelp, v => configuration.ShowCommandHelp = v);
+        Hint(L.TranslateHint);
         Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Hint(L.TabShortcutHint);
@@ -249,7 +255,37 @@ public sealed class SettingsWindow : ThemedWindow
             archive.OpenFolder();
 
         DrawMentions();
+        DrawCharacters();
         DrawLanguage();
+    }
+
+    /// <summary>Jeder Charakter hat eigene Einstellungen; hier bekommen alle dieselben.</summary>
+    private void DrawCharacters()
+    {
+        var others = characterSettings.OtherCount;
+        if (others == 0)
+            return;
+
+        Theme.Heading(L.CharactersHeading);
+
+        // Strg verhindert, dass ein Fehlklick die Einstellungen der anderen überschreibt.
+        using (ImRaii.Disabled(!ImGui.GetIO().KeyCtrl))
+        {
+            if (ImGui.Button(L.CopyToCharacters(others)))
+            {
+                characterSettings.CopyToOthers();
+                saveConfiguration();
+                copiedAt = Environment.TickCount64;
+            }
+        }
+
+        if (Environment.TickCount64 - copiedAt < 4000)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.Gold, L.CopiedToCharacters);
+        }
+
+        Hint(L.CopyToCharactersHint);
     }
 
     private void DrawMentions()

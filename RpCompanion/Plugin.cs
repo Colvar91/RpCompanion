@@ -59,6 +59,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly TooltipMover tooltipMover;
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
+    private readonly ItemInfoService items;
 
     private readonly NameMask nameMask;
     private readonly CharacterSettingsStore characterSettings;
@@ -85,7 +86,9 @@ public sealed class Plugin : IDalamudPlugin
         chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
         ForgetSavedHistory();
 
-        chatSender = new ChatSender(Framework, ClientState, Log);
+        var completionData = new CompletionData(DataManager, CommandManager, Log);
+        completionData.Preload();
+        chatSender = new ChatSender(Framework, ClientState, Log, () => completionData.Phrases);
         chatLog.Received += chatSender.OnReceived;
         fonts = new ChatFonts(PluginInterface.UiBuilder.FontAtlas);
 
@@ -95,10 +98,12 @@ public sealed class Plugin : IDalamudPlugin
             TextureProvider,
             Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
             archive,
+            characterSettings,
             () => loggedIn?.Name);
         windowSystem.AddWindow(settings);
 
-        var items = new ItemInfoService(DataManager, Log);
+        items = new ItemInfoService(DataManager, Log);
+        items.Preload();
         var itemTooltip = new ItemTooltip(items, TextureProvider);
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
         var scene = new Scene();
@@ -110,7 +115,7 @@ public sealed class Plugin : IDalamudPlugin
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, () => ClientState.IsLoggedIn, IsInCutscene, chatAreas)
+            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, chatAreas)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -121,7 +126,8 @@ public sealed class Plugin : IDalamudPlugin
         // Nach dem Chat angemeldet: So kennt er dessen Lage schon aus demselben Bild.
         snooperWindow = new SnooperWindow(
             chatWindow, chatLog, configuration, SaveConfiguration, snooper, nameMask, fonts, itemTooltip,
-            TargetedPlayer, chatAreas);
+            TargetedPlayer, chatAreas,
+            new MessageClicks(new ChatMenu(chatActions, items, scene, nameMask), chatActions));
         windowSystem.AddWindow(snooperWindow);
         chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();
@@ -242,6 +248,9 @@ public sealed class Plugin : IDalamudPlugin
         chatCommandInfo.HelpMessage = L.CommandChat;
         settingsCommandInfo.HelpMessage = L.HelpSettings;
         snoopCommandInfo.HelpMessage = L.CommandSnoop;
+
+        // Nach einem Sprachwechsel stehen die Namen der Gegenstände in anderen Dateien.
+        items.Preload();
     }
 
     private void ApplyLanguage() =>

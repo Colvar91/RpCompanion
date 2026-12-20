@@ -68,6 +68,28 @@ public sealed class CharacterSettingsStore(Configuration configuration)
         entry.Settings = Snapshot(configuration);
     }
 
+    /// <summary>Wie viele andere Charaktere eigene Einstellungen haben.</summary>
+    public int OtherCount => configuration.Characters.Count(entry => entry.ContentId != configuration.ActiveCharacter);
+
+    /// <summary>
+    /// Überschreibt die Einstellungen aller anderen mit den jetzigen. Die Namen, auf die der
+    /// Chat achtet, behält jeder: Das sind meist Spitznamen des Charakters.
+    /// </summary>
+    public void CopyToOthers()
+    {
+        Store();
+        if (Find(configuration.ActiveCharacter) is not { } own)
+            return;
+
+        const string Words = nameof(Configuration.MentionWords);
+        foreach (var other in configuration.Characters.Where(entry => entry != own))
+        {
+            var words = other.Settings[Words]?.DeepClone() ?? string.Empty;
+            other.Settings = (JObject)own.Settings.DeepClone();
+            other.Settings[Words] = words;
+        }
+    }
+
     private CharacterSettings? Find(ulong contentId) =>
         configuration.Characters.Find(entry => entry.ContentId == contentId);
 

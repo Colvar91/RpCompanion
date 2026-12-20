@@ -26,20 +26,28 @@ public sealed class EditorWindow : ThemedWindow
     private readonly Func<bool> isEnabled;
     private readonly Func<bool> isVisible;
     private readonly ChatScreenAreas areas;
+    private readonly InputCompletion completion;
 
     private ChatTab? target;
     private bool focusRequested;
-    private bool cursorToEnd;
+    private bool wasActive;
+    private int? caretTarget;
     private int caret;
     private double caretMovedAt;
 
-    public EditorWindow(ChatInputBar inputBar, Func<bool> isEnabled, Func<bool> isVisible, ChatScreenAreas areas)
+    public EditorWindow(
+        ChatInputBar inputBar,
+        Func<bool> isEnabled,
+        Func<bool> isVisible,
+        ChatScreenAreas areas,
+        InputCompletion completion)
         : base("RP Editor###RpCompanionEditor")
     {
         this.inputBar = inputBar;
         this.isEnabled = isEnabled;
         this.isVisible = isVisible;
         this.areas = areas;
+        this.completion = completion;
 
         Flags = BaseFlags;
         Size = new Vector2(460, 170);
@@ -134,7 +142,7 @@ public sealed class EditorWindow : ThemedWindow
         if (focusRequested && !ChatInputBar.IsEnterHeld())
         {
             focusRequested = false;
-            cursorToEnd = true;
+            caretTarget ??= int.MaxValue;
             ImGui.SetWindowFocus();
             ImGui.SetKeyboardFocusHere();
         }
@@ -148,7 +156,8 @@ public sealed class EditorWindow : ThemedWindow
                 MessageSplitter.MaxInputChars * 4,
                 size,
                 // Enter sendet; Strg+Enter ergäbe einen Umbruch, den das Spiel nicht kennt.
-                ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine,
+                ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine
+                    | ImGuiInputTextFlags.CallbackCompletion,
                 (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, wrapWidth));
         }
 
@@ -163,6 +172,7 @@ public sealed class EditorWindow : ThemedWindow
         inputBar.Draft = draft;
 
         DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId));
+        DrawSuggestions(draft, active);
 
         if (cancelled)
             IsOpen = false;
@@ -170,8 +180,35 @@ public sealed class EditorWindow : ThemedWindow
             Send(tab);
     }
 
+    /// <summary>Unter dem Fenster, damit beim Schreiben nichts verdeckt wird.</summary>
+    private void DrawSuggestions(string draft, bool active)
+    {
+        var drawn = active || wasActive;
+        wasActive = active;
+        if (active)
+            completion.Update(draft, caret);
+
+        if (!drawn)
+        {
+            completion.Close();
+            return;
+        }
+
+        // Ein Klick in die Liste nimmt dem Feld den Fokus, deshalb zählt auch das Bild danach.
+        var position = ImGui.GetWindowPos();
+        var picked = SuggestionList.Draw(completion, position, position + ImGui.GetWindowSize(), above: false);
+        if (completion.Pick(draft, picked) is not { } edit)
+            return;
+
+        inputBar.Draft = edit.ApplyTo(draft);
+        caretTarget = edit.CaretAfter;
+        focusRequested = true;
+    }
+
     private int OnTextEvent(ImGuiInputTextCallbackDataPtr data, float wrapWidth)
     {
+        SuggestionList.OnInputEvent(completion, data);
+
         // Alt+Pfeil blättert durch Gesendetes; ohne Alt bewegen die Pfeile den Cursor.
         if (ImGui.GetIO().KeyAlt)
         {
@@ -189,11 +226,7 @@ public sealed class EditorWindow : ThemedWindow
         if (SoftWrap.Apply(data.BufTextSpan, wrapWidth, text => ImGui.CalcTextSize(text).X))
             data.BufDirty = true;
 
-        if (cursorToEnd)
-        {
-            cursorToEnd = false;
-            data.CursorPos = data.SelectionStart = data.SelectionEnd = data.BufTextLen;
-        }
+        ChatInputBar.PlaceCaret(data, ref caretTarget);
 
         var position = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
         if (position != caret)

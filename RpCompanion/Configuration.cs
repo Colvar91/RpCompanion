@@ -79,6 +79,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Ohne Schreibfenster: lange Nachrichten über der Eingabe umbrochen zeigen.</summary>
     public bool ShowInputPreview { get; set; } = true;
 
+    /// <summary>Beim Tippen eines Befehls passende vorschlagen und erklären.</summary>
+    public bool ShowCommandHelp { get; set; } = true;
+
     /// <summary>Diese RP-Zeichen im Verlauf nicht anzeigen, nur ihre Farbe.</summary>
     public HashSet<RpMark> HiddenMarkers { get; set; } = [];
 
@@ -116,6 +119,15 @@ public sealed class Configuration : IPluginConfiguration
         {
             SplitGameMessages();
             Version = 4;
+        }
+
+        if (Version < 5)
+        {
+            // Würfeln gehört zum Rollenspiel. Wer den Tab umbenannt hat, hat ihn selbst eingerichtet.
+            foreach (var tab in Tabs.Where(tab => tab.Preset == TabPreset.Roleplay))
+                tab.Channels.Add(ChatChannelKind.Dice);
+
+            Version = 5;
         }
     }
 

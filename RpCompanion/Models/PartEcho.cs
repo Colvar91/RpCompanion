@@ -12,7 +12,9 @@ public static class PartEcho
         return a.Length > 0 && a == Normalize(sent);
     }
 
-    // Das Spiel kann Leerzeichen am Rand und doppelte Leerzeichen anders setzen.
+    // Das Spiel kann Leerzeichen am Rand und doppelte Leerzeichen anders setzen. Übersetzte
+    // Begriffe kommen mit Leerzeichen innerhalb ihrer Klammern zurück.
     private static string Normalize(string text) =>
-        string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        string.Join(' ', text.Replace(PhraseBook.Open, ' ').Replace(PhraseBook.Close, ' ')
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

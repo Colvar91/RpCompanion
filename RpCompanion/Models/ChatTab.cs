@@ -74,7 +74,7 @@ public sealed class ChatTab
         TabPreset.Roleplay,
         true,
         ChatChannelKind.Say, ChatChannelKind.Yell, ChatChannelKind.Shout,
-        ChatChannelKind.CustomEmote, ChatChannelKind.StandardEmote);
+        ChatChannelKind.CustomEmote, ChatChannelKind.StandardEmote, ChatChannelKind.Dice);
 
     public static ChatTab Group() => Create(
         TabPreset.Group,

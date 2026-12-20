@@ -42,6 +42,7 @@ public sealed class SnooperWindow : ThemedWindow
     private readonly ItemTooltip itemTooltip;
     private readonly Func<(string Name, string? World)?> target;
     private readonly ChatScreenAreas areas;
+    private readonly MessageClicks clicks;
 
     // Liegt das Fenster unter dem Chat, wird es am unteren Rand gezogen.
     private bool below;
@@ -52,6 +53,9 @@ public sealed class SnooperWindow : ThemedWindow
 
     // Tatsächlich gezeigte Höhe im letzten Bild.
     private float shownHeight;
+
+    // Nach dem Doppelklick soll ein Zittern der Hand die Höhe nicht gleich wieder ändern.
+    private bool justReset;
     private float lastScroll;
 
     // Die zuletzt gezeichneten Nachrichten und die Breite, in der sie umbrochen wurden.
@@ -69,7 +73,8 @@ public sealed class SnooperWindow : ThemedWindow
         ChatFonts fonts,
         ItemTooltip itemTooltip,
         Func<(string Name, string? World)?> target,
-        ChatScreenAreas areas)
+        ChatScreenAreas areas,
+        MessageClicks clicks)
         : base("Snooper###RpCompanionSnooper")
     {
         this.chat = chat;
@@ -82,6 +87,7 @@ public sealed class SnooperWindow : ThemedWindow
         this.itemTooltip = itemTooltip;
         this.target = target;
         this.areas = areas;
+        this.clicks = clicks;
 
         // Escape soll den Snooper nicht schließen.
         RespectCloseHotkey = false;
@@ -130,10 +136,10 @@ public sealed class SnooperWindow : ThemedWindow
 
         // Über den Chat, wenn dort genug Platz ist, sonst darunter; reicht beides nicht,
         // auf die größere Seite und so hoch, wie es geht.
-        var main = ImGui.GetMainViewport();
+        var screen = ScreenClamp.ScreenOf(chat.DrawnPosition, chat.DrawnSize);
         var chatBottom = chat.DrawnPosition.Y + chat.DrawnSize.Y;
-        var above = chat.DrawnPosition.Y - main.Pos.Y;
-        var underneath = main.Pos.Y + main.Size.Y - chatBottom;
+        var above = chat.DrawnPosition.Y - screen.Position.Y;
+        var underneath = screen.Position.Y + screen.Size.Y - chatBottom;
         var wanted = WantedHeight;
         below = wanted > above && (wanted <= underneath || underneath > above);
 
@@ -198,9 +204,14 @@ public sealed class SnooperWindow : ThemedWindow
         if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
         {
             configuration.SnooperHeight = 0;
+            justReset = true;
             saveConfiguration();
         }
-        else if (ImGui.IsItemActive() && ImGui.GetIO().MouseDelta.Y != 0)
+        else if (!ImGui.IsItemActive())
+        {
+            justReset = false;
+        }
+        else if (!justReset && ImGui.GetIO().MouseDelta.Y != 0)
         {
             var delta = ImGui.GetIO().MouseDelta.Y / scale;
             configuration.SnooperHeight = Math.Clamp(shownHeight / scale + (below ? delta : -delta), MinHeight, MaxHeight);
@@ -327,20 +338,23 @@ public sealed class SnooperWindow : ThemedWindow
             return;
         }
 
-        ItemLink? hoveredItem = null;
+        ChatLink? hoveredLink = null;
+        ChatEntry? hoveredEntry = null;
         ImGui.PushTextWrapPos(0f);
         foreach (var entry in lines)
         {
             var hit = ChatMessageRenderer.Draw(
                 entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, rpColors);
-            if (hit.Link is ItemLink item)
-                hoveredItem = item;
+            if (hit.Hovered || hit.Link is not null)
+                (hoveredEntry, hoveredLink) = (entry, hit.Link);
         }
 
         ImGui.PopTextWrapPos();
 
-        if (hoveredItem is { } hovered)
-            itemTooltip.Draw(hovered.ItemId, hovered.IsHq);
+        if (hoveredLink is ItemLink item)
+            itemTooltip.Draw(item.ItemId, item.IsHq);
+
+        clicks.Handle(hoveredEntry, hoveredLink, player => chat.OpenWhisper(player.Name, player.World));
 
         if (following)
             ImGui.SetScrollHereY(1f);
@@ -352,8 +366,10 @@ public sealed class SnooperWindow : ThemedWindow
     /// </summary>
     private static float HeightFor(int characters, float childTop)
     {
+        // Die Fensterbreite, nicht der freie Platz: Der hängt vom Scrollbalken ab und der
+        // wiederum von der Höhe, sonst pendelt beides ständig hin und her.
         var style = ImGui.GetStyle();
-        var usable = ImGui.GetContentRegionAvail().X - style.ScrollbarSize;
+        var usable = ImGui.GetWindowWidth() - style.ScrollbarSize;
         if (usable <= 0)
             return 0;
 

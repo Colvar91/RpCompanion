@@ -24,6 +24,7 @@ MarkerColorTests.Run();
 FeedbackTests.Run();
 TabOverflowTests.Run();
 CharacterSettingsTests.Run();
+CompletionTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

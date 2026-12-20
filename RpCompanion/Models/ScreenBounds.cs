@@ -29,15 +29,21 @@ public static class ScreenBounds
 
         // Auf den Bildschirm schieben, auf dem das Fenster am meisten liegt,
         // sonst auf den nächstgelegenen.
-        var center = position + size / 2;
-        var target = areas
-            .OrderByDescending(area => Overlap(position, size, area))
-            .ThenBy(area => Vector2.DistanceSquared(center, area.Position + area.Size / 2))
-            .First();
+        var target = ScreenOf(position, size, areas);
 
         return new Vector2(
             ClampAxis(position.X, size.X, target.Position.X, target.Size.X),
             ClampAxis(position.Y, size.Y, target.Position.Y, target.Size.Y));
+    }
+
+    /// <summary>Der Bildschirm, auf dem das Fenster am meisten liegt, sonst der nächstgelegene.</summary>
+    public static ScreenArea ScreenOf(Vector2 position, Vector2 size, IReadOnlyList<ScreenArea> screens)
+    {
+        var center = position + size / 2;
+        return screens
+            .OrderByDescending(area => Overlap(position, size, area))
+            .ThenBy(area => Vector2.DistanceSquared(center, area.Position + area.Size / 2))
+            .First();
     }
 
     private static float Overlap(Vector2 position, Vector2 size, ScreenArea area)

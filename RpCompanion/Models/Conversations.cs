@@ -59,12 +59,18 @@ public sealed class ConversationList
 {
     private readonly List<Conversation> open = [];
     private long processedId;
+    private (IReadOnlyList<ChatEntry>? Entries, int Count) processed;
 
     public IReadOnlyList<Conversation> Open => open;
 
     /// <summary>Öffnet für jedes neue Flüstern den passenden Tab, auch wieder nach dem Schließen.</summary>
     public void Update(IReadOnlyList<ChatEntry> entries)
     {
+        // Ohne neue Nachrichten ist es dieselbe Liste wie im Bild davor.
+        if (ReferenceEquals(processed.Entries, entries) && processed.Count == entries.Count)
+            return;
+
+        processed = (entries, entries.Count);
         var newest = processedId;
 
         foreach (var entry in entries)

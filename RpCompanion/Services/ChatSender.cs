@@ -51,8 +51,12 @@ public sealed unsafe class ChatSender : IDisposable
     private string lastSeenWhileWaiting = "nichts";
     private bool unrecognizedReported;
 
-    public ChatSender(IFramework framework, IClientState clientState, IPluginLog log)
+    private readonly Func<PhraseBook> phrases;
+
+    /// <param name="phrases">Das Wörterbuch; leer, solange es noch geladen wird.</param>
+    public ChatSender(IFramework framework, IClientState clientState, IPluginLog log, Func<PhraseBook> phrases)
     {
+        this.phrases = phrases;
         this.framework = framework;
         this.clientState = clientState;
         this.log = log;
@@ -143,7 +147,7 @@ public sealed unsafe class ChatSender : IDisposable
         queueCommand = split.Command;
         queueChannel = CurrentChannelLabel;
         lastSent = split.Parts[0];
-        echo = split.Command.TrimEnd().ToLowerInvariant() is "/e" or "/echo";
+        echo = MessageSplitter.Canonical(split.Command.TrimEnd()) is "/e" or "/echo";
         errorSeen = false;
         lastSeenWhileWaiting = "nichts";
         pacing.Sent(DateTime.UtcNow);
@@ -157,8 +161,10 @@ public sealed unsafe class ChatSender : IDisposable
         return null;
     }
 
-    private static bool IsAllowed(string text)
+    private bool IsAllowed(string text)
     {
+        // Übersetzte Begriffe gehen als Nummer raus, geprüft wird der Text darum.
+        text = phrases().WithoutPhrases(text);
         var message = Utf8String.FromString(text);
         try
         {
@@ -174,7 +180,9 @@ public sealed unsafe class ChatSender : IDisposable
 
     private bool TrySend(string text)
     {
-        var message = Utf8String.FromString(text);
+        var message = PhraseBook.HasPhrase(text)
+            ? Utf8String.FromSequence([.. phrases().Encode(text), 0])
+            : Utf8String.FromString(text);
         try
         {
             UIModule.Instance()->ProcessChatBoxEntry(message);

@@ -40,8 +40,39 @@ public sealed class ItemInfoService(IDataManager data, IPluginLog log)
     private const uint Defense = 21;
     private const uint MagicDefense = 24;
 
+    // Ein Ausrüstungsstück mit Werten, an dem Preload alle nötigen Blätter öffnet.
+    private const uint SampleEquipment = 1601;
+
     // Wird in jedem Frame abgefragt, solange ein Link zu sehen ist.
     private readonly Dictionary<(uint Id, bool IsHq, UiLanguage Language), ItemInfo?> cache = [];
+
+    private UiLanguage? preloaded;
+
+    /// <summary>
+    /// Öffnet die Spieldaten im Hintergrund. Sonst geschähe das beim ersten Gegenstand im Chat
+    /// mitten im Zeichnen und das Spiel hakte kurz (gemessen 50 bis 300 ms). Nach einem
+    /// Sprachwechsel erneut aufrufen; ohne Wechsel geschieht nichts.
+    /// </summary>
+    public void Preload()
+    {
+        if (preloaded == L.Current)
+            return;
+
+        preloaded = L.Current;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                // Das Ergebnis wird verworfen: Der Zwischenspeicher gehört dem Zeichnen.
+                ReadItem(SampleEquipment, isHq: true);
+                ReadEventItem(FirstEventItem);
+            }
+            catch (Exception ex)
+            {
+                log.Warning(ex, "Gegenstandsdaten konnten nicht vorab geladen werden.");
+            }
+        });
+    }
 
     /// <returns>null, wenn der Gegenstand nicht gelesen werden kann.</returns>
     public ItemInfo? Get(uint itemId, bool isHq)

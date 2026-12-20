@@ -42,6 +42,23 @@ public static class MessageSplitter
         StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Die übrigen Schreibweisen der Befehle mit dem englischen Namen dazu, etwa "/sagen" für
+    /// "/say". Kommt beim Start aus den Spieldaten.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> LocalNames { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>Der Befehl in der Schreibweise, die RP Companion kennt; unbekannte bleiben.</summary>
+    public static string Canonical(string name)
+    {
+        name = name.ToLowerInvariant();
+        return ChatCommands.Contains(name) ? name : LocalNames.GetValueOrDefault(name, name);
+    }
+
+    /// <summary>Ein Befehl, nach dem frei geschriebener Text folgt, etwa /sagen.</summary>
+    public static bool IsChatCommand(string name) =>
+        Canonical(name) is var command && (ChatCommands.Contains(command) || command is "/r" or "/reply");
+
+    /// <summary>
     /// Was zwischen zwei Teilen stand: ein Leerzeichen, außer zwischen japanischen oder
     /// chinesischen Zeichen. Dort schneidet <see cref="Split"/> ohne eines.
     /// </summary>
@@ -82,7 +99,7 @@ public static class MessageSplitter
             return new SplitResult([new OutgoingPart(text, body)], prefix, null);
 
         if (name.Length > 0 && !ChatCommands.Contains(name))
-            return Fail(L.CommandCannotSplit(name));
+            return Fail(L.CommandCannotSplit(prefix.TrimEnd()));
 
         // Das Ziel könnte sich zwischen zwei Teilen ändern.
         if (name is "/r" or "/reply" || (TellCommands.Contains(name) && prefix.Contains('<')))
@@ -120,9 +137,9 @@ public static class MessageSplitter
 
         var space = text.IndexOf(' ');
         if (space < 0)
-            return (text.ToLowerInvariant(), text, string.Empty);
+            return (Canonical(text), text, string.Empty);
 
-        var name = text[..space].ToLowerInvariant();
+        var name = Canonical(text[..space]);
         var end = space + 1;
 
         if (TellCommands.Contains(name))
@@ -154,16 +171,20 @@ public static class MessageSplitter
         var shortest = ShortestFullCut(body, position, limit);
         for (var cut = limit; cut > shortest; cut--)
         {
-            if (IsSentenceBreak(body, cut))
+            if (IsSentenceBreak(body, cut) && !PhraseBook.IsInside(body, cut))
                 return cut;
         }
 
         // Sonst am letzten Leerzeichen.
         for (var cut = limit; cut > position; cut--)
         {
-            if (body[cut] == ' ')
+            if (body[cut] == ' ' && !PhraseBook.IsInside(body, cut))
                 return cut;
         }
+
+        // Ein übersetzter Begriff bleibt ganz, auch ohne Leerzeichen davor.
+        if (PhraseBook.IsInside(body, limit) && body.LastIndexOf(PhraseBook.Open, limit - 1) is var open && open > position)
+            return open;
 
         // Ein überlanges Wort wird hart getrennt, aber nie innerhalb eines Zeichenpaars.
         return char.IsLowSurrogate(body[limit]) ? limit - 1 : limit;

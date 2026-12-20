@@ -9,7 +9,7 @@ using RpCompanion.Services;
 namespace RpCompanion.Windows;
 
 /// <summary>Die Eingabezeile: Kanalwahl, mitfärbendes Textfeld und Byte-Zähler.</summary>
-public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration)
+public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration, InputCompletion completion)
 {
     // In Bytes: reicht für 10000 Zeichen auch mit Umlauten und Sonderzeichen.
     private const int InputBufferSize = MessageSplitter.MaxInputChars * 4;
@@ -36,7 +36,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private string draftKey = string.Empty;
     private string sentFrom = string.Empty;
     private bool inputActive;
-    private bool cursorToEnd;
+
+    // Wohin der Cursor beim nächsten Fokussieren soll, in Zeichen.
+    private int? caretTarget;
     private int caret;
     private double caretMovedAt;
     private string input = string.Empty;
@@ -49,10 +51,15 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
         return ImGui.GetFrameHeightWithSpacing()
-            + (error is null ? 0 : ImGui.GetTextLineHeightWithSpacing())
+            + ErrorHeight()
             + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
             + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
     }
+
+    // Umbrochen wie beim Zeichnen: In einem schmalen Chat braucht die Meldung zwei Zeilen.
+    private float ErrorHeight() => error is null
+        ? 0
+        : ImGui.CalcTextSize(error, false, ImGui.GetContentRegionAvail().X).Y + ImGui.GetStyle().ItemSpacing.Y;
 
     /// <summary>
     /// So hoch wie der Text, höchstens 7 Zeilen und ein Drittel des Fensters; mehr scrollt.
@@ -237,7 +244,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             focusRequested = false;
 
             // ImGui markiert beim Fokussieren alles; der nächste Tastendruck würde es überschreiben.
-            cursorToEnd = true;
+            caretTarget ??= int.MaxValue;
         }
 
         if (DrawHighlightedInput(tab))
@@ -400,13 +407,15 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
                 SendChannels.IsTell(tab.SendCommand) ? L.WhisperHint(DisplayName(tab.Name)) : L.InputHint,
                 ref input,
                 InputBufferSize,
-                ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackAlways,
+                ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackAlways
+                    | ImGuiInputTextFlags.CallbackCompletion,
                 OnInputEvent);
 
             if (clipboard is not null)
                 ImGui.SetClipboardText(clipboard);
         }
 
+        var wasActive = inputActive;
         inputActive = ImGui.IsItemActive();
 
         // Auch ein Klick in die Zeile öffnet das Schreibfenster.
@@ -420,7 +429,30 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             > ImGui.GetItemRectSize().X - ImGui.GetStyle().FramePadding.X * 2;
 
         DrawText(emoteByDefault, tab.RpColors);
+        DrawSuggestions(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), wasActive);
         return submitted;
+    }
+
+    private void DrawSuggestions(Vector2 min, Vector2 max, bool wasActive)
+    {
+        if (inputActive)
+        {
+            completion.Update(input, caret);
+        }
+        else if (!wasActive)
+        {
+            completion.Close();
+            return;
+        }
+
+        // Ein Klick in die Liste nimmt dem Feld den Fokus, deshalb zählt auch das Bild danach.
+        var picked = SuggestionList.Draw(completion, min, max, above: true);
+        if (completion.Pick(input, picked) is not { } edit)
+            return;
+
+        input = edit.ApplyTo(input);
+        caretTarget = edit.CaretAfter;
+        focusRequested = true;
     }
 
     /// <summary>
@@ -450,13 +482,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         if (data.EventFlag != ImGuiInputTextFlags.CallbackHistory)
         {
-            if (cursorToEnd)
-            {
-                cursorToEnd = false;
-                data.CursorPos = data.BufTextLen;
-                data.SelectionStart = data.BufTextLen;
-                data.SelectionEnd = data.BufTextLen;
-            }
+            SuggestionList.OnInputEvent(completion, data);
+            PlaceCaret(data, ref caretTarget);
 
             var position = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
             if (position != caret)
@@ -482,6 +509,17 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         }
 
         return 0;
+    }
+
+    /// <summary>Setzt den Cursor einmalig an die gewünschte Stelle, spätestens ans Ende.</summary>
+    public static void PlaceCaret(ImGuiInputTextCallbackDataPtr data, ref int? target)
+    {
+        if (target is not { } wanted)
+            return;
+
+        target = null;
+        var text = Encoding.UTF8.GetString(data.BufTextSpan);
+        SuggestionList.SetCaret(data, Encoding.UTF8.GetByteCount(text.AsSpan(0, Math.Min(wanted, text.Length))));
     }
 
     /// <summary>Zeichnet Text und Cursor über das unsichtbare Feld.</summary>

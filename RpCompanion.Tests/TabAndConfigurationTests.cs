@@ -42,7 +42,7 @@ public static class TabAndConfigurationTests
         {
             var loaded = Load(json);
             Check.Equal("Speichern: Anzahl Tabs", loaded.Tabs.Count, 6);
-            Check.Equal("Speichern: Kanäle", loaded.Tabs[1].Channels.Count, 4);
+            Check.Equal("Speichern: Kanäle", loaded.Tabs[1].Channels.Count, 5);
             Check.Equal("Speichern: Sendebefehl", loaded.Tabs[1].SendCommand, "/em");
             Check.Equal("Speichern: Schriftgröße", loaded.Tabs[1].FontSize, 18);
             Check.Equal("Speichern: Id", loaded.Tabs[1].Id, original.Tabs[1].Id);

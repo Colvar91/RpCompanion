@@ -15,6 +15,59 @@ public static class FeedbackTests
         LimitPerKind();
         QuotesEverywhere();
         HideSingleMarkers();
+        DiceInRoleplayTab();
+        WatchedChanges();
+        ScreenOfWindow();
+    }
+
+    private static void DiceInRoleplayTab()
+    {
+        Check.True("Würfeln: im neuen RP-Tab", ChatTab.Roleplay().Shows((XivChatType)74));
+
+        var old = Load("{\"Version\":4,\"Tabs\":[{\"Preset\":2,\"Channels\":[0]},{\"Name\":\"Meiner\",\"Channels\":[0]}]}");
+        Check.True("Würfeln: im bestehenden RP-Tab", old.Tabs[0].Channels.Contains(ChatChannelKind.Dice));
+        Check.True("Würfeln: eigene Tabs unverändert", old.Tabs[1].Channels.SetEquals([ChatChannelKind.Say]));
+
+        old.Tabs[0].Channels.Remove(ChatChannelKind.Dice);
+        Check.True("Würfeln: abgewählt bleibt es",
+            !Load(JsonConvert.SerializeObject(old)).Tabs[0].Channels.Contains(ChatChannelKind.Dice));
+    }
+
+    private static void WatchedChanges()
+    {
+        var scene = new Scene();
+        var seen = new HashSet<int> { scene.Version };
+        scene.Add("Bo Stone", "Odin");
+        Check.True("Szene: Hinzufügen bemerkt", seen.Add(scene.Version));
+        scene.OnlyScene = true;
+        Check.True("Szene: Umschalten bemerkt", seen.Add(scene.Version));
+        scene.Remove("Bo Stone", "Odin");
+        Check.True("Szene: Entfernen bemerkt", seen.Add(scene.Version));
+        scene.Clear();
+        Check.True("Szene: Leeren bemerkt", seen.Add(scene.Version));
+
+        ChatEntry Tell(long id, string name) =>
+            new(id, new DateTime(2026, 12, 20), XivChatType.TellIncoming, name, "Odin", "Hallo");
+        var conversations = new ConversationList();
+        ChatEntry[] entries = [Tell(1, "Bo Stone")];
+        conversations.Update(entries);
+        conversations.Close(conversations.Open[0]);
+        conversations.Update(entries);
+        Check.Equal("Gespräch: geschlossen bleibt es ohne neue Nachricht", conversations.Open.Count, 0);
+        conversations.Update([.. entries, Tell(2, "Bo Stone")]);
+        Check.Equal("Gespräch: neue Nachricht öffnet es wieder", conversations.Open.Count, 1);
+    }
+
+    private static void ScreenOfWindow()
+    {
+        ScreenArea main = new(Vector2.Zero, new Vector2(1920, 1080));
+        ScreenArea second = new(new Vector2(1920, -200), new Vector2(2560, 1440));
+        ScreenArea Of(float x, float y) => ScreenBounds.ScreenOf(new Vector2(x, y), new Vector2(500, 300), [main, second]);
+
+        Check.Equal("Bildschirm: Hauptbild", Of(100, 700), main);
+        Check.Equal("Bildschirm: zweiter", Of(2500, -100), second);
+        Check.Equal("Bildschirm: überlappend zählt der größere Teil", Of(1800, 100), second);
+        Check.Equal("Bildschirm: außerhalb der nächste", Of(-900, 400), main);
     }
 
     private static void GameMessageKinds()

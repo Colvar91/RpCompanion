@@ -27,6 +27,45 @@ public static class CharacterSettingsTests
         EverySettingIsIncluded();
         SavingAndLoading();
         OldAndBrokenSettings();
+        CopyToOthers();
+    }
+
+    private static void CopyToOthers()
+    {
+        var (configuration, store) = Start();
+        store.CopyToOthers();
+        Check.Equal("Übertragen: ohne Charakter passiert nichts", configuration.Characters.Count, 0);
+
+        configuration.MentionWords = "Ari";
+        store.LogIn(Aria);
+        Check.Equal("Übertragen: niemand sonst da", store.OtherCount, 0);
+
+        store.LogIn(Bo);
+        configuration.MentionWords = "Bobo";
+        store.LogIn(Aria);
+        Check.Equal("Übertragen: einer sonst da", store.OtherCount, 1);
+
+        configuration.CompactLook = true;
+        configuration.Tabs.RemoveRange(1, 5);
+        configuration.Tabs[0].Rename("Für alle");
+        store.CopyToOthers();
+        Check.Equal("Übertragen: die eigenen bleiben", configuration.MentionWords, "Ari");
+
+        store.LogIn(Bo);
+        Check.Equal("Übertragen: Aussehen", configuration.CompactLook, true);
+        Check.Equal("Übertragen: Tabs", configuration.Tabs.Single().DisplayName(), "Für alle");
+        Check.Equal("Übertragen: eigene Namen bleiben", configuration.MentionWords, "Bobo");
+
+        // Danach geht wieder jeder seinen eigenen Weg.
+        configuration.Tabs[0].Rename("Nur Bo");
+        store.LogIn(Aria);
+        Check.Equal("Übertragen: keine gemeinsamen Objekte", configuration.Tabs.Single().DisplayName(), "Für alle");
+
+        // Ohne gespeicherte Namen dürfen nicht die fremden erscheinen.
+        configuration.Characters.Single(entry => entry.ContentId == Bo).Settings.Remove(nameof(Configuration.MentionWords));
+        store.CopyToOthers();
+        store.LogIn(Bo);
+        Check.Equal("Übertragen: fremde Namen nie", configuration.MentionWords, "");
     }
 
     private static (Configuration Configuration, CharacterSettingsStore Store) Start(Configuration? configuration = null)

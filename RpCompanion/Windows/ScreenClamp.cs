@@ -1,3 +1,4 @@
+using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using RpCompanion.Models;
 
@@ -19,6 +20,10 @@ public static class ScreenClamp
         if (clamped != position)
             ImGui.SetNextWindowPos(clamped);
     }
+
+    /// <summary>Der Bildschirm, auf dem ein Fenster liegt.</summary>
+    public static ScreenArea ScreenOf(Vector2 position, Vector2 size) =>
+        ScreenBounds.ScreenOf(position, size, Screens());
 
     /// <summary>
     /// Mit "Fenster außerhalb des Spiels" (Dalamud) zählen alle Monitore, sonst nur
