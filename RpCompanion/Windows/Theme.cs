@@ -244,7 +244,8 @@ public static class Theme
     /// wie das Chatfenster des Spiels. Als Erstes in Draw aufrufen, damit er unter allem liegt.
     /// </summary>
     /// <param name="opacity">Die eingestellte Deckkraft, 0 bis 1.</param>
-    public static void DrawGameBackground(float opacity)
+    /// <param name="bottom">Wo er unten endet, gemessen von der Oberkante des Fensters; ohne Angabe am Fensterrand.</param>
+    public static void DrawGameBackground(float opacity, float? bottom = null)
     {
         // Das Spiel dunkelt hinter dem Chat nur etwa um die Hälfte ab. So sieht die übliche
         // Einstellung von 90 % aus wie dort und der Regler behält seinen ganzen Weg.
@@ -256,7 +257,11 @@ public static class Theme
         // genau die gewählte Deckkraft, nach außen hin immer weniger.
         const int Layers = 6;
         var min = ImGui.GetWindowPos();
-        var max = min + ImGui.GetWindowSize();
+        var size = ImGui.GetWindowSize();
+        var max = min + size with { Y = Math.Min(size.Y, bottom ?? size.Y) };
+        if (max.Y <= min.Y)
+            return;
+
         var feather = MathF.Min(10f * ImGuiHelpers.GlobalScale, MathF.Min(max.X - min.X, max.Y - min.Y) / 4);
         var layer = 1f - MathF.Pow(1f - Math.Clamp(opacity, 0f, 0.98f), 1f / Layers);
         var color = ImGui.GetColorU32(new Vector4(0f, 0f, 0f, layer));

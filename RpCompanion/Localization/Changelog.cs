@@ -22,6 +22,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.16.0", new DateOnly(2026, 12, 21),
+            new Change(
+                "Im Spiel-Look endet der dunkle Hintergrund wie im Spiel über der Eingabe. Eingabefeld und Tabs liegen frei über der Spielwelt.",
+                "In the game look, the dark background now ends above the input, as in the game. The input field and the tabs sit freely over the game world.",
+                "Dans l'apparence du jeu, le fond sombre s'arrête maintenant au-dessus de la saisie, comme dans le jeu. Le champ de saisie et les onglets reposent directement sur le monde du jeu.",
+                "ゲーム風の見た目では、ゲームと同じく暗い背景が入力欄の上で終わるようになりました。入力欄とタブはゲーム画面の上に直接表示されます。"),
+            new Change(
+                "Der Spiel-Look ist in den Einstellungen als Beta gekennzeichnet, weil er noch weiter angepasst wird.",
+                "The game look is marked as beta in the settings, as it is still being refined.",
+                "L'apparence du jeu est indiquée comme bêta dans les réglages, car elle est encore en cours d'ajustement.",
+                "ゲーム風の見た目は、まだ調整中のため設定でベータ版と表示されます。")),
+
         new("0.5.15.0", new DateOnly(2026, 12, 21),
             new Change(
                 "Der Spiel-Look kommt dem Chat des Spiels näher: die Tab-Leiste metallisch grau mit leuchtendem Punkt am offenen Tab, runde Knöpfe gleich daneben, das Eingabefeld dunkel mit heller Oberkante und darauf der Kanalname cremeweiß mit goldenem Schein.",

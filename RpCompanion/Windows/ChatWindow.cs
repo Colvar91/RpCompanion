@@ -213,10 +213,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public override void Draw()
     {
         FrameTiming.Mark("Vor dem Chat");
-        if (Theme.GameLook)
-            Theme.DrawGameBackground(configuration.WindowOpacity);
-
         using var font = fonts.Push(0);
+        if (Theme.GameLook)
+            DrawGameBackground();
+
         lastDrawTick = Environment.TickCount64;
         DrawnPosition = ImGui.GetWindowPos();
         DrawnSize = ImGui.GetWindowSize();
@@ -311,9 +311,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
         var footer = inputBar.HeightFor(activeTab);
-        // Zwischen Eingabe und Tabs bleibt wie im Spiel etwas Luft.
         if (Theme.GameLook)
-            footer += ChatTabStrip.Height + 6 * ImGuiHelpers.GlobalScale;
+            footer += ChatTabStrip.Height + TabGap;
 
         DrawMessages(activeTab, shows, entries, footer);
         FrameTiming.Mark("Verlauf");
@@ -441,6 +440,21 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ? state.CountUnread(
                 entries, default, entry => entry.Type == XivChatType.TellIncoming && conversation.Shows(entry))
             : 0;
+    }
+
+    /// <summary>Spiel-Look: zwischen Eingabe und Tabs bleibt wie im Spiel etwas Luft.</summary>
+    private static float TabGap => 6 * ImGuiHelpers.GlobalScale;
+
+    /// <summary>
+    /// Spiel-Look: Wie im Spiel liegen Eingabe und Tabs ohne Hintergrund über der Spielwelt.
+    /// Er läuft oberhalb des Eingabefelds aus und endet auf halber Höhe des Kanalnamens.
+    /// Eingabe und Tabs haben feste Plätze am unteren Rand, deshalb steht das schon vorher fest.
+    /// </summary>
+    private void DrawGameBackground()
+    {
+        var fieldTop = ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y
+            - ChatTabStrip.Height - TabGap - ImGui.GetFrameHeightWithSpacing();
+        Theme.DrawGameBackground(configuration.WindowOpacity, fieldTop - ImGui.GetTextLineHeight() / 2);
     }
 
     private void DrawMessages(

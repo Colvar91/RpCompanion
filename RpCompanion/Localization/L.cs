@@ -160,14 +160,14 @@ public static class L
         "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
 
     public static string GameLook => T(
-        "Aussehen wie der Chat des Spiels", "Look like the game's chat",
-        "Apparence du chat du jeu", "ゲームのチャットと同じ見た目");
+        "Aussehen wie der Chat des Spiels (Beta)", "Look like the game's chat (beta)",
+        "Apparence du chat du jeu (bêta)", "ゲームのチャットと同じ見た目（ベータ版）");
 
     public static string GameLookHint => T(
-        "Chat und Snooper dunkel und durchscheinend ohne Rahmen, der Text mit dunklem Rand, die Tabs unten in einer grauen Leiste und der Kanal über der Eingabe. Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Für die Schrift des Spiels schalte zusätzlich \"Schrift, die in jeder Größe scharf ist\" aus.",
-        "Chat and snooper dark and see-through without a frame, text with a dark edge, the tabs at the bottom in a grey bar and the channel above the input. The scrollbar is on the left, and the grip in the top right corner changes the size. For the game's font as well, turn off \"Font that stays sharp at every size\".",
-        "Chat et espion sombres et transparents, sans cadre, texte bordé de noir, onglets en bas dans une barre grise et canal au-dessus de la saisie. La barre de défilement est à gauche et la poignée en haut à droite change la taille. Pour avoir aussi la police du jeu, désactivez « Police nette à toutes les tailles ».",
-        "チャットとスヌーパーを枠のない半透明の黒い背景にし、文字に黒い縁取りを付け、タブを下のグレーのバーに、チャンネル名を入力欄の上に表示します。スクロールバーは左側にあり、大きさは右上のつまみで変更します。ゲームのフォントにするには「どの文字サイズでも鮮明なフォントを使う」もオフにしてください。");
+        "Chat und Snooper dunkel und durchscheinend ohne Rahmen, der Hintergrund endet über der Eingabe, der Text mit dunklem Rand, die Tabs unten in einer grauen Leiste und der Kanal über der Eingabe. Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Für die Schrift des Spiels schalte zusätzlich \"Schrift, die in jeder Größe scharf ist\" aus.",
+        "Chat and snooper dark and see-through without a frame, the background ending above the input, text with a dark edge, the tabs at the bottom in a grey bar and the channel above the input. The scrollbar is on the left, and the grip in the top right corner changes the size. For the game's font as well, turn off \"Font that stays sharp at every size\".",
+        "Chat et espion sombres et transparents, sans cadre, le fond s'arrêtant au-dessus de la saisie, texte bordé de noir, onglets en bas dans une barre grise et canal au-dessus de la saisie. La barre de défilement est à gauche et la poignée en haut à droite change la taille. Pour avoir aussi la police du jeu, désactivez « Police nette à toutes les tailles ».",
+        "チャットとスヌーパーを枠のない半透明の黒い背景にし（背景は入力欄の上で終わります）、文字に黒い縁取りを付け、タブを下のグレーのバーに、チャンネル名を入力欄の上に表示します。スクロールバーは左側にあり、大きさは右上のつまみで変更します。ゲームのフォントにするには「どの文字サイズでも鮮明なフォントを使う」もオフにしてください。");
 
     public static string CompactLookGameHint => T(
         "Gilt beim Aussehen wie im Spiel nur noch für das Schreibfenster.",
