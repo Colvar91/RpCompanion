@@ -170,23 +170,31 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public override bool DrawConditions() =>
         isLoggedIn() && !isInCutscene();
 
-    protected override bool IsCompact => configuration.CompactLook;
+    protected override Look Look => configuration.ChatLook();
 
     public override void PreDraw()
     {
-        // Ohne Titelleiste sitzen die Tabs ganz oben; verschoben wird das Fenster
-        // durch Ziehen an einer freien Stelle, geschlossen über das Optionsmenü.
+        // Ohne Titelleiste sitzen die Tabs ganz oben (im Spiel-Look ganz unten); verschoben
+        // wird das Fenster durch Ziehen an einer freien Stelle, geschlossen über das Optionsmenü.
         Flags = ImGuiWindowFlags.NoTitleBar;
         if (configuration.LockWindow)
             Flags |= ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize;
 
-        BgAlpha = configuration.WindowOpacity;
+        // Alles ist auf die Fensterhöhe abgestimmt; ein Rundungsfehler soll keinen Balken zeigen.
+        if (configuration.GameLook)
+            Flags |= ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+
+        // Im Spiel-Look zeichnet Draw den Hintergrund selbst, mit weichem Rand.
+        BgAlpha = configuration.GameLook ? 0 : configuration.WindowOpacity;
         base.PreDraw();
     }
 
     public override void Draw()
     {
         FrameTiming.Mark("Vor dem Chat");
+        if (Theme.GameLook)
+            Theme.DrawGameBackground(configuration.WindowOpacity);
+
         using var font = fonts.Push(0);
         lastDrawTick = Environment.TickCount64;
         DrawnPosition = ImGui.GetWindowPos();
@@ -224,9 +232,17 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
                 UnreadIn(conversation, entries)))
             .ToList();
 
+        // Im Spiel-Look stehen die Tabs wie dort ganz unten, unter der Eingabe. Gezeichnet
+        // werden sie trotzdem zuerst, damit ein Klick schon in diesem Bild zählt.
+        var top = ImGui.GetCursorPos();
+        if (Theme.GameLook)
+            ImGui.SetCursorPosY(ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - ChatTabStrip.Height);
+
         var strip = ChatTabStrip.Draw(
             tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled, SnooperOpen());
         activeTabId = strip.ActiveId;
+        if (Theme.GameLook)
+            ImGui.SetCursorPos(top);
         FrameTiming.Mark("Tab-Leiste");
 
         // Tastenkürzel nur, solange hier oder im Schreibfenster gearbeitet wird.
@@ -273,7 +289,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Func<ChatEntry, bool> shows = conversation is null
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
-        DrawMessages(activeTab, shows, entries, inputBar.HeightFor(activeTab));
+        var footer = inputBar.HeightFor(activeTab);
+        if (Theme.GameLook)
+            footer += ChatTabStrip.Height + ImGui.GetStyle().ItemSpacing.Y;
+
+        DrawMessages(activeTab, shows, entries, footer);
         FrameTiming.Mark("Verlauf");
         inputBar.HidePreview = Editor.IsOpen;
         inputBar.UseWindow = configuration.UseWritingWindow;
@@ -445,7 +465,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,
             mask.Enabled,
-            tab.RpColors ? MarkerShape() : 0);
+            tab.RpColors ? MarkerShape() : 0,
+            Theme.GameLook);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.

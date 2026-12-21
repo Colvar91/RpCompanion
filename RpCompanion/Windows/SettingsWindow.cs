@@ -360,8 +360,10 @@ public sealed class SettingsWindow : ThemedWindow
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
 
+        Toggle(L.GameLook, configuration.GameLook, v => configuration.GameLook = v);
+        Hint(L.GameLookHint);
         Toggle(L.CompactLook, configuration.CompactLook, v => configuration.CompactLook = v);
-        Hint(L.CompactLookHint);
+        Hint(configuration.GameLook ? L.CompactLookGameHint : L.CompactLookHint);
         Toggle(L.SharpFont, configuration.SharpFont, v => configuration.SharpFont = v);
         Hint(L.SharpFontHint);
         Hint(L.FontSizeHint);

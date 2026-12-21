@@ -26,6 +26,7 @@ TabOverflowTests.Run();
 CharacterSettingsTests.Run();
 CompletionTests.Run();
 ChatFontsTests.Run();
+GameLookTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

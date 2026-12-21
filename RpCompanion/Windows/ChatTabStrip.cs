@@ -31,11 +31,23 @@ public readonly record struct TabStripResult(
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
 /// Ungelesenes als Punkt, rechts das Zahnrad. Hinter einem Trennstrich stehen die
 /// Flüstergespräche; passen nicht alle hin, klappt ein Knopf die übrigen aus. Reicht der
-/// Platz nicht einmal für die eigenen Tabs, scrollt das Mausrad.
+/// Platz nicht einmal für die eigenen Tabs, scrollt das Mausrad. Im Spiel-Look stehen die
+/// Tabs wie dort in einer abgerundeten Leiste, der offene mit einem Punkt vor dem Namen.
 /// </summary>
 public static class ChatTabStrip
 {
     private const string MoreTells = "##tells";
+
+    // Spiel-Look: die Leiste hinter den Tabs, ihr Rand und die Striche zwischen den Tabs.
+    private static readonly Vector4 BarColor = new(0.05f, 0.05f, 0.05f, 0.72f);
+    private static readonly Vector4 BarRim = new(1f, 1f, 1f, 0.14f);
+
+    /// <summary>Höhe der Leiste ohne die Trennlinie darunter.</summary>
+    public static float Height =>
+        ImGui.GetTextLineHeight() + (Theme.Compact && !Theme.GameLook ? 5 : 9) * ImGuiHelpers.GlobalScale;
+
+    // Abstand des Namens zum Rand des Tabs; im Spiel-Look breiter, dort steht noch der Punkt davor.
+    private static float Padding => (Theme.GameLook ? 12 : 7) * ImGuiHelpers.GlobalScale;
 
     public static TabStripResult Draw(
         IReadOnlyList<ChatTab> tabs,
@@ -47,8 +59,8 @@ public static class ChatTabStrip
         bool snooperOpen = false)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var height = ImGui.GetTextLineHeight() + (Theme.Compact ? 5 : 9) * scale;
-        var gap = (Theme.Compact ? 2 : 4) * scale;
+        var height = Height;
+        var gap = (Theme.Compact && !Theme.GameLook ? 2 : 4) * scale;
         var width = ImGui.GetContentRegionAvail().X;
         var result = new TabStripResult(activeId, false, activeId, false, Guid.Empty);
 
@@ -79,7 +91,10 @@ public static class ChatTabStrip
         if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, null))
             result = result with { SettingsRequested = true };
 
-        ImGui.Separator();
+        // Im Spiel-Look steht die Leiste ganz unten, darunter kommt nichts mehr.
+        if (!Theme.GameLook)
+            ImGui.Separator();
+
         return result;
     }
 
@@ -95,11 +110,14 @@ public static class ChatTabStrip
         ref TabStripResult result)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var between = 2 * scale;
+
+        // Im Spiel-Look stoßen die Tabs aneinander, die Leiste hat links und rechts runde Enden.
+        var between = Theme.GameLook ? 0 : 2 * scale;
+        var cap = Theme.GameLook ? height / 2 : 0;
         var moreWidth = ImGui.CalcTextSize("+00").X + 34 * scale;
 
         // 13: der Trennstrich mit seinen Abständen.
-        var room = width - tabs.Sum(tab => TabWidth(tab.DisplayName()) + between) - 13 * scale;
+        var room = width - tabs.Sum(tab => TabWidth(tab.DisplayName()) + between) - 13 * scale - 2 * cap;
         var active = -1;
         for (var i = 0; i < whispers.Count; i++)
         {
@@ -125,10 +143,24 @@ public static class ChatTabStrip
                 if (wheel != 0 && ImGui.IsWindowHovered())
                     ImGui.SetScrollX(ImGui.GetScrollX() - wheel * 40 * scale);
 
+                // Die Leiste liegt unter den Tabs, ihre Länge steht aber erst danach fest.
+                var draw = ImGui.GetWindowDrawList();
+                if (Theme.GameLook)
+                {
+                    draw.ChannelsSplit(2);
+                    draw.ChannelsSetCurrent(1);
+                    ImGui.SetCursorPosX(ImGui.GetCursorPosX() + cap);
+                }
+
+                var start = ImGui.GetCursorScreenPos().X;
+                var edges = new List<float>();
                 for (var i = 0; i < tabs.Count; i++)
                 {
                     if (i > 0)
+                    {
                         ImGui.SameLine(0, between);
+                        edges.Add(ImGui.GetCursorScreenPos().X);
+                    }
 
                     DrawTab(tabs[i], tabs[i].Id == activeId, unreadOf(tabs[i]), height, ref result);
                 }
@@ -140,7 +172,26 @@ public static class ChatTabStrip
                 {
                     var whisper = whispers[visible[i]];
                     ImGui.SameLine(0, i == 0 ? 6 * scale : between);
+                    if (i > 0)
+                        edges.Add(ImGui.GetCursorScreenPos().X);
+
                     DrawWhisper(whisper, whisper.Id == activeId, height, ref result);
+                }
+
+                if (Theme.GameLook)
+                {
+                    var end = ImGui.GetItemRectMax().X;
+
+                    // Damit auch das rechte Ende mitscrollt.
+                    ImGui.SameLine(0, 0);
+                    ImGui.Dummy(new Vector2(cap, height));
+
+                    draw.ChannelsSetCurrent(0);
+                    DrawBar(
+                        new Vector2(start - cap, ImGui.GetItemRectMin().Y),
+                        new Vector2(end + cap, ImGui.GetItemRectMax().Y),
+                        edges);
+                    draw.ChannelsMerge();
                 }
             }
         }
@@ -170,12 +221,15 @@ public static class ChatTabStrip
         var max = ImGui.GetItemRectMax();
         var draw = ImGui.GetWindowDrawList();
 
-        if (hovered || isOn)
-            draw.AddRectFilled(min, max, Color(tellColor, isOn ? 0.20f : 0.12f), Theme.SmallRounding);
+        if (Theme.GameLook)
+            draw.AddRectFilled(min, max, Color(BarColor, BarColor.W), size.Y / 2);
 
-        var color = Color(unread > 0 || hovered || isOn ? tellColor : Theme.Muted, 1f);
-        draw.AddText(
-            min + new Vector2(padding, (size.Y - ImGui.GetTextLineHeight()) / 2), color, $"+{hidden.Count}");
+        if (hovered || isOn)
+            draw.AddRectFilled(min, max, Color(tellColor, isOn ? 0.20f : 0.12f), Theme.GameLook ? size.Y / 2 : Theme.SmallRounding);
+
+        var color = Color(unread > 0 || hovered || isOn ? tellColor : Theme.Idle, 1f);
+        Theme.AddText(
+            draw, min + new Vector2(padding, (size.Y - ImGui.GetTextLineHeight()) / 2), color, $"+{hidden.Count}");
 
         // Rechts vom Pfeil bleibt Platz für den Punkt.
         var arrow = new Vector2(max.X - 16 * scale, min.Y + size.Y / 2);
@@ -281,7 +335,7 @@ public static class ChatTabStrip
         draw.AddLine(center + new Vector2(-arm, arm), center + new Vector2(arm, -arm), color, 1.5f * scale);
     }
 
-    private static float TabWidth(string name) => ImGui.CalcTextSize(name).X + 14 * ImGuiHelpers.GlobalScale;
+    private static float TabWidth(string name) => ImGui.CalcTextSize(name).X + 2 * Padding;
 
     // Rechts daneben ist Platz für das Kreuz.
     private static float WhisperWidth(string label) => TabWidth(label) + 12 * ImGuiHelpers.GlobalScale;
@@ -289,7 +343,6 @@ public static class ChatTabStrip
     private static void DrawTab(ChatTab tab, bool isActive, int unread, float height, ref TabStripResult result)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var padding = 7 * scale;
         var name = tab.DisplayName();
         var size = new Vector2(TabWidth(name), height);
 
@@ -304,31 +357,81 @@ public static class ChatTabStrip
         var max = ImGui.GetItemRectMax();
         var draw = ImGui.GetWindowDrawList();
 
-        if (isActive || hovered)
-            draw.AddRectFilled(min, max, Color(Theme.Accent, isActive ? 0.20f : 0.12f), Theme.SmallRounding);
+        var textColor = isActive ? Vector4.One : unread > 0 ? Theme.Gold : Theme.Idle;
+        DrawFace(min, max, name, isActive, hovered, Theme.GameLook ? Theme.GameDot : Theme.Accent, textColor);
 
-        if (isActive)
-        {
-            draw.AddRectFilled(
-                new Vector2(min.X + padding, max.Y - 2 * scale),
-                new Vector2(max.X - padding, max.Y),
-                Color(Theme.Accent, 1f));
-        }
-
-        var textColor = isActive ? Vector4.One : unread > 0 ? Theme.Gold : Theme.Muted;
-        var textPosition = min + new Vector2(padding, (height - ImGui.GetTextLineHeight()) / 2);
-        draw.AddText(textPosition, Color(textColor, 1f), name);
-
-        // Ein Punkt statt einer Zahl im Namen: Die Tabs behalten ihre Breite.
+        // Ein Punkt statt einer Zahl im Namen: Die Tabs behalten ihre Breite. Im Spiel-Look
+        // zeigt das schon die goldene Schrift; ein Punkt steht dort für den offenen Tab.
         if (unread > 0)
         {
-            draw.AddCircleFilled(new Vector2(max.X - 4 * scale, min.Y + 5 * scale), 3 * scale, Color(Theme.Accent, 1f));
+            if (!Theme.GameLook)
+                draw.AddCircleFilled(new Vector2(max.X - 4 * scale, min.Y + 5 * scale), 3 * scale, Color(Theme.Accent, 1f));
 
             if (hovered)
             {
                 using var tooltip = ImRaii.Tooltip();
                 ImGui.TextUnformatted(L.Unread(unread));
             }
+        }
+    }
+
+    /// <summary>
+    /// Hintergrund, Markierung und Name eines Tabs: sonst eine Fläche mit Unterstrich, im
+    /// Spiel-Look wie dort ein Punkt vor dem Namen des offenen Tabs.
+    /// </summary>
+    private static void DrawFace(
+        Vector2 min, Vector2 max, string label, bool isActive, bool hovered, Vector4 accent, Vector4 textColor)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var padding = Padding;
+        var height = max.Y - min.Y;
+        var draw = ImGui.GetWindowDrawList();
+
+        if (Theme.GameLook)
+        {
+            if (isActive || hovered)
+            {
+                var inset = new Vector2(0, 3 * scale);
+                draw.AddRectFilled(min + inset, max - inset, Color(Vector4.One, isActive ? 0.07f : 0.05f));
+            }
+
+            if (isActive)
+                draw.AddCircleFilled(new Vector2(min.X + padding / 2, min.Y + height * 0.36f), 2 * scale, Color(accent, 1f));
+        }
+        else
+        {
+            if (isActive || hovered)
+                draw.AddRectFilled(min, max, Color(accent, isActive ? 0.20f : 0.12f), Theme.SmallRounding);
+
+            if (isActive)
+            {
+                draw.AddRectFilled(
+                    new Vector2(min.X + padding, max.Y - 2 * scale),
+                    new Vector2(max.X - padding, max.Y),
+                    Color(accent, 1f));
+            }
+        }
+
+        var textPosition = min + new Vector2(padding, (height - ImGui.GetTextLineHeight()) / 2);
+        Theme.AddText(draw, textPosition, Color(textColor, 1f), label);
+    }
+
+    /// <summary>Spiel-Look: die abgerundete Leiste hinter den Tabs mit Strichen dazwischen.</summary>
+    /// <param name="edges">Wo ein Tab an den vorigen stößt.</param>
+    private static void DrawBar(Vector2 min, Vector2 max, IReadOnlyList<float> edges)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var rounding = (max.Y - min.Y) / 2;
+        var draw = ImGui.GetWindowDrawList();
+
+        draw.AddRectFilled(min, max, Color(BarColor, BarColor.W), rounding);
+        draw.AddRect(min, max, Color(BarRim, BarRim.W), rounding, ImDrawFlags.None, scale);
+
+        foreach (var x in edges)
+        {
+            var line = MathF.Floor(x) + 0.5f;
+            draw.AddLine(
+                new Vector2(line, min.Y + 4 * scale), new Vector2(line, max.Y - 4 * scale), Color(BarRim, 0.22f), scale);
         }
     }
 
@@ -342,7 +445,7 @@ public static class ChatTabStrip
         ImGui.GetWindowDrawList().AddRectFilled(
             top + new Vector2(0, 4 * scale),
             top + new Vector2(scale, height - 4 * scale),
-            Color(Theme.Muted, 0.7f));
+            Color(Theme.GameLook ? Theme.Idle : Theme.Muted, 0.7f));
     }
 
     /// <summary>
@@ -352,7 +455,7 @@ public static class ChatTabStrip
     private static void DrawWhisper(WhisperTab whisper, bool isActive, float height, ref TabStripResult result)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var padding = 7 * scale;
+        var padding = Padding;
         var closeWidth = 12 * scale;
         var size = new Vector2(WhisperWidth(whisper.Label), height);
         var tellColor = ChatColors.Get(ChatColor.Tell);
@@ -373,20 +476,8 @@ public static class ChatTabStrip
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
             result = result with { MenuRequested = true, MenuTabId = whisper.Id };
 
-        if (isActive || hovered)
-            draw.AddRectFilled(min, max, Color(tellColor, isActive ? 0.20f : 0.12f), Theme.SmallRounding);
-
-        if (isActive)
-        {
-            draw.AddRectFilled(
-                new Vector2(min.X + padding, max.Y - 2 * scale),
-                new Vector2(max.X - padding, max.Y),
-                Color(tellColor, 1f));
-        }
-
-        var textColor = isActive ? Vector4.One : whisper.Unread > 0 ? tellColor : Theme.Muted;
-        var textPosition = min + new Vector2(padding, (height - ImGui.GetTextLineHeight()) / 2);
-        draw.AddText(textPosition, Color(textColor, 1f), whisper.Label);
+        var textColor = isActive ? Vector4.One : whisper.Unread > 0 ? tellColor : Theme.Idle;
+        DrawFace(min, max, whisper.Label, isActive, hovered, tellColor, textColor);
 
         // Derselbe Platz: ungelesen ein Punkt, beim Zeigen oder im offenen Tab das Kreuz.
         var center = new Vector2(max.X - padding / 2 - closeWidth / 2, min.Y + height / 2);
@@ -416,8 +507,19 @@ public static class ChatTabStrip
         var min = ImGui.GetItemRectMin();
         var draw = ImGui.GetWindowDrawList();
 
-        if (hovered || isOn)
+        if (Theme.GameLook)
+        {
+            // Runde Knöpfe wie neben den Tabs im Spiel.
+            var scale = ImGuiHelpers.GlobalScale;
+            var center = min + new Vector2(side / 2);
+            var radius = side / 2 - scale;
+            draw.AddCircleFilled(center, radius, Color(isOn ? new Vector4(0.30f, 0.25f, 0.15f, 1f) : BarColor, 0.80f));
+            draw.AddCircle(center, radius, Color(BarRim, hovered ? 0.45f : 0.22f), 0, scale);
+        }
+        else if (hovered || isOn)
+        {
             draw.AddRectFilled(min, ImGui.GetItemRectMax(), Color(Theme.Accent, 0.20f), Theme.SmallRounding);
+        }
 
         if (hovered && tooltip is not null)
         {
@@ -429,7 +531,8 @@ public static class ChatTabStrip
         {
             var icon = symbol.ToIconString();
             var position = min + (new Vector2(side, side) - ImGui.CalcTextSize(icon)) / 2;
-            draw.AddText(position, Color(hovered || isOn ? Theme.Gold : Theme.Muted, 1f), icon);
+            var color = isOn ? Theme.Gold : hovered ? (Theme.GameLook ? Vector4.One : Theme.Gold) : Theme.Idle;
+            draw.AddText(position, Color(color, 1f), icon);
         }
 
         return clicked;

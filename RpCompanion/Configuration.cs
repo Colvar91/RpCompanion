@@ -73,6 +73,13 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Chat, Schreibfenster und Snooper eckig und mit kleineren Abständen.</summary>
     public bool CompactLook { get; set; }
 
+    /// <summary>Chat und Snooper sehen aus wie der Chat des Spiels; hat Vorrang vor <see cref="CompactLook"/>.</summary>
+    public bool GameLook { get; set; }
+
+    /// <summary>Wie Chat und Snooper aussehen. Eine Methode, damit sie nicht mitgespeichert wird.</summary>
+    public Windows.Look ChatLook() =>
+        GameLook ? Windows.Look.Game : CompactLook ? Windows.Look.Compact : Windows.Look.Standard;
+
     /// <summary>Im Chat eine Schrift, die in jeder Größe scharf ist, statt der Spielschrift.</summary>
     public bool SharpFont { get; set; } = true;
 

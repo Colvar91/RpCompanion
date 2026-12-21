@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.14.0", new DateOnly(2026, 12, 21),
+            new Change(
+                "Neu unter Darstellung: Chat und Snooper können aussehen wie der Chat des Spiels. Dunkel und durchscheinend ohne Rahmen, der Text mit dunklem Rand, die Tabs unten und der Kanal in seiner Farbe über der Eingabe.",
+                "New in the display settings: the chat and the snooper can look like the game's own chat. Dark and see-through without a frame, text with a dark edge, the tabs at the bottom and the channel in its colour above the input.",
+                "Nouveau dans les réglages d'affichage : le chat et l'espion peuvent ressembler au chat du jeu. Sombres et transparents, sans cadre, texte bordé de noir, onglets en bas et canal dans sa couleur au-dessus de la saisie.",
+                "表示設定に新機能：チャットとスヌーパーをゲームのチャットと同じ見た目にできます。枠のない半透明の黒い背景、黒く縁取られた文字、下に並ぶタブ、入力欄の上にその色で表示されるチャンネル名です。")),
+
         new("0.5.13.0", new DateOnly(2026, 12, 20),
             new Change(
                 "Der Chat hat eine neue Schrift, die in jeder Größe scharf bleibt. Die Schriftgröße lässt sich je Tab jetzt frei von 10 bis 48 px einstellen. Wer die Spielschrift lieber mag, schaltet sie unter Aussehen wieder ein.",

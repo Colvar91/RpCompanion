@@ -85,7 +85,8 @@ public sealed class EditorWindow : ThemedWindow
     /// <summary>Eckig und kompakt wie der Chat; setzt das Chatfenster.</summary>
     public Func<bool> CompactLook { get; init; } = () => false;
 
-    protected override bool IsCompact => CompactLook();
+    // Ein Schreibfenster hat das Spiel nicht; der Spiel-Look gilt hier deshalb nicht.
+    protected override Look Look => CompactLook() ? Look.Compact : Look.Standard;
 
     public override void PreDraw()
     {

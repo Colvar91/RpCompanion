@@ -159,6 +159,22 @@ public static class L
     public static string CompactLook => T(
         "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
 
+    public static string GameLook => T(
+        "Aussehen wie der Chat des Spiels", "Look like the game's chat",
+        "Apparence du chat du jeu", "ゲームのチャットと同じ見た目");
+
+    public static string GameLookHint => T(
+        "Chat und Snooper dunkel und durchscheinend ohne Rahmen, der Text mit dunklem Rand, die Tabs unten und der Kanal in seiner Farbe über der Eingabe. Für die Schrift des Spiels schalte zusätzlich \"Schrift, die in jeder Größe scharf ist\" aus.",
+        "Chat and snooper dark and see-through without a frame, text with a dark edge, the tabs at the bottom and the channel in its colour above the input. For the game's font as well, turn off \"Font that stays sharp at every size\".",
+        "Chat et espion sombres et transparents, sans cadre, texte bordé de noir, onglets en bas et canal dans sa couleur au-dessus de la saisie. Pour avoir aussi la police du jeu, désactivez « Police nette à toutes les tailles ».",
+        "チャットとスヌーパーを枠のない半透明の黒い背景にし、文字に黒い縁取りを付け、タブを下に、チャンネル名をその色で入力欄の上に表示します。ゲームのフォントにするには「どの文字サイズでも鮮明なフォントを使う」もオフにしてください。");
+
+    public static string CompactLookGameHint => T(
+        "Gilt beim Aussehen wie im Spiel nur noch für das Schreibfenster.",
+        "With the game's look, this only applies to the writing window.",
+        "Avec l'apparence du jeu, cela ne concerne plus que la fenêtre d'écriture.",
+        "ゲームと同じ見た目では、作成ウィンドウにのみ適用されます。");
+
     public static string CompactLookHint => T(
         "Chat, Schreibfenster und Snooper ohne Rundungen und mit kleineren Abständen; so passt mehr Text hinein.",
         "Chat, writing window and snooper without rounded corners and with less spacing, so more text fits.",

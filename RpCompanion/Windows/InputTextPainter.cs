@@ -27,6 +27,14 @@ public static class InputTextPainter
         var draw = ImGui.GetWindowDrawList();
         var segmentStart = 0;
 
+        // Der Rand des Spiel-Looks einmal für die ganze Zeile, darüber die farbigen Abschnitte.
+        if (Theme.GameLook)
+        {
+            draw.PushClipRect(clipMin, clipMax, true);
+            Theme.AddEdge(draw, position, normal, line);
+            draw.PopClipRect();
+        }
+
         foreach (var segment in segments)
         {
             var from = Math.Max(segmentStart, lineStart) - lineStart;

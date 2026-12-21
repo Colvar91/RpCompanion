@@ -102,7 +102,7 @@ public static class SuggestionList
         ImGui.SetNextWindowSize(new Vector2(width, height));
 
         // Deckend: Darunter liegt der Verlauf.
-        using var background = ImRaii.PushColor(ImGuiCol.WindowBg, Theme.WindowBackground with { W = 0.98f });
+        using var background = ImRaii.PushColor(ImGuiCol.WindowBg, Theme.SolidBackground);
         const ImGuiWindowFlags Flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings
             | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoDocking;
 
@@ -139,9 +139,11 @@ public static class SuggestionList
 
             if (index == completion.Selected || hovered)
             {
+                // Weiß deckt stärker als Orange, deshalb im Spiel-Look schwächer.
+                var strength = index == completion.Selected ? 0.30f : 0.15f;
                 draw.AddRectFilled(
                     min, max,
-                    ImGui.GetColorU32(Theme.Accent with { W = index == completion.Selected ? 0.30f : 0.15f }),
+                    ImGui.GetColorU32(Theme.Selection with { W = Theme.GameLook ? strength * 0.7f : strength }),
                     Theme.SmallRounding);
             }
 

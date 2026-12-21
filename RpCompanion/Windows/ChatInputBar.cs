@@ -1,6 +1,8 @@
 using System.Numerics;
 using System.Text;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using RpCompanion.Localization;
 using RpCompanion.Models;
@@ -51,6 +53,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
         return ImGui.GetFrameHeightWithSpacing()
+            + (Theme.GameLook ? ImGui.GetTextLineHeightWithSpacing() : 0)
             + ErrorHeight()
             + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
             + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
@@ -248,8 +251,11 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             caretTarget ??= int.MaxValue;
         }
 
-        if (DrawHighlightedInput(tab))
-            Submit(tab);
+        using (GameFieldStyle())
+        {
+            if (DrawHighlightedInput(tab))
+                Submit(tab);
+        }
 
         if (!showCounter && split.Error is null)
             return;
@@ -335,20 +341,23 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     /// </summary>
     private void DrawChannelButton(ChatTab tab)
     {
-        // Im Gespräch steht der Empfänger fest.
-        if (SendChannels.IsTell(tab.SendCommand))
-        {
-            if (ImGui.Button($"{SendChannels.LabelFor(tab.SendCommand)}###channel"))
-                focusRequested = true;
-
-            return;
-        }
-
+        var isTell = SendChannels.IsTell(tab.SendCommand);
         var isFixed = tab.SendCommand.Length > 0;
         var label = isFixed ? SendChannels.LabelFor(tab.SendCommand) : chatSender.CurrentChannelLabel;
+        if (label.Length == 0)
+            label = L.Channel;
 
-        if (ImGui.Button($"{(label.Length > 0 ? label : L.Channel)}###channel"))
-            ImGui.OpenPopup("##channels");
+        if (ChannelButton(tab, label, isTell))
+        {
+            // Im Gespräch steht der Empfänger fest.
+            if (isTell)
+                focusRequested = true;
+            else
+                ImGui.OpenPopup("##channels");
+        }
+
+        if (isTell)
+            return;
 
         using var popup = ImRaii.Popup("##channels");
         if (!popup.Success)
@@ -386,6 +395,50 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
             focusRequested = true;
         }
+    }
+
+    /// <summary>
+    /// Der Knopf zur Kanalwahl. Im Spiel-Look wie dort: der Kanal in seiner Farbe über der
+    /// Eingabe und links neben ihr eine Sprechblase; beides öffnet die Auswahl.
+    /// </summary>
+    private bool ChannelButton(ChatTab tab, string label, bool isTell)
+    {
+        if (!Theme.GameLook)
+            return ImGui.Button($"{label}###channel");
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var side = ImGui.GetFrameHeight();
+        var inset = 4 * scale;
+        var key = tab.SendCommand.Length > 0 ? SendChannels.ColorFor(tab.SendCommand) : chatSender.CurrentChannelColor;
+        var color = ChatColors.Get(key ?? ChatColor.System);
+        var text = isTell ? $"{label} ({DisplayName(tab.Name)})" : label;
+
+        // Bündig mit dem Text im Feld darunter, das wie eine Leiste abgerundet ist.
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + side + ImGui.GetStyle().ItemSpacing.X + side / 2 - inset);
+        var labelClicked = ImGui.InvisibleButton(
+            "###channellabel", new Vector2(ImGui.CalcTextSize(text).X + 2 * inset, ImGui.GetTextLineHeight()));
+        var min = ImGui.GetItemRectMin();
+        var draw = ImGui.GetWindowDrawList();
+        if (ImGui.IsItemHovered())
+            draw.AddRectFilled(min, ImGui.GetItemRectMax(), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.08f)), inset);
+
+        Theme.AddText(draw, min + new Vector2(inset, 0), ImGui.GetColorU32(color), text);
+
+        var bubbleClicked = ChatTabStrip.DrawIconButton(
+            "###channel", FontAwesomeIcon.Comment, side, false, isTell ? null : L.Channel);
+        return labelClicked || bubbleClicked;
+    }
+
+    /// <summary>Im Spiel-Look ist das Feld eine dunkle, rund auslaufende Leiste mit feinem Rand.</summary>
+    private static IDisposable? GameFieldStyle()
+    {
+        if (!Theme.GameLook)
+            return null;
+
+        var height = ImGui.GetFrameHeight();
+        return ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, height / 2)
+            .Push(ImGuiStyleVar.FrameBorderSize, ImGuiHelpers.GlobalScale)
+            .Push(ImGuiStyleVar.FramePadding, new Vector2(height / 2, ImGui.GetStyle().FramePadding.Y));
     }
 
     /// <summary>

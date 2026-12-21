@@ -126,7 +126,7 @@ public sealed class SnooperWindow : ThemedWindow
     // Nur zusammen mit dem Chat, also nicht in Zwischensequenzen oder ohne Charakter.
     public override bool DrawConditions() => chat.IsShown;
 
-    protected override bool IsCompact => configuration.CompactLook;
+    protected override Look Look => configuration.ChatLook();
 
     public override void PreDraw()
     {
@@ -152,13 +152,17 @@ public sealed class SnooperWindow : ThemedWindow
         Size = new Vector2(chat.DrawnSize.X, height) / ImGuiHelpers.GlobalScale;
         SizeCondition = ImGuiCond.Always;
 
-        BgAlpha = configuration.WindowOpacity;
+        // Im Spiel-Look zeichnet Draw den Hintergrund selbst, mit weichem Rand.
+        BgAlpha = configuration.GameLook ? 0 : configuration.WindowOpacity;
         base.PreDraw();
     }
 
     public override void Draw()
     {
         FrameTiming.Mark("Schreibfenster");
+        if (Theme.GameLook)
+            Theme.DrawGameBackground(configuration.WindowOpacity);
+
         using var font = fonts.Push(0);
 
         // Auch hier sollen Tooltips des Spiels nicht aufgehen.

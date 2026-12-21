@@ -38,17 +38,16 @@ public static class ChatMessageRenderer
 
         // Der Zeitstempel steht für sich: Umbrochene Zeilen rücken bündig unter den Text.
         if (showTimestamp)
-        {
-            ImGui.TextColored(Theme.Muted, entry.Time.ToString("HH:mm"));
-            ImGui.SameLine();
-        }
+            DrawTimestamp(entry, ChatColors.Of(entry.Type));
 
         var line = ChatLine.Format(entry, showWorld);
         var links = ChatLinks.ForLine(entry, line);
         var (segments, highlightColor) = rpColors ? Highlights(entry) : ([], default);
         var highlighted = segments.Any(segment => segment.IsHighlighted);
 
-        if (links.Count == 0 && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
+        // Den Rand des Spiel-Looks kann ImGui nicht selbst zeichnen, dafür braucht es DrawColored.
+        if (links.Count == 0 && !Theme.GameLook
+            && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
         {
             using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Of(entry.Type));
 
@@ -88,14 +87,26 @@ public static class ChatMessageRenderer
 
     private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
 
+    /// <summary>
+    /// Die Uhrzeit vor der Nachricht, danach geht es in derselben Zeile weiter. Im Spiel-Look
+    /// wie dort in eckigen Klammern und in der Farbe der Nachricht.
+    /// </summary>
+    private static void DrawTimestamp(ChatEntry entry, Vector4 lineColor)
+    {
+        var time = entry.Time.ToString("HH:mm");
+        if (Theme.GameLook)
+            Theme.Text($"[{time}]", lineColor);
+        else
+            ImGui.TextColored(Theme.Muted, time);
+
+        ImGui.SameLine();
+    }
+
     /// <summary>Trennlinie: der Text mittig, links und rechts davon eine feine Linie.</summary>
     private static bool DrawDivider(ChatEntry entry, bool showTimestamp)
     {
         if (showTimestamp)
-        {
-            ImGui.TextColored(Theme.Muted, entry.Time.ToString("HH:mm"));
-            ImGui.SameLine();
-        }
+            DrawTimestamp(entry, Theme.Muted);
 
         var scale = ImGuiHelpers.GlobalScale;
         var available = ImGui.GetContentRegionAvail().X;
@@ -104,6 +115,12 @@ public static class ChatMessageRenderer
         // Zu schmal für Linien: nur der Text, notfalls umbrochen.
         if (size.X + 40 * scale > available)
         {
+            if (Theme.GameLook)
+            {
+                DrawColored([new TextSegment(entry.Text, IsHighlighted: false)], Theme.Gold, Theme.Gold);
+                return IsLineHovered();
+            }
+
             using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Gold);
             ImGui.TextUnformatted(entry.Text);
             return IsLineHovered();
@@ -119,7 +136,7 @@ public static class ChatMessageRenderer
         var line = ImGui.GetColorU32(Theme.Gold with { W = 0.4f });
         draw.AddLine(new Vector2(start.X, y), new Vector2(textX - gap, y), line, scale);
         draw.AddLine(new Vector2(textX + size.X + gap, y), new Vector2(start.X + available, y), line, scale);
-        draw.AddText(new Vector2(textX, start.Y), ImGui.GetColorU32(Theme.Gold), entry.Text);
+        Theme.AddText(draw, new Vector2(textX, start.Y), ImGui.GetColorU32(Theme.Gold), entry.Text);
         return IsLineHovered();
     }
 
@@ -184,7 +201,7 @@ public static class ChatMessageRenderer
                 }
             }
 
-            drawList.AddText(position, color, run.Text);
+            Theme.AddText(drawList, position, color, run.Text);
         }
 
         // Platz im Layout belegen, damit Abstände und Scrollen stimmen.
