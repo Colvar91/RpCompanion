@@ -26,6 +26,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ConversationList conversations = new();
     private readonly LineHeights lineHeights = new();
 
+    // Spiel-Look: Bildlaufleiste links, Griff oben rechts und was er zuletzt verlangt hat.
+    private readonly GameChrome.Scrollbar scrollbar = new();
+    private readonly GameChrome.CornerGrip grip = new();
+    private (Vector2 Position, Vector2 Size)? resize;
+
     // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
     // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
     private const int MeasuresPerFrame = 100;
@@ -181,8 +186,24 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             Flags |= ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize;
 
         // Alles ist auf die Fensterhöhe abgestimmt; ein Rundungsfehler soll keinen Balken zeigen.
+        // Größer gezogen wird im Spiel-Look wie dort nur am Griff oben rechts.
         if (configuration.GameLook)
-            Flags |= ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+            Flags |= ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoResize;
+
+        // Am Griff gezogen: Lage und Größe für dieses Bild vorgeben, sonst bleibt alles frei.
+        if (resize is { } wanted)
+        {
+            Position = wanted.Position;
+            PositionCondition = ImGuiCond.Always;
+            Size = wanted.Size / ImGuiHelpers.GlobalScale;
+            SizeCondition = ImGuiCond.Always;
+            resize = null;
+        }
+        else
+        {
+            Position = null;
+            SizeCondition = ImGuiCond.FirstUseEver;
+        }
 
         // Im Spiel-Look zeichnet Draw den Hintergrund selbst, mit weichem Rand.
         BgAlpha = configuration.GameLook ? 0 : configuration.WindowOpacity;
@@ -290,8 +311,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ? entry => activeTab.Shows(entry.Type)
             : conversation.Shows;
         var footer = inputBar.HeightFor(activeTab);
+        // Zwischen Eingabe und Tabs bleibt wie im Spiel etwas Luft.
         if (Theme.GameLook)
-            footer += ChatTabStrip.Height + ImGui.GetStyle().ItemSpacing.Y;
+            footer += ChatTabStrip.Height + 6 * ImGuiHelpers.GlobalScale;
 
         DrawMessages(activeTab, shows, entries, footer);
         FrameTiming.Mark("Verlauf");
@@ -427,16 +449,67 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         IReadOnlyList<ChatEntry> entries,
         float footerHeight)
     {
+        // Im Spiel-Look stehen die Nachrichten wie dort so dicht wie die Zeilen in ihnen.
+        using var dense = ImRaii.PushStyle(
+            ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = 0 }, Theme.GameLook);
+
         var state = StateOf(tab, entries);
         if (state.Following)
             StayAtEnd(tab, state, shows, entries);
         else
             KeepPlace(state, shows, entries);
 
+        // Von der Bildlaufleiste des Spiel-Looks gewünscht.
+        if (state.ScrollTo is { } target)
+        {
+            ImGuiP.SetNextWindowScroll(new Vector2(-1, target));
+            state.ScrollTo = null;
+        }
+
+        // Im Spiel-Look steht links davon die Bildlaufleiste, wie dort.
+        var gameLook = Theme.GameLook;
+        if (gameLook)
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + GameChrome.Gutter);
+
         // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
-        using var child = ImRaii.Child($"##messages{tab.Id}", new Vector2(0, -footerHeight), true);
-        if (!child.Success)
+        using (var child = ImRaii.Child(
+            $"##messages{tab.Id}",
+            new Vector2(0, -footerHeight),
+            true,
+            gameLook ? ImGuiWindowFlags.NoScrollbar : ImGuiWindowFlags.None))
+        {
+            if (child.Success)
+                DrawHistory(tab, state, shows, entries);
+        }
+
+        if (gameLook)
+            DrawScrollbar(state);
+    }
+
+    /// <summary>Spiel-Look: die Leiste links neben dem Verlauf, eingestellt auf dessen Stand.</summary>
+    private void DrawScrollbar(TabState state)
+    {
+        if (state.View is not { } view)
             return;
+
+        var bottom = view.Position.Y + view.Height;
+        var target = scrollbar.Draw(
+            "##scrollbar", view.Position.X - GameChrome.Gutter / 2, view.Position.Y, bottom, view.Scroll, view.MaxScroll, view.Height);
+        if (target is not { } wanted)
+            return;
+
+        state.ScrollTo = wanted;
+        state.Following = wanted >= view.MaxScroll - 1f;
+    }
+
+    private void DrawHistory(ChatTab tab, TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
+    {
+        // Der Griff oben rechts liegt im Verlauf, sonst bekäme er die Maus nicht.
+        if (Theme.GameLook && !configuration.LockWindow
+            && grip.Draw(DrawnPosition, DrawnSize, new Vector2(320, 200) * ImGuiHelpers.GlobalScale) is { } wanted)
+        {
+            resize = wanted;
+        }
 
         // Wer hochgescrollt hat, soll dort bleiben, alle anderen folgen dem Ende. Nur
         // eine Bewegung nach oben löst davon: Bricht der Text neu um (Tab zum ersten Mal
@@ -450,6 +523,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         state.LastScroll = scroll;
         state.ScrollY = state.Following ? 0 : scroll;
         state.Drawn = entries;
+        state.View = new HistoryView(ImGui.GetWindowPos(), ImGui.GetWindowHeight(), scroll, ImGui.GetScrollMaxY());
 
         // Die Schriftgröße gilt nur für den Verlauf dieses Tabs.
         using var font = fonts.Push(tab.FontSize);
@@ -688,6 +762,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         /// <summary>Scrollstand beim letzten Zeichnen, 0 wenn am Ende.</summary>
         public float ScrollY { get; set; }
 
+        /// <summary>Lage und Scrollstand des Verlaufs in diesem Bild, für die Bildlaufleiste.</summary>
+        public HistoryView? View { get; set; }
+
+        /// <summary>Scrollstand, den die Bildlaufleiste fürs nächste Bild verlangt.</summary>
+        public float? ScrollTo { get; set; }
+
         /// <summary>Die damals gezeichneten Nachrichten und womit ihre Höhe gemessen wurde.</summary>
         public IReadOnlyList<ChatEntry> Drawn { get; set; } = [];
 
@@ -716,3 +796,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
     }
 }
+
+/// <summary>Wo der Verlauf steht und wie weit er gescrollt ist.</summary>
+public readonly record struct HistoryView(Vector2 Position, float Height, float Scroll, float MaxScroll);

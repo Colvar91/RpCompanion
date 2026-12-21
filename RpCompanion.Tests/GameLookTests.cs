@@ -1,18 +1,62 @@
+using System.Numerics;
 using Newtonsoft.Json;
 using RpCompanion.Models;
 using RpCompanion.Windows;
 
 namespace RpCompanion.Tests;
 
-/// <summary>Das Aussehen wie der Chat des Spiels: Einstellung und Kanalfarben.</summary>
+/// <summary>Das Aussehen wie der Chat des Spiels: Einstellung, Bildlaufleiste und Griff.</summary>
 public static class GameLookTests
 {
     public static void Run()
     {
         Setting();
         PerCharacter();
-        ChannelColors();
-        GameChannels();
+        Scrollbar();
+        CornerGrip();
+    }
+
+    private static void Scrollbar()
+    {
+        Check.Equal("Bildlaufleiste: nichts zu scrollen", ScrollThumb.Place(100, 100, 0, 0, 20), (0f, 100f));
+        Check.Equal("Bildlaufleiste: halb sichtbar", ScrollThumb.Place(100, 100, 0, 100, 20), (0f, 50f));
+        Check.Equal("Bildlaufleiste: am Ende unten", ScrollThumb.Place(100, 100, 100, 100, 20), (50f, 50f));
+        Check.Equal("Bildlaufleiste: über das Ende hinaus", ScrollThumb.Place(100, 100, 150, 100, 20).Top, 50f);
+        Check.Equal("Bildlaufleiste: langer Verlauf, Griff nicht zu kurz", ScrollThumb.Place(100, 100, 0, 10000, 20).Length, 20f);
+        Check.Equal("Bildlaufleiste: kurze Leiste", ScrollThumb.Place(10, 100, 0, 1000, 20), (0f, 10f));
+        Check.Equal("Bildlaufleiste: keine Leiste", ScrollThumb.Place(0, 100, 50, 100, 20), (0f, 0f));
+
+        Check.Equal("Bildlaufleiste: zur Mitte gezogen", ScrollThumb.ScrollFor(25, 100, 50, 100), 50f);
+        Check.Equal("Bildlaufleiste: über oben hinaus", ScrollThumb.ScrollFor(-30, 100, 50, 100), 0f);
+        Check.Equal("Bildlaufleiste: über unten hinaus", ScrollThumb.ScrollFor(80, 100, 50, 100), 100f);
+        Check.Equal("Bildlaufleiste: Griff so lang wie die Leiste", ScrollThumb.ScrollFor(10, 100, 100, 100), 0f);
+
+        // Wohin der Griff gehört und welcher Stand dazu gehört, passt in beide Richtungen.
+        for (var scroll = 0f; scroll <= 400; scroll += 37)
+        {
+            var (top, length) = ScrollThumb.Place(200, 150, scroll, 400, 30);
+            Check.True(
+                $"Bildlaufleiste: hin und zurück bei {scroll}",
+                Math.Abs(ScrollThumb.ScrollFor(top, 200, length, 400) - scroll) < 0.01f);
+        }
+    }
+
+    private static void CornerGrip()
+    {
+        var bottomLeft = new Vector2(10, 500);
+        var minimum = new Vector2(320, 200);
+        Check.Equal(
+            "Griff: größer gezogen, unten links bleibt",
+            CornerResize.Apply(bottomLeft, new Vector2(610, 100), minimum),
+            (new Vector2(10, 100), new Vector2(600, 400)));
+        Check.Equal(
+            "Griff: nicht kleiner als erlaubt",
+            CornerResize.Apply(bottomLeft, new Vector2(100, 450), minimum),
+            (new Vector2(10, 300), minimum));
+        Check.Equal(
+            "Griff: über die feste Ecke hinaus",
+            CornerResize.Apply(bottomLeft, new Vector2(-50, 700), minimum),
+            (new Vector2(10, 300), minimum));
     }
 
     private static void Setting()
@@ -54,31 +98,4 @@ public static class GameLookTests
         Check.Equal("Spiel-Look: der andere behält seinen", configuration.GameLook, false);
     }
 
-    private static void ChannelColors()
-    {
-        Check.Equal("Kanalfarbe: Sagen", SendChannels.ColorFor("/s"), ChatColor.Speech);
-        Check.Equal("Kanalfarbe: Emote", SendChannels.ColorFor("/em"), ChatColor.Emote);
-        Check.Equal("Kanalfarbe: Rufen", SendChannels.ColorFor("/y"), ChatColor.Yell);
-        Check.Equal("Kanalfarbe: Schreien", SendChannels.ColorFor("/sh"), ChatColor.Shout);
-        Check.Equal("Kanalfarbe: Allianz wie Gruppe", SendChannels.ColorFor("/a"), ChatColor.Party);
-        Check.Equal("Kanalfarbe: FC", SendChannels.ColorFor("/fc"), ChatColor.FreeCompany);
-        Check.Equal("Kanalfarbe: Kontaktkreis", SendChannels.ColorFor("/l3"), ChatColor.Linkshell);
-        Check.Equal("Kanalfarbe: Weltenkontaktkreis", SendChannels.ColorFor("/cwl8"), ChatColor.Linkshell);
-        Check.Equal("Kanalfarbe: Flüstern", SendChannels.ColorFor("/tell Aria Sol@Shiva"), ChatColor.Tell);
-        Check.Equal("Kanalfarbe: unbekannt", SendChannels.ColorFor("/rpchat"), null);
-        Check.True(
-            "Kanalfarbe: jeder wählbare Kanal hat eine",
-            SendChannels.All.All(channel => SendChannels.ColorFor(channel.Command) is not null));
-    }
-
-    private static void GameChannels()
-    {
-        Check.Equal("Spielkanal: Flüstern", SendChannels.ColorOfGameChannel(0), ChatColor.Tell);
-        Check.Equal("Spielkanal: Sagen", SendChannels.ColorOfGameChannel(1), ChatColor.Speech);
-        Check.Equal("Spielkanal: Gruppe", SendChannels.ColorOfGameChannel(2), ChatColor.Party);
-        Check.Equal("Spielkanal: FC", SendChannels.ColorOfGameChannel(6), ChatColor.FreeCompany);
-        Check.Equal("Spielkanal: Kontaktkreis", SendChannels.ColorOfGameChannel(19), ChatColor.Linkshell);
-        Check.Equal("Spielkanal: unbekannt", SendChannels.ColorOfGameChannel(99), null);
-        Check.Equal("Spielkanal: ungültig", SendChannels.ColorOfGameChannel(-1), null);
-    }
 }

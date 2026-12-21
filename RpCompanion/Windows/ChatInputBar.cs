@@ -53,11 +53,16 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
         return ImGui.GetFrameHeightWithSpacing()
-            + (Theme.GameLook ? ImGui.GetTextLineHeightWithSpacing() : 0)
+            + (Theme.GameLook ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
             + ErrorHeight()
             + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
             + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
     }
+
+    // Spiel-Look: Abstand des Kanalnamens zum Verlauf und wie weit er auf der Kante des Felds sitzt.
+    private static float LabelGap => 4 * ImGuiHelpers.GlobalScale;
+
+    private static float LabelOverlap => 3 * ImGuiHelpers.GlobalScale;
 
     // Umbrochen wie beim Zeichnen: In einem schmalen Chat braucht die Meldung zwei Zeilen.
     private float ErrorHeight() => error is null
@@ -251,7 +256,10 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             caretTarget ??= int.MaxValue;
         }
 
-        using (GameFieldStyle())
+        using (GameField())
+        using (ImRaii.PushColor(ImGuiCol.FrameBg, Vector4.Zero, Theme.GameLook)
+            .Push(ImGuiCol.FrameBgHovered, Vector4.Zero, Theme.GameLook)
+            .Push(ImGuiCol.FrameBgActive, Vector4.Zero, Theme.GameLook))
         {
             if (DrawHighlightedInput(tab))
                 Submit(tab);
@@ -398,8 +406,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     }
 
     /// <summary>
-    /// Der Knopf zur Kanalwahl. Im Spiel-Look wie dort: der Kanal in seiner Farbe über der
-    /// Eingabe und links neben ihr eine Sprechblase; beides öffnet die Auswahl.
+    /// Der Knopf zur Kanalwahl. Im Spiel-Look wie dort: der Kanal cremeweiß mit goldenem
+    /// Schein auf der Oberkante des Felds und links daneben eine Sprechblase; beides öffnet
+    /// die Auswahl.
     /// </summary>
     private bool ChannelButton(ChatTab tab, string label, bool isTell)
     {
@@ -408,37 +417,43 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         var scale = ImGuiHelpers.GlobalScale;
         var side = ImGui.GetFrameHeight();
-        var inset = 4 * scale;
-        var key = tab.SendCommand.Length > 0 ? SendChannels.ColorFor(tab.SendCommand) : chatSender.CurrentChannelColor;
-        var color = ChatColors.Get(key ?? ChatColor.System);
+        var spacing = ImGui.GetStyle().ItemSpacing;
+        var inset = 3 * scale;
         var text = isTell ? $"{label} ({DisplayName(tab.Name)})" : label;
 
-        // Bündig mit dem Text im Feld darunter, das wie eine Leiste abgerundet ist.
-        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + side + ImGui.GetStyle().ItemSpacing.X + side / 2 - inset);
+        // Etwas eingerückt über dem Feld; die untere Kante der Schrift liegt auf seiner Oberkante.
+        var start = ImGui.GetCursorPos();
+        ImGui.SetCursorPos(new Vector2(start.X + side + spacing.X + 12 * scale - inset, start.Y + LabelGap));
+        var height = Math.Max(1f, ImGui.GetTextLineHeight() - LabelOverlap - spacing.Y);
         var labelClicked = ImGui.InvisibleButton(
-            "###channellabel", new Vector2(ImGui.CalcTextSize(text).X + 2 * inset, ImGui.GetTextLineHeight()));
+            "###channellabel", new Vector2(ImGui.CalcTextSize(text).X + 2 * inset, height));
+        var hovered = ImGui.IsItemHovered();
         var min = ImGui.GetItemRectMin();
-        var draw = ImGui.GetWindowDrawList();
-        if (ImGui.IsItemHovered())
-            draw.AddRectFilled(min, ImGui.GetItemRectMax(), ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.08f)), inset);
+        GameChrome.AddGlowText(ImGui.GetWindowDrawList(), min + new Vector2(inset, 0), text, hovered ? 1f : 0.92f);
 
-        Theme.AddText(draw, min + new Vector2(inset, 0), ImGui.GetColorU32(color), text);
-
+        ImGui.SetCursorPosX(start.X);
         var bubbleClicked = ChatTabStrip.DrawIconButton(
             "###channel", FontAwesomeIcon.Comment, side, false, isTell ? null : L.Channel);
         return labelClicked || bubbleClicked;
     }
 
-    /// <summary>Im Spiel-Look ist das Feld eine dunkle, rund auslaufende Leiste mit feinem Rand.</summary>
-    private static IDisposable? GameFieldStyle()
+    /// <summary>
+    /// Im Spiel-Look ist das Feld wie dort dunkel mit heller Oberkante und schräger Ecke.
+    /// Gezeichnet wird es hier vorab, das Feld von ImGui bleibt durchsichtig. Wie es beim
+    /// Tippen aussieht, richtet sich nach dem vorigen Bild.
+    /// </summary>
+    private IDisposable? GameField()
     {
         if (!Theme.GameLook)
             return null;
 
-        var height = ImGui.GetFrameHeight();
-        return ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, height / 2)
-            .Push(ImGuiStyleVar.FrameBorderSize, ImGuiHelpers.GlobalScale)
-            .Push(ImGuiStyleVar.FramePadding, new Vector2(height / 2, ImGui.GetStyle().FramePadding.Y));
+        var min = ImGui.GetCursorScreenPos();
+        var size = new Vector2(ImGui.CalcItemWidth(), ImGui.GetFrameHeight());
+        GameChrome.DrawField(ImGui.GetWindowDrawList(), min, min + size, inputActive);
+
+        return ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, 3 * ImGuiHelpers.GlobalScale)
+            .Push(ImGuiStyleVar.FrameBorderSize, 0f)
+            .Push(ImGuiStyleVar.FramePadding, new Vector2(8 * ImGuiHelpers.GlobalScale, ImGui.GetStyle().FramePadding.Y));
     }
 
     /// <summary>

@@ -48,38 +48,6 @@ public static class SendChannels
         _ => command,
     };
 
-    /// <summary>Die Farbe des Kanals, in den ein Befehl schreibt; null bei unbekannten Befehlen.</summary>
-    public static ChatColor? ColorFor(string command) => command switch
-    {
-        _ when IsTell(command) => ChatColor.Tell,
-        "/s" => ChatColor.Speech,
-        "/em" => ChatColor.Emote,
-        "/y" => ChatColor.Yell,
-        "/sh" => ChatColor.Shout,
-        "/p" or "/a" => ChatColor.Party,
-        "/fc" => ChatColor.FreeCompany,
-        _ when command.StartsWith("/cwl", StringComparison.Ordinal) || command.StartsWith("/l", StringComparison.Ordinal)
-            => ChatColor.Linkshell,
-        _ => null,
-    };
-
-    /// <summary>
-    /// Die Farbe des Kanals, den das Spiel gerade zum Schreiben gewählt hat, nach seiner
-    /// Nummerierung: 0 Flüstern, 1 Sagen, 2 Gruppe, 3 Allianz, 4 Rufen, 5 Schreien, 6 FC,
-    /// 7 PvP-Team, ab 8 Neulingenhilfe und Kontaktkreise.
-    /// </summary>
-    public static ChatColor? ColorOfGameChannel(int channel) => channel switch
-    {
-        0 => ChatColor.Tell,
-        1 => ChatColor.Speech,
-        2 or 3 or 7 => ChatColor.Party,
-        4 => ChatColor.Yell,
-        5 => ChatColor.Shout,
-        6 => ChatColor.FreeCompany,
-        >= 8 and <= 26 => ChatColor.Linkshell,
-        _ => null,
-    };
-
     /// <summary>
     /// Säubert den Kanalnamen, wie ihn das Spiel liefert: Am Rand können Symbole der
     /// Spielschrift und Leerzeichen stehen, die nur eine Lücke im Knopf hinterlassen.

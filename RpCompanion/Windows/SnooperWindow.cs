@@ -58,6 +58,12 @@ public sealed class SnooperWindow : ThemedWindow
     private bool justReset;
     private float lastScroll;
 
+    // Spiel-Look: die Bildlaufleiste links, ihre Spalte und was sie fürs nächste Bild verlangt.
+    private readonly GameChrome.Scrollbar scrollbar = new();
+    private HistoryView? view;
+    private float? scrollTo;
+    private float gutter;
+
     // Die zuletzt gezeichneten Nachrichten und die Breite, in der sie umbrochen wurden.
     private List<ChatEntry> drawn = [];
     private float contentWidth;
@@ -308,13 +314,44 @@ public sealed class SnooperWindow : ThemedWindow
         var rpColors = roleplay?.RpColors ?? true;
         var lines = chatLog.GetEntries().Where(snooper.Shows).TakeLast(MaxLines).ToList();
 
-        StayAtEnd(lines, roleplay?.FontSize ?? 0, rpColors);
+        // Wie im Chat: im Spiel-Look ohne Abstand zwischen den Nachrichten.
+        using var dense = ImRaii.PushStyle(
+            ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = 0 }, Theme.GameLook);
 
-        using var child = ImRaii.Child("##snooped", Vector2.Zero, false);
-        if (!child.Success)
+        StayAtEnd(lines, roleplay?.FontSize ?? 0, rpColors);
+        if (scrollTo is { } wanted)
+        {
+            ImGuiP.SetNextWindowScroll(new Vector2(-1, wanted));
+            scrollTo = null;
+        }
+
+        // Im Spiel-Look wie im Chat: links vom Verlauf die Bildlaufleiste.
+        var gameLook = Theme.GameLook;
+        gutter = gameLook ? GameChrome.Gutter : 0;
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + gutter);
+        using (var child = ImRaii.Child(
+            "##snooped", Vector2.Zero, false, gameLook ? ImGuiWindowFlags.NoScrollbar : ImGuiWindowFlags.None))
+        {
+            if (child.Success)
+                DrawLines(lines, roleplay?.FontSize ?? 0, rpColors, childTop);
+        }
+
+        if (!gameLook || view is not { } shown)
             return;
 
-        using var font = fonts.Push(roleplay?.FontSize ?? 0);
+        var target = scrollbar.Draw(
+            "##scrollbar", shown.Position.X - gutter / 2, shown.Position.Y, shown.Position.Y + shown.Height,
+            shown.Scroll, shown.MaxScroll, shown.Height);
+        if (target is { } to)
+        {
+            scrollTo = to;
+            following = to >= shown.MaxScroll - 1f;
+        }
+    }
+
+    private void DrawLines(List<ChatEntry> lines, int fontSize, bool rpColors, float childTop)
+    {
+        using var font = fonts.Push(fontSize);
         contentWidth = ImGui.GetContentRegionAvail().X;
 
         neededHeight = HeightFor(VisibleChars, childTop);
@@ -327,6 +364,7 @@ public sealed class SnooperWindow : ThemedWindow
             following = false;
 
         lastScroll = scroll;
+        view = new HistoryView(ImGui.GetWindowPos(), ImGui.GetWindowHeight(), scroll, ImGui.GetScrollMaxY());
 
         if (snooper.Person is not { } person)
         {
@@ -369,12 +407,13 @@ public sealed class SnooperWindow : ThemedWindow
     /// Fensterhöhe, in die so viele Zeichen samt Zeitstempel und Name passen. Hängt nur von
     /// Breite und Schrift ab, nicht von der Höhe selbst, kann also nicht hin- und herspringen.
     /// </summary>
-    private static float HeightFor(int characters, float childTop)
+    private float HeightFor(int characters, float childTop)
     {
         // Die Fensterbreite, nicht der freie Platz: Der hängt vom Scrollbalken ab und der
-        // wiederum von der Höhe, sonst pendelt beides ständig hin und her.
+        // wiederum von der Höhe, sonst pendelt beides ständig hin und her. Im Spiel-Look
+        // steht die Leiste daneben, dort zählt nur ihre Spalte.
         var style = ImGui.GetStyle();
-        var usable = ImGui.GetWindowWidth() - style.ScrollbarSize;
+        var usable = ImGui.GetWindowWidth() - (gutter > 0 ? 0 : style.ScrollbarSize);
         if (usable <= 0)
             return 0;
 

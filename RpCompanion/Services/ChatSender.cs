@@ -67,8 +67,6 @@ public sealed unsafe class ChatSender : IDisposable
     /// <summary>Name des Kanals, in den Text ohne Befehl gesendet wird.</summary>
     public string CurrentChannelLabel { get; private set; } = string.Empty;
 
-    /// <summary>Die Farbe dieses Kanals, null solange er unbekannt ist.</summary>
-    public ChatColor? CurrentChannelColor { get; private set; }
 
     /// <summary>Teile des laufenden Versands, 0 wenn nichts läuft.</summary>
     public int TotalParts { get; private set; }
@@ -283,7 +281,6 @@ public sealed unsafe class ChatSender : IDisposable
         CurrentChannelLabel = agent == null
             ? string.Empty
             : SendChannels.CleanLabel(SeString.Parse(agent->ChannelLabel.AsSpan()).TextValue);
-        CurrentChannelColor = agent == null ? null : SendChannels.ColorOfGameChannel((int)agent->CurrentChannel);
 
         if (IsSending)
             SendNextPart();

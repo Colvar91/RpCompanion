@@ -29,9 +29,8 @@ public static class Theme
 
     public const float WindowRounding = 9f;
 
-    // Spiel-Look: Text der Tabs und der Punkt vor dem offenen Tab.
-    private static readonly Vector4 GameIdle = new(0.80f, 0.80f, 0.80f, 1f);
-    public static readonly Vector4 GameDot = new(1.00f, 0.93f, 0.70f, 1f);
+    // Spiel-Look: Text der Tabs, ein warmes helles Grau wie dort.
+    private static readonly Vector4 GameIdle = new(0.89f, 0.88f, 0.85f, 1f);
 
     // Der dunkle Rand um jeden Buchstaben; die Ecken etwas schwächer, damit er weich wirkt.
     private static readonly Vector4 Edge = new(0f, 0f, 0f, 0.55f);
@@ -99,7 +98,7 @@ public static class Theme
         (ImGuiCol.TabActive, new(0.26f, 0.26f, 0.26f, 1f)),
         (ImGuiCol.TabUnfocused, new(0.12f, 0.12f, 0.12f, 0.75f)),
         (ImGuiCol.TabUnfocusedActive, new(0.22f, 0.22f, 0.22f, 1f)),
-        (ImGuiCol.CheckMark, new(1.00f, 0.93f, 0.70f, 1f)),
+        (ImGuiCol.CheckMark, new(1.00f, 0.99f, 0.91f, 1f)),
         (ImGuiCol.SliderGrab, new(0.60f, 0.60f, 0.60f, 1f)),
         (ImGuiCol.SliderGrabActive, new(0.80f, 0.80f, 0.80f, 1f)),
         (ImGuiCol.ScrollbarBg, new(0f, 0f, 0f, 0f)),
@@ -153,7 +152,7 @@ public static class Theme
             ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 3f * scale);
             ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 3f * scale);
             ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 3f * scale);
-            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(7f, 5f) * scale);
+            ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(4f, 5f) * scale);
             ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(6f, 3f) * scale);
 
             // Die Zeilen stehen wie im Spiel dicht untereinander.

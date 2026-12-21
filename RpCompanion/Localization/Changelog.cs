@@ -22,6 +22,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.15.0", new DateOnly(2026, 12, 21),
+            new Change(
+                "Der Spiel-Look kommt dem Chat des Spiels näher: die Tab-Leiste metallisch grau mit leuchtendem Punkt am offenen Tab, runde Knöpfe gleich daneben, das Eingabefeld dunkel mit heller Oberkante und darauf der Kanalname cremeweiß mit goldenem Schein.",
+                "The game look comes closer to the game's chat: a metallic grey tab bar with a glowing dot on the open tab, round buttons right beside it, a dark input field with a bright top edge and on it the channel name in cream with a golden glow.",
+                "L'apparence du jeu se rapproche du chat du jeu : barre d'onglets gris métallique avec un point lumineux sur l'onglet ouvert, boutons ronds juste à côté, champ de saisie sombre au bord supérieur clair et, dessus, le nom du canal en crème avec un reflet doré.",
+                "ゲーム風の見た目を、ゲームのチャットにさらに近づけました。タブバーはメタリックなグレーで、開いているタブには光る点が付き、すぐ横に丸いボタンが並びます。入力欄は上端が明るい暗色で、その上にチャンネル名がクリーム色と金色の光で表示されます。"),
+            new Change(
+                "Wie im Spiel steht die Bildlaufleiste im Spiel-Look links, größer gezogen wird das Fenster am Griff oben rechts. Die Nachrichten stehen ohne Zwischenraum untereinander.",
+                "As in the game, the scrollbar of the game look is on the left, and the window is resized from the grip in the top right corner. Messages follow each other without extra space.",
+                "Comme dans le jeu, la barre de défilement de l'apparence du jeu est à gauche et la fenêtre se redimensionne avec la poignée en haut à droite. Les messages se suivent sans espace supplémentaire.",
+                "ゲームと同じく、ゲーム風の見た目ではスクロールバーが左側にあり、ウィンドウの大きさは右上のつまみで変更します。メッセージの間には余分な隙間を入れません。")),
+
         new("0.5.14.0", new DateOnly(2026, 12, 21),
             new Change(
                 "Neu unter Darstellung: Chat und Snooper können aussehen wie der Chat des Spiels. Dunkel und durchscheinend ohne Rahmen, der Text mit dunklem Rand, die Tabs unten und der Kanal in seiner Farbe über der Eingabe.",
