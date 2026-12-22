@@ -468,6 +468,12 @@ public static class L
     public static string Opacity => T(
         "Deckkraft des Chatfensters", "Chat window opacity", "Opacité de la fenêtre de chat", "チャットの不透明度");
 
+    public static string GameOpacityHint => T(
+        "Im Spiel-Look gilt ein eigener Wert für den dunklen Hintergrund, bei 100 % ganz schwarz.",
+        "The game look has its own value for the dark background; at 100 % it is completely black.",
+        "L'apparence du jeu a sa propre valeur pour le fond sombre ; à 100 % il est entièrement noir.",
+        "ゲーム風の見た目では、暗い背景に別の値が使われます。100%で完全な黒になります。");
+
     public static string ShowTimestamps => T(
         "Zeitstempel anzeigen", "Show timestamps", "Afficher l'heure", "時刻を表示");
 

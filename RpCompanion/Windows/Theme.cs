@@ -36,9 +36,6 @@ public static class Theme
     private static readonly Vector4 Edge = new(0f, 0f, 0f, 0.55f);
     private const float CornerEdge = 0.6f;
 
-    // So dunkel ist der Hintergrund im Spiel-Look bei voller Deckkraft.
-    private const float GameShade = 0.6f;
-
     private static readonly (ImGuiCol Slot, Vector4 Color)[] Colors =
     [
         (ImGuiCol.WindowBg, WindowBackground),
@@ -243,18 +240,16 @@ public static class Theme
     /// Der Hintergrund im Spiel-Look: dunkel und durchscheinend, zum Rand hin weich auslaufend
     /// wie das Chatfenster des Spiels. Als Erstes in Draw aufrufen, damit er unter allem liegt.
     /// </summary>
-    /// <param name="opacity">Die eingestellte Deckkraft, 0 bis 1.</param>
+    /// <param name="opacity">Die Deckkraft in der Mitte, 0 bis 1; bei 1 ganz schwarz.</param>
     /// <param name="bottom">Wo er unten endet, gemessen von der Oberkante des Fensters; ohne Angabe am Fensterrand.</param>
     public static void DrawGameBackground(float opacity, float? bottom = null)
     {
-        // Das Spiel dunkelt hinter dem Chat nur etwa um die Hälfte ab. So sieht die übliche
-        // Einstellung von 90 % aus wie dort und der Regler behält seinen ganzen Weg.
-        opacity *= GameShade;
         if (opacity <= 0)
             return;
 
         // Übereinanderliegende Schichten, jede etwas kleiner: Zusammen ergeben sie in der Mitte
-        // genau die gewählte Deckkraft, nach außen hin immer weniger.
+        // genau die gewählte Deckkraft, nach außen hin immer weniger. Ganz deckend dürfte keine
+        // sein, sonst wäre der Rand hart; 99,5 % in der Mitte sehen schon ganz schwarz aus.
         const int Layers = 6;
         var min = ImGui.GetWindowPos();
         var size = ImGui.GetWindowSize();
@@ -263,7 +258,7 @@ public static class Theme
             return;
 
         var feather = MathF.Min(10f * ImGuiHelpers.GlobalScale, MathF.Min(max.X - min.X, max.Y - min.Y) / 4);
-        var layer = 1f - MathF.Pow(1f - Math.Clamp(opacity, 0f, 0.98f), 1f / Layers);
+        var layer = 1f - MathF.Pow(1f - Math.Clamp(opacity, 0f, 0.995f), 1f / Layers);
         var color = ImGui.GetColorU32(new Vector4(0f, 0f, 0f, layer));
         var draw = ImGui.GetWindowDrawList();
 

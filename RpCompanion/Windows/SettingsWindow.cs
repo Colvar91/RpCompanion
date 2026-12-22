@@ -353,12 +353,23 @@ public sealed class SettingsWindow : ThemedWindow
     {
         Theme.Heading(L.DisplayHeading);
 
-        var opacity = configuration.WindowOpacity * 100f;
+        // Der Spiel-Look hat einen eigenen Wert: Dort reicht der Regler bis ganz schwarz.
+        var gameLook = configuration.GameLook;
+        var opacity = (gameLook ? configuration.GameBackgroundOpacity() : configuration.WindowOpacity) * 100f;
         ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderFloat(L.Opacity, ref opacity, 0f, 100f, "%.0f %%"))
-            configuration.WindowOpacity = opacity / 100f;
+        if (ImGui.SliderFloat(L.Opacity, ref opacity, 0f, 100f, "%.0f %%", ImGuiSliderFlags.AlwaysClamp))
+        {
+            if (gameLook)
+                configuration.GameOpacity = opacity / 100f;
+            else
+                configuration.WindowOpacity = opacity / 100f;
+        }
+
         if (ImGui.IsItemDeactivatedAfterEdit())
             saveConfiguration();
+
+        if (gameLook)
+            Hint(L.GameOpacityHint);
 
         Toggle(L.GameLook, configuration.GameLook, v => configuration.GameLook = v);
         Hint(L.GameLookHint);

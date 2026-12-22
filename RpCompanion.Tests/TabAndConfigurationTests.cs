@@ -20,6 +20,7 @@ public static class TabAndConfigurationTests
         Channels();
         SendCommands();
         MessageGap();
+        GameOpacity();
     }
 
     private static Configuration Load(string json)
@@ -36,6 +37,7 @@ public static class TabAndConfigurationTests
         original.Tabs[1].SendCommand = "/em";
         original.Tabs[1].FontSize = 18;
         original.Tabs[1].MessageGap = 8;
+        original.GameOpacity = 1f;
         original.Tabs[1].Channels.Remove(ChatChannelKind.Shout);
 
         // Mehrmals, weil sich Listen beim Laden sonst verdoppeln könnten.
@@ -48,6 +50,9 @@ public static class TabAndConfigurationTests
             Check.Equal("Speichern: Sendebefehl", loaded.Tabs[1].SendCommand, "/em");
             Check.Equal("Speichern: Schriftgröße", loaded.Tabs[1].FontSize, 18);
             Check.Equal("Speichern: Abstand zwischen Nachrichten", loaded.Tabs[1].MessageGap, 8);
+            Check.Equal("Speichern: Deckkraft im Spiel-Look", loaded.GameOpacity, 1f);
+            Check.True("Speichern: berechnete Werte nicht in der Datei",
+                !json.Contains("ValidMessageGap") && !json.Contains("GameBackgroundOpacity"));
             Check.Equal("Speichern: Id", loaded.Tabs[1].Id, original.Tabs[1].Id);
             json = JsonConvert.SerializeObject(loaded, Formatting.Indented, DalamudJson);
         }
@@ -59,15 +64,29 @@ public static class TabAndConfigurationTests
 
     private static void MessageGap()
     {
-        Check.Equal("Abstand: anfangs keiner", new ChatTab().ValidMessageGap, 0);
+        Check.Equal("Abstand: anfangs keiner", new ChatTab().ValidMessageGap(), 0);
         Check.True("Abstand: Standard-Tabs ohne", ChatTab.Defaults().All(tab => tab.MessageGap == 0));
 
         var old = JsonConvert.DeserializeObject<ChatTab>("{\"Name\":\"RP\",\"Channels\":[]}")!;
-        Check.Equal("Abstand: gespeicherte Tabs ohne Angabe", old.ValidMessageGap, 0);
+        Check.Equal("Abstand: gespeicherte Tabs ohne Angabe", old.ValidMessageGap(), 0);
 
-        Check.Equal("Abstand: eingestellt", new ChatTab { MessageGap = 6 }.ValidMessageGap, 6);
-        Check.Equal("Abstand: zu groß", new ChatTab { MessageGap = 500 }.ValidMessageGap, ChatTab.MaxMessageGap);
-        Check.Equal("Abstand: negativ", new ChatTab { MessageGap = -3 }.ValidMessageGap, 0);
+        Check.Equal("Abstand: eingestellt", new ChatTab { MessageGap = 6 }.ValidMessageGap(), 6);
+        Check.Equal("Abstand: zu groß", new ChatTab { MessageGap = 500 }.ValidMessageGap(), ChatTab.MaxMessageGap);
+        Check.Equal("Abstand: negativ", new ChatTab { MessageGap = -3 }.ValidMessageGap(), 0);
+    }
+
+    private static void GameOpacity()
+    {
+        // Ohne eigenen Wert wie bisher: 90 % sehen aus wie im Spiel.
+        Check.Equal("Spiel-Deckkraft: Vorgabe", MathF.Round(new Configuration().GameBackgroundOpacity(), 3), 0.54f);
+        Check.Equal("Spiel-Deckkraft: aus der Fenster-Deckkraft",
+            MathF.Round(new Configuration { WindowOpacity = 0.5f }.GameBackgroundOpacity(), 3), 0.3f);
+        Check.Equal("Spiel-Deckkraft: ganz schwarz", new Configuration { GameOpacity = 1f }.GameBackgroundOpacity(), 1f);
+        Check.Equal("Spiel-Deckkraft: durchsichtig", new Configuration { GameOpacity = 0f }.GameBackgroundOpacity(), 0f);
+        Check.Equal("Spiel-Deckkraft: zu groß", new Configuration { GameOpacity = 3f }.GameBackgroundOpacity(), 1f);
+
+        var old = Load("{\"Version\":1,\"WindowOpacity\":0.8}");
+        Check.Equal("Spiel-Deckkraft: alte Datei ohne Wert", old.GameOpacity, null);
     }
 
     private static void Channels()

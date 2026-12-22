@@ -278,7 +278,7 @@ public sealed class TabsPage
     private void DrawMessageGap(ChatTab tab)
     {
         // Gleich im Chat zu sehen; gespeichert wird erst beim Loslassen.
-        var gap = tab.ValidMessageGap;
+        var gap = tab.ValidMessageGap();
         if (ImGui.SliderInt(L.MessageGap, ref gap, 0, ChatTab.MaxMessageGap, "%d px", ImGuiSliderFlags.AlwaysClamp))
             tab.MessageGap = gap;
 

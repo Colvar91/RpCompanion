@@ -86,6 +86,19 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
 
+    /// <summary>
+    /// Spiel-Look: Deckkraft des dunklen Hintergrunds, 0 bis 1; bei 1 ganz schwarz. Ohne eigenen
+    /// Wert gilt <see cref="GameBackgroundOpacity"/>.
+    /// </summary>
+    public float? GameOpacity { get; set; }
+
+    /// <summary>
+    /// Wie dunkel der Hintergrund im Spiel-Look ist. Ohne eigenen Wert aus <see cref="WindowOpacity"/>
+    /// abgeleitet: Das Spiel dunkelt hinter dem Chat nur etwa um die Hälfte ab, so sieht die übliche
+    /// Einstellung von 90 % aus wie dort.
+    /// </summary>
+    public float GameBackgroundOpacity() => Math.Clamp(GameOpacity ?? WindowOpacity * 0.6f, 0f, 1f);
+
     /// <summary>Ohne Schreibfenster: lange Nachrichten über der Eingabe umbrochen zeigen.</summary>
     public bool ShowInputPreview { get; set; } = true;
 

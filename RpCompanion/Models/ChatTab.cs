@@ -71,7 +71,7 @@ public sealed class ChatTab
     public int MessageGap { get; set; }
 
     /// <summary><see cref="MessageGap"/> im erlaubten Bereich, falls die Datei Unsinn enthält.</summary>
-    public int ValidMessageGap => Math.Clamp(MessageGap, 0, MaxMessageGap);
+    public int ValidMessageGap() => Math.Clamp(MessageGap, 0, MaxMessageGap);
 
     public bool Shows(XivChatType type) => Channels.Contains(ChatChannels.KindOf(type));
 

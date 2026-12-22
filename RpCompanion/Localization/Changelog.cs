@@ -27,7 +27,12 @@ public static class Changelog
                 "Neu je Tab: Abstand zwischen Nachrichten. Mehr Luft zwischen den einzelnen Beiträgen, damit sich die Emotes mehrerer Leute leichter auseinanderhalten lassen. Einstellbar unter Chat-Tabs, aufgeteilte lange Nachrichten bleiben zusammen.",
                 "New per tab: space between messages. More room between posts, so that the emotes of several people are easier to tell apart. Set it under chat tabs; long messages sent in parts stay together.",
                 "Nouveau par onglet : espace entre les messages. Plus d'espace entre les messages, pour mieux distinguer les emotes de plusieurs personnes. Se règle dans les onglets ; les longs messages envoyés en plusieurs parties restent groupés.",
-                "タブごとの新機能：メッセージの間隔。投稿の間に余白を入れ、複数の人のエモートを見分けやすくします。チャットタブで設定でき、分割して送られた長いメッセージはひとまとまりのままです。")),
+                "タブごとの新機能：メッセージの間隔。投稿の間に余白を入れ、複数の人のエモートを見分けやすくします。チャットタブで設定でき、分割して送られた長いメッセージはひとまとまりのままです。"),
+            new Change(
+                "Im Spiel-Look reicht die Deckkraft jetzt von durchsichtig bis ganz schwarz. Er hat dafür einen eigenen Wert; bisherige Einstellungen sehen aus wie vorher.",
+                "In the game look, the opacity now goes from see-through to completely black. It has its own value for this; existing settings look as before.",
+                "Dans l'apparence du jeu, l'opacité va maintenant de transparent à entièrement noir. Elle a sa propre valeur ; les réglages existants restent inchangés.",
+                "ゲーム風の見た目では、不透明度を透明から完全な黒まで設定できるようになりました。専用の値を使い、これまでの設定の見た目は変わりません。")),
 
         new("0.5.16.0", new DateOnly(2026, 12, 21),
             new Change(

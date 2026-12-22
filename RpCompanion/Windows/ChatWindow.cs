@@ -455,7 +455,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         var fieldTop = ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y
             - ChatTabStrip.Height - TabGap - ImGui.GetFrameHeightWithSpacing();
-        Theme.DrawGameBackground(configuration.WindowOpacity, fieldTop - ImGui.GetTextLineHeight() / 2);
+        Theme.DrawGameBackground(configuration.GameBackgroundOpacity(), fieldTop - ImGui.GetTextLineHeight() / 2);
     }
 
     private void DrawMessages(
@@ -514,7 +514,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     /// </summary>
     private static IDisposable PushMessageGap(ChatTab tab)
     {
-        var gap = tab.ValidMessageGap * ImGuiHelpers.GlobalScale;
+        var gap = tab.ValidMessageGap() * ImGuiHelpers.GlobalScale;
         var spacing = ImGui.GetStyle().ItemSpacing;
         return ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, spacing with { Y = spacing.Y + gap }, gap > 0);
     }

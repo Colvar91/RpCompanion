@@ -167,7 +167,7 @@ public sealed class SnooperWindow : ThemedWindow
     {
         FrameTiming.Mark("Schreibfenster");
         if (Theme.GameLook)
-            Theme.DrawGameBackground(configuration.WindowOpacity);
+            Theme.DrawGameBackground(configuration.GameBackgroundOpacity());
 
         using var font = fonts.Push(0);
 
