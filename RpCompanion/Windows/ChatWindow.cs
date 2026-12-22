@@ -292,6 +292,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             var tellTab = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell) ?? tabs[0];
             conversation.Tab.FontSize = tellTab.FontSize;
             conversation.Tab.RpColors = tellTab.RpColors;
+            conversation.Tab.MessageGap = tellTab.MessageGap;
         }
 
         if (strip.SettingsRequested)
@@ -468,10 +469,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = 0 }, Theme.GameLook);
 
         var state = StateOf(tab, entries);
-        if (state.Following)
-            StayAtEnd(tab, state, shows, entries);
-        else
-            KeepPlace(state, shows, entries);
+        using (PushMessageGap(tab))
+        {
+            if (state.Following)
+                StayAtEnd(tab, state, shows, entries);
+            else
+                KeepPlace(state, shows, entries);
+        }
 
         // Von der Bildlaufleiste des Spiel-Looks gewünscht.
         if (state.ScrollTo is { } target)
@@ -493,11 +497,26 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             gameLook ? ImGuiWindowFlags.NoScrollbar : ImGuiWindowFlags.None))
         {
             if (child.Success)
+            {
+                using var gap = PushMessageGap(tab);
                 DrawHistory(tab, state, shows, entries);
+            }
         }
 
         if (gameLook)
             DrawScrollbar(state);
+    }
+
+    /// <summary>
+    /// Der im Tab eingestellte Abstand kommt zu dem zwischen den Nachrichten hinzu. Jede Nachricht
+    /// ist eine Zeile für sich, deshalb trennt er Beitrag von Beitrag. Nur für den Verlauf und
+    /// alles, was seine Höhe ausrechnet: Unter ihm soll die Eingabe nicht weiter rutschen.
+    /// </summary>
+    private static IDisposable PushMessageGap(ChatTab tab)
+    {
+        var gap = tab.ValidMessageGap * ImGuiHelpers.GlobalScale;
+        var spacing = ImGui.GetStyle().ItemSpacing;
+        return ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, spacing with { Y = spacing.Y + gap }, gap > 0);
     }
 
     /// <summary>Spiel-Look: die Leiste links neben dem Verlauf, eingestellt auf dessen Stand.</summary>

@@ -61,6 +61,18 @@ public sealed class ChatTab
     /// <summary>Handlungen und Rede einfärben; aus, damit etwa FC oder Gruppe normal bleiben.</summary>
     public bool RpColors { get; set; } = true;
 
+    /// <summary>Größter einstellbarer <see cref="MessageGap"/>.</summary>
+    public const int MaxMessageGap = 24;
+
+    /// <summary>
+    /// Zusätzlicher Abstand zwischen zwei Nachrichten in Pixeln, 0 = keiner. Damit lassen sich
+    /// die Beiträge mehrerer Leute leichter auseinanderhalten.
+    /// </summary>
+    public int MessageGap { get; set; }
+
+    /// <summary><see cref="MessageGap"/> im erlaubten Bereich, falls die Datei Unsinn enthält.</summary>
+    public int ValidMessageGap => Math.Clamp(MessageGap, 0, MaxMessageGap);
+
     public bool Shows(XivChatType type) => Channels.Contains(ChatChannels.KindOf(type));
 
     private static ChatTab Create(TabPreset preset, bool showUnread, params IEnumerable<ChatChannelKind> channels) =>

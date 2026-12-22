@@ -138,6 +138,7 @@ public sealed class TabsPage
 
         DrawSendChannel(tab);
         DrawFontSize(tab);
+        DrawMessageGap(tab);
 
         var showUnread = tab.ShowUnread;
         if (ImGui.Checkbox(L.CountUnread, ref showUnread))
@@ -271,6 +272,25 @@ public sealed class TabsPage
         {
             tab.FontSize = 0;
             saveConfiguration();
+        }
+    }
+
+    private void DrawMessageGap(ChatTab tab)
+    {
+        // Gleich im Chat zu sehen; gespeichert wird erst beim Loslassen.
+        var gap = tab.ValidMessageGap;
+        if (ImGui.SliderInt(L.MessageGap, ref gap, 0, ChatTab.MaxMessageGap, "%d px", ImGuiSliderFlags.AlwaysClamp))
+            tab.MessageGap = gap;
+
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            saveConfiguration();
+
+        if (ImGui.IsItemHovered())
+        {
+            using var hint = ImRaii.Tooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
+            ImGui.TextUnformatted(L.MessageGapHint);
+            ImGui.PopTextWrapPos();
         }
     }
 

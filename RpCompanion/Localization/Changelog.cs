@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.17.0", new DateOnly(2026, 12, 22),
+            new Change(
+                "Neu je Tab: Abstand zwischen Nachrichten. Mehr Luft zwischen den einzelnen Beiträgen, damit sich die Emotes mehrerer Leute leichter auseinanderhalten lassen. Einstellbar unter Chat-Tabs, aufgeteilte lange Nachrichten bleiben zusammen.",
+                "New per tab: space between messages. More room between posts, so that the emotes of several people are easier to tell apart. Set it under chat tabs; long messages sent in parts stay together.",
+                "Nouveau par onglet : espace entre les messages. Plus d'espace entre les messages, pour mieux distinguer les emotes de plusieurs personnes. Se règle dans les onglets ; les longs messages envoyés en plusieurs parties restent groupés.",
+                "タブごとの新機能：メッセージの間隔。投稿の間に余白を入れ、複数の人のエモートを見分けやすくします。チャットタブで設定でき、分割して送られた長いメッセージはひとまとまりのままです。")),
+
         new("0.5.16.0", new DateOnly(2026, 12, 21),
             new Change(
                 "Im Spiel-Look endet der dunkle Hintergrund wie im Spiel über der Eingabe. Eingabefeld und Tabs liegen frei über der Spielwelt.",

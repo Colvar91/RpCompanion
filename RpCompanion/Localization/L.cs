@@ -579,6 +579,15 @@ public static class L
 
     public static string DefaultSize => T("Standard", "Default", "Par défaut", "標準");
 
+    public static string MessageGap => T(
+        "Abstand zwischen Nachrichten", "Space between messages", "Espace entre les messages", "メッセージの間隔");
+
+    public static string MessageGapHint => T(
+        "Mehr Luft zwischen den einzelnen Beiträgen, damit sich die Emotes mehrerer Leute leichter auseinanderhalten lassen. Aufgeteilte lange Nachrichten bleiben zusammen.",
+        "More room between posts, so that the emotes of several people are easier to tell apart. Long messages sent in parts stay together.",
+        "Plus d'espace entre les messages, pour mieux distinguer les emotes de plusieurs personnes. Les longs messages envoyés en plusieurs parties restent groupés.",
+        "投稿の間に余白を入れ、複数の人のエモートを見分けやすくします。分割して送られた長いメッセージはひとまとまりのままです。");
+
     public static string CountUnread => T(
         "Ungelesene Nachrichten zählen", "Count unread messages", "Compter les messages non lus", "未読を数える");
 
