@@ -182,7 +182,7 @@ public sealed class EditorWindow : ThemedWindow
         inputBar.Draft = draft;
         fieldText = draft;
 
-        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId));
+        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId), inputBar.SplitPointsFor(tab));
         DrawSuggestions(draft, active);
 
         if (cancelled)
@@ -253,7 +253,8 @@ public sealed class EditorWindow : ThemedWindow
         HighlightSegmenter.Input(draft, tab.SendCommand == "/em").IsEmote ? ChatColors.Emote : ChatColors.Speech;
 
     /// <summary>Zeichnet Text und Cursor im selben Scrollbereich, in dem das Feld liegt.</summary>
-    private void DrawText(ChatTab tab, string wrapped, bool active, uint fieldId)
+    /// <param name="splitPoints">Wo die Teile nach dem ersten beginnen; der Umbruch ändert keine Stelle.</param>
+    private void DrawText(ChatTab tab, string wrapped, bool active, uint fieldId, IReadOnlyList<int> splitPoints)
     {
         var padding = ImGui.GetStyle().FramePadding;
 
@@ -296,9 +297,35 @@ public sealed class EditorWindow : ThemedWindow
 
                 if (active && caret >= lineStart && caret <= lineStart + line.Length)
                     InputTextPainter.DrawCaret(position, line, caret - lineStart, normal, caretMovedAt);
+
+                DrawSplitPoints(position, line, lineStart, splitPoints);
             }
 
             lineStart += line.Length + 1;
+        }
+    }
+
+    /// <summary>Ein goldener Strich, wo ein neuer Teil beginnt; darüber steht, der wievielte.</summary>
+    private static void DrawSplitPoints(Vector2 position, string line, int lineStart, IReadOnlyList<int> splitPoints)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var height = ImGui.GetTextLineHeight();
+        var draw = ImGui.GetWindowDrawList();
+        var color = ImGui.GetColorU32(Theme.Gold with { W = 0.9f });
+
+        for (var i = 0; i < splitPoints.Count; i++)
+        {
+            var column = splitPoints[i] - lineStart;
+            if (column < 0 || column >= line.Length)
+                continue;
+
+            var x = position.X + ImGui.CalcTextSize(line[..column]).X - 2 * scale;
+            var top = new Vector2(x - 2 * scale, position.Y);
+            var bottom = new Vector2(x + 2 * scale, position.Y + height);
+            draw.AddLine(new Vector2(x, position.Y + scale), new Vector2(x, position.Y + height - scale), color, 2 * scale);
+
+            if (ImGui.IsMouseHoveringRect(top, bottom))
+                ImGui.SetTooltip(L.PartStartsHere(i + 2, splitPoints.Count + 1));
         }
     }
 

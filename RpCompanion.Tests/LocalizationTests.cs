@@ -38,6 +38,7 @@ public static class LocalizationTests
                     var type when type == typeof(int) => (object)7,
                     var type when type == typeof(TabPreset) => TabPreset.All,
                     var type when type == typeof(ChatColor) => ChatColor.System,
+                    var type when type.IsEnum => Enum.GetValues(type).GetValue(Enum.GetValues(type).Length - 1)!,
                     _ => "x",
                 }).ToArray();
 

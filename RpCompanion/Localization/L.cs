@@ -139,6 +139,37 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    // Lange Nachrichten
+    public static string LongMessagesHeading => T("Lange Nachrichten", "Long messages", "Longs messages", "長いメッセージ");
+
+    public static string ContinuationMarkLabel => T(
+        "Fortsetzung kennzeichnen", "Mark the continuation", "Signaler la suite", "続きの表示");
+
+    public static string MarkName(ContinuationMark mark) => mark switch
+    {
+        ContinuationMark.Ellipsis => T("… am Ende", "… at the end", "… à la fin", "末尾に …"),
+        ContinuationMark.Arrow => T("→ am Ende", "→ at the end", "→ à la fin", "末尾に →"),
+        ContinuationMark.Guillemet => T("» am Ende", "» at the end", "» à la fin", "末尾に »"),
+        ContinuationMark.Numbered => T("Nummeriert (1/3)", "Numbered (1/3)", "Numérotées (1/3)", "番号付き (1/3)"),
+        _ => T("Nicht kennzeichnen", "Don't mark", "Ne pas signaler", "表示しない"),
+    };
+
+    public static string ContinuationMarkHint => T(
+        "Wer RP Companion nicht hat, sieht so, dass noch ein Teil folgt. Mit RP Companion verschwindet das Zeichen, sobald die Teile zusammengesetzt sind; auch von Hand nummerierte Teile anderer setzt es zusammen.",
+        "Players without RP Companion can tell that another part follows. With RP Companion the mark disappears once the parts are put together; it also joins parts that others numbered by hand.",
+        "Les joueurs sans RP Companion voient ainsi qu'une suite arrive. Avec RP Companion, le signe disparaît dès que les parties sont réunies ; il réunit aussi les parties que d'autres ont numérotées à la main.",
+        "RP Companionを使っていない人にも続きがあることが分かります。RP Companionでは、分割されたメッセージがまとまると記号は消えます。他の人が手で番号を付けたメッセージもまとめます。");
+
+    public static string SplitPointsHint => T(
+        "Lange Nachrichten werden dort geteilt, wo sie sich am besten lesen: am Satzende, nicht mitten in einer *Handlung*, Rede oder einem übersetzten Begriff. Im Schreibfenster zeigt ein goldener Strich, wo der nächste Teil beginnt.",
+        "Long messages are split where they read best: at the end of a sentence, not in the middle of an *action*, speech or auto-translate phrase. In the writing window a golden line shows where the next part begins.",
+        "Les longs messages sont découpés là où ils se lisent le mieux : en fin de phrase, pas au milieu d'une *action*, d'une réplique ou d'une expression traduite. Dans la fenêtre d'écriture, un trait doré montre où commence la partie suivante.",
+        "長いメッセージは最も読みやすい位置で分割されます。文末で区切り、*行動*、セリフ、定型文の途中では区切りません。作成ウィンドウでは、次の部分が始まる位置に金色の線が表示されます。");
+
+    public static string PartStartsHere(int part, int count) => T(
+        $"Hier beginnt Teil {part} von {count}", $"Part {part} of {count} starts here",
+        $"Ici commence la partie {part} sur {count}", $"ここから{count}件中{part}件目");
+
     // Reichweite
     public static string RangeHeading => T("Chat-Reichweite", "Chat range", "Portée du chat", "チャットの範囲");
 

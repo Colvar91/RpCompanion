@@ -33,8 +33,12 @@
 The writing window wraps your text and colours it while you type: emotes in orange, speech in
 white, `*actions*`, `<actions>` and `[actions]` marked – the last one handy for emotes in party
 chat. Each marker can have its own colour, the markers can be hidden so only the colours stay,
-and tabs such as your FC or party can stay plain. Posts of up to 10,000 characters are split at the end
-of a sentence and sent with a single press of Enter. In the chat they appear as one block again.
+and tabs such as your FC or party can stay plain. Posts of up to 10,000 characters are sent with a single
+press of Enter. The splitter plans the whole post at once and cuts where it reads best, even for players
+without the plugin: at the end of a sentence or between an action and speech, never inside an
+auto-translate phrase, a placeholder like `<t>` or an emoji, and without leaving a lone word behind. A golden
+line in the writing window shows where. If you like, each part ends with `…` or is numbered `(1/3)`.
+In the chat they appear as one block again, without the marks.
 
 <p align="center">
   <img src="docs/feature-writing.webp" alt="The writing window colours a long emote as it is typed and shows that it will be sent as two messages" width="800">

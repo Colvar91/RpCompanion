@@ -244,6 +244,8 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Hint(L.TabShortcutHint);
 
+        DrawLongMessages();
+
         Theme.Heading(L.RangeHeading);
         range.Draw();
         Hint(L.LimitChatRangeHint);
@@ -265,6 +267,31 @@ public sealed class SettingsWindow : ThemedWindow
         DrawMentions();
         DrawCharacters();
         DrawLanguage();
+    }
+
+    /// <summary>Wie lange Nachrichten für Leser ohne Plugin aussehen.</summary>
+    private void DrawLongMessages()
+    {
+        Theme.Heading(L.LongMessagesHeading);
+
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        using (var combo = ImRaii.Combo(L.ContinuationMarkLabel, L.MarkName(configuration.ContinuationMark)))
+        {
+            if (combo.Success)
+            {
+                foreach (var mark in Enum.GetValues<ContinuationMark>())
+                {
+                    if (!ImGui.Selectable(L.MarkName(mark), mark == configuration.ContinuationMark))
+                        continue;
+
+                    configuration.ContinuationMark = mark;
+                    saveConfiguration();
+                }
+            }
+        }
+
+        Hint(L.ContinuationMarkHint);
+        Hint(L.SplitPointsHint);
     }
 
     /// <summary>Jeder Charakter hat eigene Einstellungen; hier bekommen alle dieselben.</summary>

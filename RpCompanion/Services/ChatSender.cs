@@ -52,11 +52,19 @@ public sealed unsafe class ChatSender : IDisposable
     private bool unrecognizedReported;
 
     private readonly Func<PhraseBook> phrases;
+    private readonly Func<ContinuationMark> mark;
 
     /// <param name="phrases">Das Wörterbuch; leer, solange es noch geladen wird.</param>
-    public ChatSender(IFramework framework, IClientState clientState, IPluginLog log, Func<PhraseBook> phrases)
+    /// <param name="mark">Woran Leser ohne Plugin erkennen, dass noch ein Teil kommt.</param>
+    public ChatSender(
+        IFramework framework,
+        IClientState clientState,
+        IPluginLog log,
+        Func<PhraseBook> phrases,
+        Func<ContinuationMark> mark)
     {
         this.phrases = phrases;
+        this.mark = mark;
         this.framework = framework;
         this.clientState = clientState;
         this.log = log;
@@ -67,6 +75,12 @@ public sealed unsafe class ChatSender : IDisposable
     /// <summary>Name des Kanals, in den Text ohne Befehl gesendet wird.</summary>
     public string CurrentChannelLabel { get; private set; } = string.Empty;
 
+
+    /// <summary>Das gewählte Fortsetzungszeichen; ändert es sich, sehen die Teile anders aus.</summary>
+    public ContinuationMark Mark => mark();
+
+    /// <summary>So würde der Text gesendet, mit dem gewählten Fortsetzungszeichen.</summary>
+    public SplitResult Split(string text) => MessageSplitter.Split(text, mark());
 
     /// <summary>Teile des laufenden Versands, 0 wenn nichts läuft.</summary>
     public int TotalParts { get; private set; }
@@ -127,7 +141,7 @@ public sealed unsafe class ChatSender : IDisposable
         if (IsSending)
             return L.StillSending;
 
-        var split = MessageSplitter.Split(text);
+        var split = Split(text);
         if (split.Error is not null)
             return split.Error;
 
@@ -233,7 +247,7 @@ public sealed unsafe class ChatSender : IDisposable
             return;
 
         // Am Text erkannt, auch wenn das Spiel den eigenen Namen ungewohnt schreibt.
-        var isPart = lastSent is not null && PartEcho.Matches(entry.Text, lastSent.Source);
+        var isPart = lastSent is not null && PartEcho.Matches(entry.Text, lastSent.Shown);
         if (isPart && !entry.IsOwn && !unrecognizedReported)
         {
             unrecognizedReported = true;

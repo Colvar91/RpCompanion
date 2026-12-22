@@ -26,7 +26,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private (string Text, float Width, ImFontPtr Font, int Lines)? cachedLines;
 
     // Das Aufteilen langer Texte nur neu rechnen, wenn sich etwas geändert hat.
-    private (string Text, SplitResult Result)? cachedSplit;
+    private (string Text, ContinuationMark Mark, SplitResult Result)? cachedSplit;
 
     // Ob der Text breiter als das Eingabefeld ist (Stand des letzten Frames).
     private bool overflows;
@@ -317,13 +317,26 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     public SplitResult SplitFor(ChatTab tab)
     {
         var text = SendChannels.Compose(input, tab.SendCommand);
-        if (cachedSplit is not { } cached || cached.Text != text)
+        var mark = chatSender.Mark;
+        if (cachedSplit is not { } cached || cached.Text != text || cached.Mark != mark)
         {
-            cached = (text, MessageSplitter.Split(text));
+            cached = (text, mark, chatSender.Split(text));
             cachedSplit = cached;
         }
 
         return cached.Result;
+    }
+
+    /// <summary>Wo im Entwurf der zweite und jeder weitere Teil beginnt; leer, wenn alles in einen passt.</summary>
+    public IReadOnlyList<int> SplitPointsFor(ChatTab tab)
+    {
+        var parts = SplitFor(tab).Parts;
+        if (parts.Count < 2)
+            return [];
+
+        // Ohne eigenen Befehl steht der des Tabs vor dem Entwurf.
+        var shift = SendChannels.Compose(input, tab.SendCommand).Length - input.Length;
+        return [.. parts.Skip(1).Select(part => part.Start - shift).Where(point => point > 0 && point < input.Length)];
     }
 
     // Bei langem Text oder mehreren Teilen: Das einzeilige Feld zeigt nicht mehr alles.

@@ -13,6 +13,7 @@ public static class SplitterSentenceTests
     {
         PrefersSentenceEnds();
         StaysLongEnough();
+        ReadableWithoutPlugin();
         Japanese();
         StillMerges();
         Pacing();
@@ -39,6 +40,50 @@ public static class SplitterSentenceTests
         var text = "Ja. " + string.Join(' ', Enumerable.Repeat("und dann ging sie weiter", 30));
         var parts = MessageSplitter.Split(text).Parts;
         Check.True("Satzende: nicht zu kurz", parts.SkipLast(1).All(part => part.Source.Length >= MessageMerger.FullPartChars));
+    }
+
+    /// <summary>Wer das Plugin nicht hat, sieht die Teile einzeln; jeder soll sich für sich lesen.</summary>
+    private static void ReadableWithoutPlugin()
+    {
+        // Knapp zu lang: früher "… ich komme Mal" und dann "vorbei." allein.
+        const string visit = "Ah! *Man nickt leicht und rückt etwas näher heran.* Ich bin auch das erste Mal hier. *Scheint man sich an dem Problem des Gehörs nicht zu stören, spricht man einfach ein wenig lauter.* Hatte von dem Laden hier gehört, daher dachte ich, ich komme Mal vorbei.";
+        var parts = MessageSplitter.Split(visit).Parts.Select(part => part.Source).ToList();
+        Check.Equal("Lesbar: zwei Teile", parts.Count, 2);
+        Check.True("Lesbar: Teil 1 endet nach der Handlung", parts[0].EndsWith("lauter.*"));
+        Check.Equal("Lesbar: Teil 2 ganz", parts[^1], "Hatte von dem Laden hier gehört, daher dachte ich, ich komme Mal vorbei.");
+        Check.Equal("Lesbar: wird beim Empfänger ein Block", Blocks(parts, 1), 1);
+
+        // Ein Satzende mitten in einer Handlung ließe ohne Plugin ein Sternchen allein stehen.
+        const string action = "Das ist ein ganz gewöhnlicher Satz, wie man ihn an jedem Abend in einer Taverne hören kann, nicht wahr? Ich glaube schon. *Sie lehnt sich zurück. Dann greift sie nach dem Becher und trinkt einen langen Schluck daraus, bevor sie weiterspricht und freundlich lächelt.*";
+        var acting = MessageSplitter.Split(action).Parts.Select(part => part.Source).ToList();
+        Check.True("Lesbar: nicht mitten in der Handlung", acting[0].EndsWith("Ich glaube schon.") && acting[1].StartsWith('*'));
+        Check.Equal("Lesbar: kürzerer Teil gleich danach ein Block", Blocks(acting, 1), 1);
+        Check.Equal("Lesbar: kürzerer Teil nach Pause getrennt", Blocks(acting, 4), 2);
+
+        // Ohne Satzende lieber nach einem Komma.
+        const string walk = "Sie geht langsam durch die Gasse und schaut sich dabei die alten Häuser an, die links und rechts von ihr stehen und schon bessere Zeiten gesehen haben, und denkt an früher und an alles was damals war und noch kommen mag und dann noch ein wenig weiter bis zum alten Brunnen am Markt";
+        Check.True("Lesbar: nach dem Komma", MessageSplitter.Split(walk).Parts[0].Source.EndsWith("gesehen haben,"));
+
+        // Zwei schnelle kurze Nachrichten von Hand bleiben getrennt.
+        Check.Equal("Lesbar: kurze Nachrichten bleiben getrennt", Blocks(["Ah, hallo!", "Wie geht's?"], 1), 2);
+    }
+
+    /// <summary>Wie viele Blöcke beim Empfänger entstehen, wenn die Teile so viele Sekunden auseinander ankommen.</summary>
+    private static int Blocks(IReadOnlyList<string> parts, double seconds)
+    {
+        var start = new DateTime(2026, 12, 22, 20, 0, 0);
+        var entries = new List<ChatEntry>();
+        foreach (var part in parts)
+        {
+            var next = new ChatEntry(entries.Count + 1, start.AddSeconds(seconds * entries.Count), XivChatType.Say, "A B", null, part);
+            var at = MessageMerger.FindContinued(entries, next);
+            if (at >= 0)
+                entries[at] = MessageMerger.Merge(entries[at], next);
+            else
+                entries.Add(next);
+        }
+
+        return entries.Count;
     }
 
     private static void Japanese()

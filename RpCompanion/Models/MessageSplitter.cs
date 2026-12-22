@@ -6,15 +6,26 @@ namespace RpCompanion.Models;
 /// <summary>Eine zu sendende Teilnachricht.</summary>
 /// <param name="Message">Was an das Spiel geht, samt Befehl.</param>
 /// <param name="Source">Der darin enthaltene Teil des Originaltexts.</param>
-public sealed record OutgoingPart(string Message, string Source);
+public sealed record OutgoingPart(string Message, string Source)
+{
+    /// <summary>Wie der Teil im Chat erscheint: ohne Befehl, aber mit Fortsetzungszeichen.</summary>
+    public string Shown { get; init; } = Source;
+
+    /// <summary>Wo der Teil im eingegebenen Text beginnt.</summary>
+    public int Start { get; init; }
+}
 
 /// <param name="Command">Befehl samt Ziel und Leerzeichen, der jeder Teilnachricht voransteht.</param>
 /// <param name="Error">Grund, warum nicht gesendet werden kann, sonst null.</param>
 public sealed record SplitResult(IReadOnlyList<OutgoingPart> Parts, string Command, string? Error);
 
 /// <summary>
-/// Teilt lange Nachrichten an Wortgrenzen, ohne dem Text etwas hinzuzufügen. Im
-/// Chatverlauf setzt <see cref="MessageMerger"/> die Teile wieder zusammen.
+/// Teilt lange Nachrichten so, dass sich jeder Teil für sich liest, auch für Spieler ohne
+/// das Plugin. Statt Teil für Teil zu raten, wird die Aufteilung als Ganzes gesucht, wie
+/// beim Satz eines Buchs: so wenige Teile wie möglich, jeder Schnitt an einer guten Stelle
+/// (siehe <see cref="BreakMap"/>), kein winziger Rest am Ende und jeder Teil lang genug,
+/// dass <see cref="MessageMerger"/> beim Empfänger wieder einen Block daraus macht. Dem Text
+/// wird nichts hinzugefügt, außer man wünscht sich ein <see cref="ContinuationMark"/>.
 /// </summary>
 public static class MessageSplitter
 {
@@ -83,11 +94,11 @@ public static class MessageSplitter
     }
 
     // Satzzeichen, Kana, Kanji und Vollbreitenformen: geschrieben ohne Leerzeichen.
-    private static bool IsCjk(char c) =>
+    public static bool IsCjk(char c) =>
         c is >= '\u3000' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF'
             or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' and <= '\uFFEF';
 
-    public static SplitResult Split(string text)
+    public static SplitResult Split(string text, ContinuationMark mark = ContinuationMark.None)
     {
         if (text.Length > MaxInputChars)
             return Fail(L.TooLong(MaxInputChars));
@@ -96,7 +107,7 @@ public static class MessageSplitter
 
         // Was ohnehin passt, geht unverändert raus, auch bei beliebigen Befehlen.
         if (body.Length <= PartChars && Bytes(text) <= MaxBytes)
-            return new SplitResult([new OutgoingPart(text, body)], prefix, null);
+            return new SplitResult([new OutgoingPart(text, body) { Start = prefix.Length }], prefix, null);
 
         if (name.Length > 0 && !ChatCommands.Contains(name))
             return Fail(L.CommandCannotSplit(prefix.TrimEnd()));
@@ -105,28 +116,151 @@ public static class MessageSplitter
         if (name is "/r" or "/reply" || (TellCommands.Contains(name) && prefix.Contains('<')))
             return Fail(L.LongTellNeedsName);
 
+        var offset = prefix.Length + (body.Length - body.TrimStart().Length);
         body = body.Trim();
-        var byteBudget = MaxBytes - Bytes(prefix);
-        var parts = new List<OutgoingPart>();
-        var position = 0;
+        var budget = MaxBytes - Bytes(prefix);
+        var map = BreakMap.Analyze(body);
 
-        while (position < body.Length)
+        // Die Nummern brauchen mehr Platz, sobald es zehn Teile oder mehr werden. Geschätzt
+        // wird vorab, damit lange Texte nicht zweimal gerechnet werden.
+        var digits = mark == ContinuationMark.Numbered && body.Length > 9 * 200 ? 2 : 1;
+        var cuts = Plan(map, budget, mark, digits);
+        if (mark == ContinuationMark.Numbered && digits == 1 && cuts is { Count: >= 10 })
+            cuts = Plan(map, budget, mark, digits: 2);
+
+        if (cuts is null)
+            return Fail(L.CannotSplit);
+
+        var parts = new List<OutgoingPart>(cuts.Count);
+        for (var i = 0; i < cuts.Count; i++)
         {
-            var cut = FindCut(body, position, byteBudget);
-            if (cut <= position)
-                return Fail(L.CannotSplit);
-
-            var source = body[position..cut].TrimEnd();
-            parts.Add(new OutgoingPart(prefix + source, source));
-
-            position = cut;
-            while (position < body.Length && body[position] == ' ')
-                position++;
+            var (start, end) = cuts[i];
+            var source = body[start..end];
+            var shown = source + ContinuationMarks.For(mark, i + 1, cuts.Count);
+            parts.Add(new OutgoingPart(prefix + shown, source) { Shown = shown, Start = offset + start });
         }
 
         return new SplitResult(parts, prefix, null);
 
         static SplitResult Fail(string error) => new([], string.Empty, error);
+    }
+
+    // Gewichte der Aufteilung, in denselben Einheiten wie die Schnitte in BreakMap.
+    // Ein Teil mehr lohnt sich erst, wenn er etwa zwei Schnitte mitten im Satz erspart.
+    private const int PartCost = 120;
+    private const int UnmergedCost = 300;
+    private const int UnmergedWithMarkCost = 60;
+    private const int OnlyNewReceiversCost = 8;
+    private const int EmptyRoomCost = 30;
+    private const int RestChars = 60;
+    private const double RestCostPerChar = 1.2;
+
+    // Etwas Abstand zu den Schwellen des Zusammensetzens.
+    private const int CharsMargin = 10;
+    private const int BytesMargin = 20;
+
+    /// <summary>
+    /// Die beste Aufteilung als Folge von (Anfang, Ende) im Text, null wenn es keine gibt.
+    /// Von hinten nach vorn wird für jede mögliche Anfangsstelle ausgerechnet, was der Rest
+    /// ab dort mindestens kostet; jeder Teil reicht höchstens so weit, wie das Spiel erlaubt.
+    /// </summary>
+    private static List<(int Start, int End)>? Plan(BreakMap map, int budget, ContinuationMark mark, int digits)
+    {
+        var text = map.Text;
+        var n = text.Length;
+        var bytes = PrefixBytes(text);
+        var (markChars, markBytes) = ContinuationMarks.Room(mark, last: false, digits);
+        var (lastChars, lastBytes) = ContinuationMarks.Room(mark, last: true, digits);
+
+        // best[s]: geringste Kosten für den Rest ab s; next[s]: wo dessen erster Teil endet.
+        var best = new double[n + 1];
+        var next = new int[n + 1];
+        Array.Fill(best, double.PositiveInfinity);
+
+        for (var start = n - 1; start >= 0; start--)
+        {
+            if (text[start] == ' ')
+                continue;
+
+            // Passt der Rest in einen Teil, ist mehr als einer nie besser.
+            if (n - start + lastChars <= PartChars && bytes[n] - bytes[start] + lastBytes <= budget)
+            {
+                best[start] = PartCost + RestCost(n - start);
+                next[start] = n;
+                continue;
+            }
+
+            var room = Math.Min(PartChars - markChars, n - start - 1);
+            for (var length = room; length >= 1; length--)
+            {
+                var cut = start + length;
+                var partBytes = bytes[cut] - bytes[start];
+                if (partBytes + markBytes > budget || map.Cost(cut) == BreakMap.Forbidden)
+                    continue;
+
+                var rest = best[map.Resume(cut)];
+                if (double.IsPositiveInfinity(rest))
+                    continue;
+
+                var cost = map.Cost(cut) + PartCost + Fill(length, partBytes, budget - markBytes, mark) + rest;
+
+                // Bei Gleichstand gewinnt der längere Teil: Er wurde zuerst geprüft.
+                if (cost < best[start])
+                {
+                    best[start] = cost;
+                    next[start] = cut;
+                }
+            }
+        }
+
+        if (double.IsPositiveInfinity(best[0]))
+            return null;
+
+        var cuts = new List<(int, int)>();
+        for (var position = 0; position < n;)
+        {
+            var end = next[position];
+            cuts.Add((position, end));
+            position = end == n ? n : map.Resume(end);
+        }
+
+        return cuts;
+    }
+
+    /// <summary>
+    /// Was ein Teil außer seinem Schnitt kostet: Zu kurz setzt ihn kein Empfänger mehr an
+    /// den nächsten, ein wenig kürzer nur die neueren Versionen des Plugins. Leerer Platz
+    /// kostet etwas, damit Teile voll werden, statt sich ohne Not zu vermehren.
+    /// </summary>
+    private static double Fill(int length, int partBytes, int budget, ContinuationMark mark)
+    {
+        var cost = 0d;
+        if (length < MessageMerger.QuickPartChars + CharsMargin && partBytes < MessageMerger.QuickPartBytes + BytesMargin)
+            cost += mark == ContinuationMark.None ? UnmergedCost : UnmergedWithMarkCost;
+        else if (length < MessageMerger.FullPartChars + CharsMargin && partBytes < MessageMerger.FullPartBytes + BytesMargin)
+            cost += OnlyNewReceiversCost;
+
+        var used = Math.Max(length / (double)PartChars, partBytes / (double)budget);
+        return cost + EmptyRoomCost * (1 - used) * (1 - used);
+    }
+
+    /// <summary>Ein winziger letzter Teil wie "vorbei." liest sich ohne Plugin verloren.</summary>
+    private static double RestCost(int length) =>
+        length < RestChars ? (RestChars - length) * RestCostPerChar : 0;
+
+    /// <summary>Bytes vor jeder Stelle; ein Zeichenpaar zählt ganz an seinem Anfang.</summary>
+    private static int[] PrefixBytes(string text)
+    {
+        var bytes = new int[text.Length + 1];
+        for (var i = 0; i < text.Length; i++)
+        {
+            var size = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]) ? 4
+                : char.IsLowSurrogate(text[i]) && i > 0 && char.IsHighSurrogate(text[i - 1]) ? 0
+                : Encoding.UTF8.GetByteCount(text.AsSpan(i, 1));
+            bytes[i + 1] = bytes[i] + size;
+        }
+
+        return bytes;
     }
 
     /// <summary>Trennt "/befehl [ziel] text" in Befehlsname, Vorspann und Text.</summary>
@@ -154,88 +288,6 @@ public static class MessageSplitter
         }
 
         return (name, text[..end], text[end..]);
-    }
-
-    /// <summary>Ende des nächsten Teils ab <paramref name="position"/>.</summary>
-    private static int FindCut(string body, int position, int byteBudget)
-    {
-        var limit = Math.Min(body.Length, position + PartChars);
-        while (limit > position && Bytes(body[position..limit]) > byteBudget)
-            limit--;
-
-        if (limit == body.Length)
-            return limit;
-
-        // Am liebsten an einem Satzende, aber nur, solange der Teil "voll" bleibt: Sonst
-        // setzt RP Companion die Teile beim Empfänger nicht wieder zusammen.
-        var shortest = ShortestFullCut(body, position, limit);
-        for (var cut = limit; cut > shortest; cut--)
-        {
-            if (IsSentenceBreak(body, cut) && !PhraseBook.IsInside(body, cut))
-                return cut;
-        }
-
-        // Sonst am letzten Leerzeichen.
-        for (var cut = limit; cut > position; cut--)
-        {
-            if (body[cut] == ' ' && !PhraseBook.IsInside(body, cut))
-                return cut;
-        }
-
-        // Ein übersetzter Begriff bleibt ganz, auch ohne Leerzeichen davor.
-        if (PhraseBook.IsInside(body, limit) && body.LastIndexOf(PhraseBook.Open, limit - 1) is var open && open > position)
-            return open;
-
-        // Ein überlanges Wort wird hart getrennt, aber nie innerhalb eines Zeichenpaars.
-        return char.IsLowSurrogate(body[limit]) ? limit - 1 : limit;
-    }
-
-    // Satzzeichen und was nach ihnen eine Rede oder Handlung schließt.
-    private const string SentenceEnds = ".!?…。！？";
-    private const string Closers = "\"“”»«*>)]」』";
-
-    // Etwas Abstand zu den Schwellen des Zusammensetzens.
-    private const int CharsMargin = 10;
-    private const int BytesMargin = 20;
-
-    /// <summary>Hier endet ein Satz: nach Satzzeichen und Leerzeichen, im Japanischen auch ohne.</summary>
-    private static bool IsSentenceBreak(string body, int cut)
-    {
-        if (cut < 1 || cut >= body.Length)
-            return false;
-
-        if (body[cut] == ' ')
-            return EndsSentence(body, cut - 1);
-
-        // Japanisch kennt keine Leerzeichen; geschnitten wird direkt nach dem Satzende.
-        return body[cut - 1] is '。' or '！' or '？' or '」' or '』' && EndsSentence(body, cut - 1);
-    }
-
-    private static bool EndsSentence(string body, int index)
-    {
-        var c = body[index];
-        if (SentenceEnds.Contains(c))
-            return true;
-
-        // "Halt!" oder *nickt.* – nur wenn davor ein Satz endet, sonst ginge es mitten im Satz weiter.
-        return Closers.Contains(c) && index > 0 && SentenceEnds.Contains(body[index - 1]);
-    }
-
-    /// <summary>Ab hier ist ein Teil lang genug, um beim Empfänger als Fortsetzung erkannt zu werden.</summary>
-    private static int ShortestFullCut(string body, int position, int limit)
-    {
-        var bytes = 0;
-        for (var i = position; i < limit;)
-        {
-            if (i - position >= MessageMerger.FullPartChars + CharsMargin || bytes >= MessageMerger.FullPartBytes + BytesMargin)
-                return i;
-
-            Rune.DecodeFromUtf16(body.AsSpan(i), out var rune, out var used);
-            bytes += rune.Utf8SequenceLength;
-            i += used;
-        }
-
-        return limit;
     }
 
     private static int Bytes(string text) => Encoding.UTF8.GetByteCount(text);

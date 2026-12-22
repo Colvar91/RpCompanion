@@ -6,7 +6,11 @@ namespace RpCompanion.Models;
 /// <summary>
 /// Erkennt Fortsetzungen aufgeteilter Nachrichten und setzt sie zu einem Block
 /// zusammen. Ohne Markierung im Text gilt als Fortsetzung: gleicher Absender und
-/// Kanal, kurz nacheinander, und der vorige Teil war nahezu voll.
+/// Kanal, kurz nacheinander, und der vorige Teil war nahezu voll. Ein kürzerer Teil, den
+/// <see cref="MessageSplitter"/> an einem Satzende abgeschnitten hat, zählt, wenn der
+/// nächste gleich darauf kommt. Mit Fortsetzungszeichen wie "…" oder "(1/3)" am Ende, auch
+/// von Hand geschriebenen, darf der nächste Teil länger dauern; die Zeichen verschwinden
+/// beim Zusammensetzen.
 /// </summary>
 public static class MessageMerger
 {
@@ -18,6 +22,26 @@ public static class MessageMerger
     public const int FullPartBytes = 350;
 
     public static readonly TimeSpan MaxPause = TimeSpan.FromSeconds(6);
+
+    /// <summary>
+    /// So lang muss ein Teil mindestens sein, der am Satzende geteilt wurde. Sein Rest kommt
+    /// nach einer halben Sekunde; so schnell schreibt niemand von Hand weiter.
+    /// </summary>
+    public const int QuickPartChars = 100;
+
+    public const int QuickPartBytes = 200;
+
+    public static readonly TimeSpan QuickPause = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// So lange darf der nächste Teil nach einem eindeutigen Fortsetzungszeichen wie "→"
+    /// dauern, nach einer Nummer wie "(1/3)" noch länger: Von Hand braucht er seine Zeit.
+    /// Kam inzwischen etwas anderes, gilt <see cref="MaxPause"/>, damit nicht weit oben im
+    /// Verlauf noch Text dazukommt.
+    /// </summary>
+    public static readonly TimeSpan MarkedPause = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan NumberedPause = TimeSpan.FromMinutes(2);
 
     // So weit zurück wird gesucht, falls andere dazwischengeschrieben haben.
     private const int SearchDepth = 30;
@@ -44,7 +68,15 @@ public static class MessageMerger
             }
 
             // Nur die neueste Nachricht dieses Absenders kann fortgesetzt werden.
-            return WasFull(candidate) && next.Time - candidate.LastTime <= MaxPause
+            if (candidate.IsComplete)
+                return -1;
+
+            var pause = next.Time - candidate.LastTime;
+            if (Announced(candidate) is { } trailer)
+                return ContinuesMarked(trailer, next, pause, latest: i == entries.Count - 1) ? i : -1;
+
+            return (pause <= MaxPause && LastPartReaches(candidate, FullPartChars, FullPartBytes))
+                || (pause <= QuickPause && LastPartReaches(candidate, QuickPartChars, QuickPartBytes))
                 ? i
                 : -1;
         }
@@ -52,23 +84,65 @@ public static class MessageMerger
         return -1;
     }
 
-    private static bool WasFull(ChatEntry entry) =>
-        entry.LastPartLength >= FullPartChars
-        || Encoding.UTF8.GetByteCount(entry.Text.AsSpan(entry.Text.Length - entry.LastPartLength)) >= FullPartBytes;
+    /// <summary>Ob <paramref name="next"/> auf einen Teil mit Fortsetzungszeichen folgt.</summary>
+    private static bool ContinuesMarked(ContinuationTrailer trailer, ChatEntry next, TimeSpan pause, bool latest)
+    {
+        // Eine neue Zählung beginnt etwas Neues.
+        if (trailer.IsNumbered && ContinuationMarks.Find(next.Text) is { IsNumbered: true } following
+            && (following.Index != trailer.Index + 1 || following.Count != trailer.Count))
+        {
+            return false;
+        }
+
+        // "…" endet auch gern einen Satz; danach zählt es nur, wenn es gleich weitergeht.
+        var allowed = !latest || trailer.IsAmbiguous ? MaxPause
+            : trailer.IsNumbered ? NumberedPause
+            : MarkedPause;
+        return pause <= allowed;
+    }
+
+    /// <summary>Das Fortsetzungszeichen, mit dem der letzte Teil des Blocks endet.</summary>
+    private static ContinuationTrailer? Announced(ChatEntry entry) =>
+        ContinuationMarks.Announcing(entry.Text, entry.LastPartLength, LastPartBytes(entry));
+
+    private static bool LastPartReaches(ChatEntry entry, int chars, int bytes) =>
+        entry.LastPartLength >= chars || LastPartBytes(entry) >= bytes;
+
+    private static int LastPartBytes(ChatEntry entry) =>
+        Encoding.UTF8.GetByteCount(entry.Text.AsSpan(entry.Text.Length - entry.LastPartLength));
 
     public static ChatEntry Merge(ChatEntry block, ChatEntry next)
     {
+        // Das Fortsetzungszeichen hat seinen Zweck erfüllt.
+        var trailer = Announced(block);
+        var blockText = trailer is { } announced ? block.Text[..^announced.Length] : block.Text;
+        var blockLinks = trailer is null ? block.Links : [.. block.Links.Where(link => link.End <= blockText.Length)];
+
+        // Nach "(3/3)" ist der Block fertig, und die Nummer muss auch nicht stehen bleiben.
+        var nextText = next.Text;
+        var nextLinks = next.Links;
+        var lastPartLength = next.LastPartLength;
+        var complete = false;
+        if (trailer is { IsNumbered: true } && ContinuationMarks.Find(next.Text) is { IsLast: true } last)
+        {
+            nextText = nextText[..^last.Length];
+            nextLinks = [.. nextLinks.Where(link => link.End <= nextText.Length)];
+            lastPartLength = Math.Max(0, lastPartLength - last.Length);
+            complete = true;
+        }
+
         // Japanisch wird ohne Leerzeichen geteilt und so auch wieder zusammengesetzt.
-        var gap = MessageSplitter.Gap(block.Text, next.Text);
+        var gap = MessageSplitter.Gap(blockText, nextText);
         return block with
         {
-            Text = block.Text + gap + next.Text,
+            Text = blockText + gap + nextText,
             IsMention = block.IsMention || next.IsMention,
             Distance = ChatRange.Closer(block.Distance, next.Distance),
-            Links = [.. block.Links, .. ChatLinks.Shift(next.Links, block.Text.Length + gap.Length)],
+            Links = [.. blockLinks, .. ChatLinks.Shift(nextLinks, blockText.Length + gap.Length)],
             LastId = next.LastId,
             LastTime = next.LastTime,
-            LastPartLength = next.LastPartLength,
+            LastPartLength = lastPartLength,
+            IsComplete = complete,
         };
     }
 }

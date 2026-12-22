@@ -111,6 +111,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Bis Version 2 der Schalter für alle Zeichen zusammen; nur noch zum Übernehmen.</summary>
     public bool HideRpMarkers { get; set; }
 
+    /// <summary>Woran Leser ohne Plugin erkennen, dass von einer langen Nachricht noch ein Teil kommt.</summary>
+    public ContinuationMark ContinuationMark { get; set; }
+
     /// <summary>In Sagen, Rufen, Schreien und Emotes nur zeigen, was in der Nähe gesagt wird.</summary>
     public bool LimitChatRange { get; set; }
 

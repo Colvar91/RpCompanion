@@ -22,6 +22,23 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.18.1", new DateOnly(2026, 12, 22),
+            new Change(
+                "Der Splitter ist neu. Er berechnet die Aufteilung langer Nachrichten als Ganzes und wählt unter allen Möglichkeiten die beste: so wenige Teile wie möglich, jeder Schnitt am Satzende oder an der Grenze zwischen *Handlung* und Rede, sonst nach einem Komma, möglichst ohne einzelnes Wort als Rest. Abkürzungen wie „Dr.“ oder „z. B.“ und Ordnungszahlen gelten nicht als Satzende; Handlungen, Rede, übersetzte Begriffe, Platzhalter wie <t>, Emojis und Webadressen bleiben ganz. So liest sich jeder Teil auch ohne Plugin, und mit RP Companion wird es wieder ein Block.",
+                "The splitter is new. It plans the split of a long message as a whole and picks the best of all options: as few parts as possible, each cut at the end of a sentence or between an *action* and speech, otherwise after a comma, and avoids leaving a lone word over. Abbreviations like \"Dr.\" or \"e.g.\" and ordinal numbers don't count as the end of a sentence; actions, speech, auto-translate phrases, placeholders like <t>, emojis and web addresses stay whole. Every part reads well without the plugin, and with RP Companion it becomes one block again.",
+                "Le découpage est nouveau. Il planifie la découpe d'un long message dans son ensemble et choisit la meilleure possibilité : le moins de parties possible, chaque coupure en fin de phrase ou entre une *action* et une réplique, sinon après une virgule, en évitant un mot isolé à la fin. Les abréviations comme « M. » ou « p. ex. » et les nombres ordinaux ne comptent pas comme fin de phrase ; actions, répliques, expressions traduites, balises comme <t>, emojis et adresses web restent entiers. Chaque partie se lit bien sans le plugin, et avec RP Companion tout redevient un seul bloc.",
+                "分割の仕組みを一新しました。長いメッセージの分け方を全体で計算し、最適なものを選びます。分割数はできるだけ少なく、区切りは文末か*行動*とセリフの境目、なければ読点の後にし、最後に一語だけ残ることもできるだけ避けます。「Dr.」などの略語は文末とみなしません。行動、セリフ、定型文、<t>などのプレースホルダー、絵文字、URLは分割しません。プラグインがなくても各部分が読みやすく、RP Companionでは再びひとつのまとまりになります。"),
+            new Change(
+                "Neu unter Allgemein: Fortsetzung kennzeichnen. Auf Wunsch endet jeder Teil außer dem letzten mit …, → oder », oder alle Teile werden nummeriert (1/3). Wer das Plugin nicht hat, sieht so, dass noch etwas kommt. RP Companion entfernt die Zeichen beim Zusammensetzen und setzt auch Teile zusammen, die andere von Hand nummeriert haben.",
+                "New under General: mark the continuation. If you like, every part but the last ends with …, → or », or all parts are numbered (1/3). Players without the plugin can tell that more is coming. RP Companion removes the marks when it puts the parts together, and it also joins parts that others numbered by hand.",
+                "Nouveau dans Général : signaler la suite. Si vous le souhaitez, chaque partie sauf la dernière se termine par …, → ou », ou toutes les parties sont numérotées (1/3). Les joueurs sans le plugin voient ainsi qu'une suite arrive. RP Companion retire ces signes en réunissant les parties et réunit aussi celles que d'autres ont numérotées à la main.",
+                "一般設定に新機能：続きの表示。最後以外の各部分の末尾に…、→、»を付けるか、すべての部分に番号(1/3)を付けられます。プラグインを使っていない人にも続きがあることが分かります。RP Companionはまとめる際に記号を取り除き、他の人が手で番号を付けたメッセージもまとめます。"),
+            new Change(
+                "Im Schreibfenster zeigt ein goldener Strich, wo eine lange Nachricht geteilt wird.",
+                "In the writing window, a golden line shows where a long message will be split.",
+                "Dans la fenêtre d'écriture, un trait doré montre où un long message sera découpé.",
+                "作成ウィンドウでは、長いメッセージが分割される位置に金色の線が表示されます。")),
+
         new("0.5.18.0", new DateOnly(2026, 12, 22),
             new Change(
                 "Neu: die Chat-Reichweite. Auf Wunsch zeigen Sagen, Rufen, Schreien und Emotes nur noch, was im Umkreis gesagt wird, einstellbar von 2 bis 50 Yalm. Beim Einstellen zeigt ein Kreis um deinen Charakter, wie weit das reicht. Eigenes, Personen deiner Szene und alles mit deinem Namen bleiben sichtbar. Zu finden im Allgemeinen und im Menü eines Tabs.",
