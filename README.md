@@ -62,7 +62,7 @@ In the chat they appear as one block again, without the marks.
 - **Snooper:** a window docked above the chat that shows only what your target says and does,
   earlier messages included. Pin it to stay with that person.
 - **Scenes:** mark your roleplay partners and hide everyone else in public channels.
-- **Chat range** *(beta)*: only see say, yell, shout and emotes from people within a radius you choose.
+- **Chat range:** only see say, yell, shout and emotes from people within a radius you choose.
   A circle around your character shows the range while you adjust it, or all the time if you like.
 
 <p align="center">
