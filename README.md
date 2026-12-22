@@ -13,6 +13,7 @@
   <a href="#installation"><b>Installation</b></a> &nbsp;·&nbsp;
   <a href="#commands"><b>Commands</b></a> &nbsp;·&nbsp;
   <a href="#good-to-know"><b>Good to know</b></a> &nbsp;·&nbsp;
+  <a href="https://discord.gg/qP6JB7nsZZ"><b>Discord</b></a> &nbsp;·&nbsp;
   <a href="https://ko-fi.com/colvar"><b>Support on Ko-fi</b></a>
 </p>
 
@@ -23,8 +24,9 @@
 </p>
 
 > [!NOTE]
-> **Early version.** Much of it has seen little testing in game. Please report bugs as an
-> [issue](https://github.com/Colvar91/RpCompanion/issues).
+> **Early version.** Much of it has seen little testing in game. Please report bugs on
+> [Discord](https://discord.gg/qP6JB7nsZZ) or as an
+> [issue](https://github.com/Colvar91/RpCompanion/issues). Questions and ideas are welcome there too.
 
 ## Features
 
