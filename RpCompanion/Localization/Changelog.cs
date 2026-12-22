@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.18.3", new DateOnly(2026, 12, 22),
+            new Change(
+                "Der Spiel-Look ist keine Beta mehr.",
+                "The game look is no longer a beta.",
+                "L'apparence du jeu n'est plus en bêta.",
+                "ゲーム風の見た目はベータ版ではなくなりました。")),
+
         new("0.5.18.2", new DateOnly(2026, 12, 22),
             new Change(
                 "Lange Nachrichten: Zwischen den Teilen liegen jetzt 2 Sekunden statt einer halben. Teile konnten im eigenen Chat stehen und bei anderen trotzdem fehlen, vermutlich weil das Spiel zu schnell Gesendetes verwirft. Unter Allgemein lässt sich die Pause von 1 bis 3 Sekunden einstellen.",

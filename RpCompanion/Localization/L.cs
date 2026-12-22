@@ -232,8 +232,8 @@ public static class L
         "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
 
     public static string GameLook => T(
-        "Aussehen wie der Chat des Spiels (Beta)", "Look like the game's chat (beta)",
-        "Apparence du chat du jeu (bêta)", "ゲームのチャットと同じ見た目（ベータ版）");
+        "Aussehen wie der Chat des Spiels", "Look like the game's chat",
+        "Apparence du chat du jeu", "ゲームのチャットと同じ見た目");
 
     public static string GameLookHint => T(
         "Chat und Snooper dunkel und durchscheinend ohne Rahmen, der Hintergrund endet über der Eingabe, der Text mit dunklem Rand, die Tabs unten in einer grauen Leiste und der Kanal über der Eingabe. Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Für die Schrift des Spiels schalte zusätzlich \"Schrift, die in jeder Größe scharf ist\" aus.",
