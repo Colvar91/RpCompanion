@@ -98,13 +98,16 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 2. Under **Custom Plugin Repositories**, enter this address, add it with **+** and save:
 
    ```
-   https://raw.githubusercontent.com/Colvar91/PluginRepo/main/repo.json
+   https://raw.githubusercontent.com/Colvar91/RpCompanion/master/repo.json
    ```
 
 3. Open `/xlplugins`, search for **RP Companion** and install it.
 
-The link covers [all of my plugins](https://github.com/Colvar91/PluginRepo). If you installed
-RP Companion with its earlier link, that one keeps working and you don't have to change anything.
+> [!IMPORTANT]
+> **Installed through the shared list `Colvar91/PluginRepo`?** That list is no longer updated.
+> To keep getting updates, delete RP Companion in `/xlplugins`, replace the shared link with the one
+> above, then install RP Companion again. Your settings stay. If you only remove the shared link,
+> Dalamud stops loading the plugin.
 
 ## Commands
 
