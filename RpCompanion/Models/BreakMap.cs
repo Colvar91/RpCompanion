@@ -52,9 +52,16 @@ public sealed partial class BreakMap
     public const int InsideSpanCost = 25;
     public const int InsideUrlCost = 300;
 
+    /// <summary>Nur, wenn es wirklich keine andere Stelle gibt; schlechter als mitten im Wort.</summary>
+    public const int LastResortCost = 1000;
+
     // Satzzeichen und was nach ihnen eine Rede oder Handlung schließt.
     private const string SentenceEnds = ".!?…。！？";
     private const string Closers = "\"“”»«*>)]」』";
+
+    // Im Japanischen beginnt keine Zeile mit diesen Zeichen und endet keine mit jenen.
+    private const string NeverFirst = "。、，．！？」』）】〕〉》ー々〜…‥・：；ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
+    private const string NeverLast = "「『（【〔〈《";
 
     // Davor steht oft ein Zeichen, das eine Handlung oder Rede eröffnet.
     private const string Openers = "*\"„“»«<[(「『";
@@ -64,8 +71,8 @@ public sealed partial class BreakMap
     [
         "dr", "mr", "mrs", "ms", "prof", "st", "sr", "jr", "hr", "fr", "frl", "nr", "ca", "bzw", "usw",
         "evtl", "ggf", "vgl", "inkl", "exkl", "bspw", "sog", "str", "tel", "vs", "mio", "mrd", "jh", "jhd",
-        "mme", "mlle", "mgr", "cf", "approx", "no", "gen", "lt", "sgt", "capt", "col", "rev", "hl", "abs",
-        "abt", "allg", "bzgl", "ehem", "eigtl", "geb", "gegr", "insb", "mind", "ugs", "urspr", "zzgl", "od",
+        "mme", "mlle", "mgr", "cf", "approx", "gen", "lt", "sgt", "capt", "col", "rev", "hl", "abs",
+        "abt", "allg", "bzgl", "ehem", "eigtl", "geb", "gegr", "insb", "ugs", "urspr", "zzgl", "od",
         "etw", "jmd", "ex", "env", "resp", "sth", "sb",
     ];
 
@@ -129,16 +136,16 @@ public sealed partial class BreakMap
             if (text[cut - 1] == ' ' || !whole[cut] || locked[cut])
                 continue;
 
-            // Endete der Teil mit "…" oder "(1/2)", hielte der Empfänger das für ein Fortsetzungszeichen
-            // und nähme es weg. Ein solches setzt nur der Splitter selbst.
-            if (LooksLikeMark(text, cut))
-                continue;
-
             var (kind, cost) = text[cut] == ' ' ? AtSpace(text, cut, next, edges) : WithoutSpace(text, cut);
             if (kind is BreakKind.Hard && inUrl[cut])
                 cost += InsideUrlCost;
             if (inside[cut] && kind != BreakKind.SpanEdge)
                 cost += InsideSpanCost;
+
+            // Endete der Teil mit "…" oder "(1/2)", hielte der Empfänger das für ein Fortsetzungszeichen
+            // und nähme es weg. Ganz verboten ist es nicht: Mancher Text besteht nur aus solchen Zeichen.
+            if (LooksLikeMark(text, cut))
+                cost += LastResortCost;
 
             costs[cut] = cost;
             kinds[cut] = kind;
@@ -180,8 +187,15 @@ public sealed partial class BreakMap
     private static (BreakKind, int) WithoutSpace(string text, int cut)
     {
         var before = text[cut - 1];
-        if (before is '。' or '！' or '？' or '」' or '』' && EndsSentence(text, cut - 1))
+        if (NeverFirst.Contains(text[cut]) || NeverLast.Contains(before))
+            return (BreakKind.Hard, HardCost);
+
+        if (before is '。' or '！' or '？')
             return (BreakKind.Sentence, SentenceCost);
+
+        // Nach der Rede geht es oft mit "と言った" weiter; besser als mittendrin ist es trotzdem.
+        if (before is '」' or '』')
+            return (BreakKind.SpanEdge, SpanEdgeCost);
 
         if (before is '、' or '，')
             return (BreakKind.Clause, ClauseCost);
@@ -202,19 +216,27 @@ public sealed partial class BreakMap
         if (SentenceEnds.Contains(c))
             return true;
 
-        // "Halt!" oder *nickt.* – nur wenn davor ein Satz endet, sonst ginge es mitten im Satz weiter.
-        return Closers.Contains(c) && index > 0 && SentenceEnds.Contains(text[index - 1]);
+        // "Halt!", *nickt.* oder *"Halt!"* – nur wenn davor ein Satz endet, sonst ginge es mitten
+        // im Satz weiter.
+        var end = SkipClosers(text, index);
+        return end < index && end >= 0 && SentenceEnds.Contains(text[end]);
+    }
+
+    /// <summary>Das letzte Zeichen vor allen schließenden Zeichen, die bei <paramref name="index"/> enden.</summary>
+    private static int SkipClosers(string text, int index)
+    {
+        while (index >= 0 && Closers.Contains(text[index]))
+            index--;
+
+        return index;
     }
 
     /// <summary>"Dr. Kim", "z. B. so", "am 3. Tag": Der Punkt beendet hier keinen Satz.</summary>
     private static bool IsAbbreviation(string text, int cut)
     {
-        var dot = text[cut - 1] == '.' ? cut - 1
-            : cut >= 2 && Closers.Contains(text[cut - 1]) && text[cut - 2] == '.' ? cut - 2
-            : -1;
-
         // Nach "!", "?" und "…" endet der Satz immer, nach "..." auch.
-        if (dot < 1 || text[dot - 1] == '.')
+        var dot = SkipClosers(text, cut - 1);
+        if (dot < 1 || text[dot] != '.' || text[dot - 1] == '.')
             return false;
 
         var start = dot;
@@ -225,9 +247,10 @@ public sealed partial class BreakMap
         if (word.Length == 0)
             return false;
 
-        // Abkürzungen mit Punkt darin, Initialen und Ordnungszahlen bis 99.
+        // Abkürzungen mit Punkt darin, Initialen und Ordnungszahlen bis 99. Das englische "I" ist
+        // ein Wort: "So do I."
         return word.Contains('.')
-            || (word.Length == 1 && char.IsLetter(word[0]))
+            || (word.Length == 1 && char.IsLetter(word[0]) && word != "i")
             || (word.Length <= 2 && word.All(char.IsAsciiDigit))
             || Abbreviations.Contains(word);
     }
@@ -317,11 +340,18 @@ public sealed partial class BreakMap
             position = end;
         }
 
+        // Japanische Rede färbt der Chat nicht, geteilt werden soll sie trotzdem nicht.
+        foreach (Match speech in JapaneseSpeech().Matches(text))
+            Array.Fill(inside, true, speech.Index + 1, speech.Length - 1);
+
         return (inside, edges);
     }
 
     [GeneratedRegex(@"(?:https?://|www\.)\S+", RegexOptions.IgnoreCase)]
     private static partial Regex Url();
+
+    [GeneratedRegex("「[^「」]*」|『[^『』]*』")]
+    private static partial Regex JapaneseSpeech();
 
     [GeneratedRegex(@"<([^<>\s]{1,24})>")]
     private static partial Regex Placeholder();

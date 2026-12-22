@@ -22,6 +22,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.18.2", new DateOnly(2026, 12, 22),
+            new Change(
+                "Lange Nachrichten: Zwischen den Teilen liegen jetzt 2 Sekunden statt einer halben. Teile konnten im eigenen Chat stehen und bei anderen trotzdem fehlen, vermutlich weil das Spiel zu schnell Gesendetes verwirft. Unter Allgemein lässt sich die Pause von 1 bis 3 Sekunden einstellen.",
+                "Long messages: the parts are now 2 seconds apart instead of half a second. Parts could show up in your own chat and still be missing for others, probably because the game drops what is sent too quickly. Under General you can set the pause from 1 to 3 seconds.",
+                "Longs messages : les parties sont maintenant espacées de 2 secondes au lieu d'une demi-seconde. Des parties pouvaient s'afficher dans votre chat et manquer chez les autres, sans doute parce que le jeu rejette ce qui est envoyé trop vite. La pause se règle de 1 à 3 secondes dans Général.",
+                "長いメッセージ：送信の間隔を0.5秒から2秒に延ばしました。自分のチャットには表示されても相手に届かないことがあり、速すぎる送信をゲームが破棄していたためと考えられます。間隔は一般設定で1〜3秒に変更できます。"),
+            new Change(
+                "Behoben: Texte, die fast nur aus Zeichen wie +, » oder … bestehen, ließen sich nicht mehr senden. Englische Sätze auf „no.“, „mind.“ oder „I.“ gelten wieder als Satzende. Japanische Teile beginnen nicht mehr mit einem Schlusszeichen, und Rede in 「」 bleibt möglichst zusammen.",
+                "Fixed: texts made up almost only of signs like +, » or … could no longer be sent. English sentences ending in \"no.\", \"mind.\" or \"I.\" count as the end of a sentence again. Japanese parts no longer begin with a closing mark, and speech in 「」 stays together where possible.",
+                "Corrigé : les textes composés presque uniquement de signes comme +, » ou … ne pouvaient plus être envoyés. Les phrases anglaises finissant par « no. », « mind. » ou « I. » comptent de nouveau comme fin de phrase. Les parties en japonais ne commencent plus par un signe fermant, et les répliques entre 「」 restent si possible entières.",
+                "修正：+、»、…などの記号ばかりの文章が送信できなくなっていた問題。英語の「no.」「mind.」「I.」で終わる文を再び文末として扱います。日本語の分割部分が閉じ括弧や句点で始まることがなくなり、「」内のセリフはできるだけ分割しません。")),
+
         new("0.5.18.1", new DateOnly(2026, 12, 22),
             new Change(
                 "Der Splitter ist neu. Er berechnet die Aufteilung langer Nachrichten als Ganzes und wählt unter allen Möglichkeiten die beste: so wenige Teile wie möglich, jeder Schnitt am Satzende oder an der Grenze zwischen *Handlung* und Rede, sonst nach einem Komma, möglichst ohne einzelnes Wort als Rest. Abkürzungen wie „Dr.“ oder „z. B.“ und Ordnungszahlen gelten nicht als Satzende; Handlungen, Rede, übersetzte Begriffe, Platzhalter wie <t>, Emojis und Webadressen bleiben ganz. So liest sich jeder Teil auch ohne Plugin, und mit RP Companion wird es wieder ein Block.",

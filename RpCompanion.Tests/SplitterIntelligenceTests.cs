@@ -21,6 +21,10 @@ public static class SplitterIntelligenceTests
     public static void Run()
     {
         Abbreviations();
+        LeadingQuote();
+        EdgeCases();
+        SentenceEnds();
+        Japanese();
         LockedPieces();
         SpanEdges();
         NoTinyRest();
@@ -52,6 +56,73 @@ public static class SplitterIntelligenceTests
             var before = piece[..(dot + 1)];
             Check.True($"Abkürzung: {label} bleibt im Satz", parts.Count == 2 && !parts[0].EndsWith(before));
         }
+    }
+
+    /// <summary>Vorsorglich: Befehle kennen Angaben in Anführungszeichen, etwa /ac "Name".</summary>
+    private static void LeadingQuote()
+    {
+        const string text = "/em wird sich einen Schluck von seinem Krug gönnen, doch wird man auch wieder zum Aura und der Narla selbst bicken. Doch lauscht man erst einmal den Worten, ehe man sich wieder Narla widmen wird. \"Feuer?\" Fragte der Hyur mit angehobenen Brauen. \"Nein hier brennt es nicht.\" Sprach man gen Narla und lächelt sie somit an.";
+        var parts = MessageSplitter.Split(text).Parts;
+        Check.True("Anführung: kein Teil beginnt damit", parts.All(part => !part.Source.StartsWith('"')));
+        Check.True("Anführung: zwei Teile am Satzende", parts.Count == 2 && parts[0].Source.EndsWith("\"Feuer?\""));
+        Check.Equal("Anführung: nichts verloren", MessageSplitter.Rejoin(parts.Select(part => part.Source)), text[4..]);
+
+        // Ohne Befehl geht der Text als Ganzes in den Kanal; dort ist das kein Problem.
+        var plain = MessageSplitter.Split(text[4..]).Parts;
+        Check.True("Anführung: ohne Befehl erlaubt", plain.Count == 2);
+    }
+
+    /// <summary>Was fast nur aus gemiedenen Stellen besteht, muss trotzdem rausgehen.</summary>
+    private static void EdgeCases()
+    {
+        foreach (var (label, text) in new[]
+        {
+            ("Anführungszeichen", "/em " + new string('"', 300)),
+            ("Plus", string.Join(' ', Enumerable.Repeat("+", 200))),
+            ("Pfeile", string.Join(' ', Enumerable.Repeat("»", 200))),
+            ("Auslassungen", string.Join(' ', Enumerable.Repeat("…", 200))),
+            ("Sterne", new string('*', MessageSplitter.MaxInputChars)),
+            ("halbe Zeichenpaare", new string('\uD83D', 300)),
+            ("Japanisch geflüstert", "/tell Abcdefghijklmn Opqrstuvwxyzab@Cerberus " + new string('あ', 9900)),
+        })
+        {
+            foreach (var mark in Enum.GetValues<ContinuationMark>())
+            {
+                var split = MessageSplitter.Split(text, mark);
+                Check.True(
+                    $"Randfall: {label} mit {mark}",
+                    split.Error is null && split.Parts.All(part =>
+                        part.Shown.Length <= MessageSplitter.PartChars
+                        && Encoding.UTF8.GetByteCount(part.Message) <= MessageSplitter.MaxBytes));
+            }
+        }
+    }
+
+    /// <summary>Der Schnitt steht im Text als |.</summary>
+    private static (BreakKind Kind, int Cost) Rate(string marked)
+    {
+        var cut = marked.IndexOf('|');
+        var map = BreakMap.Analyze(marked.Remove(cut, 1));
+        return (map.Kind(cut), map.Cost(cut));
+    }
+
+    private static void SentenceEnds()
+    {
+        foreach (var text in new[] { "Oh no.| He left.", "Never mind.| He left.", "So do I.| He left.", "Er nickt.| Dann ging er." })
+            Check.Equal($"Satzende: {text}", Rate(text), (BreakKind.Sentence, BreakMap.SentenceCost));
+
+        foreach (var text in new[] { "bei Dr.| Kim", "wie z.| B. dort", "am 3.| Tag", "mit J.| Doe" })
+            Check.Equal($"Kein Satzende: {text}", Rate(text).Kind, BreakKind.Word);
+
+        Check.True("Satzende: Rede in einer Handlung", Rate("*\"Gut so.\"*| Dann ging er.").Cost <= BreakMap.SpanEdgeCost);
+    }
+
+    private static void Japanese()
+    {
+        foreach (var text in new[] { "「行くよ。|」と言った。", "彼は見つめた|。そして", "彼は「|行くよ」と", "え！|？本当。" })
+            Check.Equal($"Japanisch: kein Schnitt hier: {text}", Rate(text).Kind, BreakKind.Hard);
+
+        Check.True("Japanisch: in der Rede teurer als danach", Rate("「行くよ。|待って。」と").Cost > Rate("「行くよ。待って。」|と").Cost);
     }
 
     private static void LockedPieces()
@@ -209,6 +280,7 @@ public static class SplitterIntelligenceTests
         [
             "Sie", "nickt.", "*lächelt*", "\"Gut so!\"", "und", "aber,", "Dr.", "z. B.", "3.", "lange", "Straße", "über",
             "…", "„Wirklich?“", "<seufzt>", "[leise]", "<t>", "👍🏽", "見つめた。", "彼女は", "、", PhraseBook.Mark("Hallo!"),
+            "+", "»", "(1/2)", "no.", "I.", "「行くよ。」", "\u3000",
             "https://example.com/rp", new('x', 40), "Wort", "Abend.",
         ];
         string[] prefixes = ["", "/s ", "/em ", "/p ", "/tell Aria Wind@Shiva "];
@@ -218,7 +290,7 @@ public static class SplitterIntelligenceTests
         {
             var prefix = prefixes[random.Next(prefixes.Length)];
             var mark = marks[random.Next(marks.Length)];
-            var body = string.Join(' ', Enumerable.Range(0, random.Next(1, 300)).Select(_ => pieces[random.Next(pieces.Length)]));
+            var body = string.Join(' ', Enumerable.Range(0, random.Next(1, 300)).Select(_ => pieces[random.Next(pieces.Length)])).Trim();
             if (prefix.Length + body.Length > MessageSplitter.MaxInputChars)
                 continue;
 
@@ -234,13 +306,16 @@ public static class SplitterIntelligenceTests
                 Check.True("Zufall: höchstens 500 Byte", Encoding.UTF8.GetByteCount(part.Message) <= MessageSplitter.MaxBytes);
                 Check.True("Zufall: Begriffe ganz", part.Source.Count(c => c == PhraseBook.Open) == part.Source.Count(c => c == PhraseBook.Close));
                 Check.True("Zufall: Teil steht an seiner Stelle", (prefix + body).AsSpan(part.Start).StartsWith(part.Source));
+                Check.True(
+                    "Zufall: hinter dem Befehl kein Anführungszeichen",
+                    prefix.Length == 0 || part == split.Parts[0] || !part.Source.StartsWith('"'));
             }
 
             var sources = split.Parts.Select(part => part.Source).ToList();
             Check.Equal("Zufall: nichts verloren", string.Concat(sources).Replace(" ", ""), body.Replace(" ", ""));
 
             // Beim Empfänger wird es ein Block, ohne Fortsetzungszeichen.
-            var blocks = Receive(split.Parts.Select(part => part.Shown), seconds: 1);
+            var blocks = Receive(split.Parts.Select(part => part.Shown), seconds: PartPacing.Longest + 0.5);
             var joined = blocks.Count == 1 && blocks[0].Text == MessageSplitter.Rejoin(sources);
             Check.True("Zufall: ein Block", joined);
             if (!joined && Check.Failed <= 3)

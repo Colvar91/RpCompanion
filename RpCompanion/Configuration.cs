@@ -114,6 +114,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Woran Leser ohne Plugin erkennen, dass von einer langen Nachricht noch ein Teil kommt.</summary>
     public ContinuationMark ContinuationMark { get; set; }
 
+    /// <summary>Pause zwischen den Teilen einer langen Nachricht, siehe <see cref="PartPacing"/>.</summary>
+    public float PartPauseSeconds { get; set; } = PartPacing.Default;
+
     /// <summary>In Sagen, Rufen, Schreien und Emotes nur zeigen, was in der Nähe gesagt wird.</summary>
     public bool LimitChatRange { get; set; }
 

@@ -116,10 +116,10 @@ public static partial class ContinuationMarks
     }
 
     // " (2/3)" oder " [2/3]" ganz am Ende.
-    [GeneratedRegex(@"\s+[(\[](?<index>\d{1,2})\s*/\s*(?<count>\d{1,2})[)\]]$")]
+    [GeneratedRegex(@"\s[(\[](?<index>\d{1,2})\s*/\s*(?<count>\d{1,2})[)\]]$")]
     private static partial Regex NumberedTrailer();
 
     // " …", " ...", " →", " ->", " »", " >>", " +", " (c)" oder " (cont.)" ganz am Ende.
-    [GeneratedRegex(@"\s+(…|\.{3}|→|->|»|>>|\+|\((?:c|cont\.?|more)\))$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\s(…|\.{3}|→|->|»|>>|\+|\((?:c|cont\.?|more)\))$", RegexOptions.IgnoreCase)]
     private static partial Regex SymbolTrailer();
 }

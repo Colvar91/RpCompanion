@@ -58,7 +58,8 @@ public static class SplitterSentenceTests
         var acting = MessageSplitter.Split(action).Parts.Select(part => part.Source).ToList();
         Check.True("Lesbar: nicht mitten in der Handlung", acting[0].EndsWith("Ich glaube schon.") && acting[1].StartsWith('*'));
         Check.Equal("Lesbar: kürzerer Teil gleich danach ein Block", Blocks(acting, 1), 1);
-        Check.Equal("Lesbar: kürzerer Teil nach Pause getrennt", Blocks(acting, 4), 2);
+        Check.Equal("Lesbar: kürzerer Teil auch nach der längsten Sendepause ein Block", Blocks(acting, PartPacing.Longest + 1), 1);
+        Check.Equal("Lesbar: kürzerer Teil nach Pause getrennt", Blocks(acting, 5.5), 2);
 
         // Ohne Satzende lieber nach einem Komma.
         const string walk = "Sie geht langsam durch die Gasse und schaut sich dabei die alten Häuser an, die links und rechts von ihr stehen und schon bessere Zeiten gesehen haben, und denkt an früher und an alles was damals war und noch kommen mag und dann noch ein wenig weiter bis zum alten Brunnen am Markt";
@@ -141,6 +142,12 @@ public static class SplitterSentenceTests
         pacing.Sent(start);
         pacing.Confirmed();
         Check.True("Takt: Pause bleibt", !pacing.CanSendNext(start.AddSeconds(1)));
+
+        // Eine kaputte Einstellung ergibt eine brauchbare Pause.
+        Check.Equal("Takt: zu kurz", PartPacing.PauseOf(0), TimeSpan.FromSeconds(PartPacing.Shortest));
+        Check.Equal("Takt: zu lang", PartPacing.PauseOf(60), TimeSpan.FromSeconds(PartPacing.Longest));
+        Check.Equal("Takt: keine Zahl", PartPacing.PauseOf(float.NaN), TimeSpan.FromSeconds(PartPacing.Default));
+        Check.Equal("Takt: Vorgabe", new Configuration().PartPauseSeconds, PartPacing.Default);
 
         // Kommt nichts, geht es nach der Wartezeit weiter.
         pacing.Sent(start);

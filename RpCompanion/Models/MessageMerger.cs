@@ -25,13 +25,14 @@ public static class MessageMerger
 
     /// <summary>
     /// So lang muss ein Teil mindestens sein, der am Satzende geteilt wurde. Sein Rest kommt
-    /// nach einer halben Sekunde; so schnell schreibt niemand von Hand weiter.
+    /// nach der Pause beim Senden (siehe <see cref="PartPacing"/>) plus etwas Verzögerung; so
+    /// schnell schreibt kaum jemand von Hand weiter.
     /// </summary>
     public const int QuickPartChars = 100;
 
     public const int QuickPartBytes = 200;
 
-    public static readonly TimeSpan QuickPause = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan QuickPause = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// So lange darf der nächste Teil nach einem eindeutigen Fortsetzungszeichen wie "→"

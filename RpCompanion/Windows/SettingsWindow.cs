@@ -291,6 +291,19 @@ public sealed class SettingsWindow : ThemedWindow
         }
 
         Hint(L.ContinuationMarkHint);
+
+        var pause = (float)PartPacing.PauseOf(configuration.PartPauseSeconds).TotalSeconds;
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        if (ImGui.SliderFloat(L.PartPause, ref pause, PartPacing.Shortest, PartPacing.Longest, "%.1f s",
+                ImGuiSliderFlags.AlwaysClamp))
+        {
+            configuration.PartPauseSeconds = pause;
+        }
+
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            saveConfiguration();
+        Hint(L.PartPauseHint);
+
         Hint(L.SplitPointsHint);
     }
 

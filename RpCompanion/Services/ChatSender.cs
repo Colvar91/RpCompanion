@@ -22,10 +22,6 @@ public sealed unsafe class ChatSender : IDisposable
     // Zeichenklassen, die das Chatfeld des Spiels zulässt.
     private const AllowedEntities ChatEntities = (AllowedEntities)0x27F;
 
-    // Mindestpause zwischen zwei Teilen, zusätzlich zur Bestätigung des vorigen. Das Spiel
-    // nennt keine Grenze; lehnt es einen Teil ab, kommt der Rest zurück ins Eingabefeld.
-    private static readonly TimeSpan PartDelay = TimeSpan.FromSeconds(0.5);
-
     // So lange wird höchstens darauf gewartet, dass ein Teil im Chat erscheint. Bleibt das
     // Zusammensetzen beim Empfänger unter seinen 6 Sekunden.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4);
@@ -37,7 +33,7 @@ public sealed unsafe class ChatSender : IDisposable
     private readonly Queue<OutgoingPart> queue = new();
     private string queueCommand = string.Empty;
     private string queueChannel = string.Empty;
-    private readonly PartPacing pacing = new(PartDelay, Patience);
+    private readonly PartPacing pacing = new(PartPacing.PauseOf(PartPacing.Default), Patience);
     private OutgoingPart? lastSent;
     private bool echo;
 
@@ -53,18 +49,22 @@ public sealed unsafe class ChatSender : IDisposable
 
     private readonly Func<PhraseBook> phrases;
     private readonly Func<ContinuationMark> mark;
+    private readonly Func<float> pauseSeconds;
 
     /// <param name="phrases">Das Wörterbuch; leer, solange es noch geladen wird.</param>
     /// <param name="mark">Woran Leser ohne Plugin erkennen, dass noch ein Teil kommt.</param>
+    /// <param name="pauseSeconds">Mindestpause zwischen zwei Teilen, siehe <see cref="PartPacing"/>.</param>
     public ChatSender(
         IFramework framework,
         IClientState clientState,
         IPluginLog log,
         Func<PhraseBook> phrases,
-        Func<ContinuationMark> mark)
+        Func<ContinuationMark> mark,
+        Func<float> pauseSeconds)
     {
         this.phrases = phrases;
         this.mark = mark;
+        this.pauseSeconds = pauseSeconds;
         this.framework = framework;
         this.clientState = clientState;
         this.log = log;
@@ -165,6 +165,7 @@ public sealed unsafe class ChatSender : IDisposable
         echo = MessageSplitter.Canonical(split.Command.TrimEnd()) is "/e" or "/echo";
         errorSeen = false;
         lastSeenWhileWaiting = "nichts";
+        pacing.Pause = PartPacing.PauseOf(pauseSeconds());
         pacing.Sent(DateTime.UtcNow);
 
         if (!TrySend(split.Parts[0].Message))

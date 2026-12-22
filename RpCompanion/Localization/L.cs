@@ -160,6 +160,15 @@ public static class L
         "Les joueurs sans RP Companion voient ainsi qu'une suite arrive. Avec RP Companion, le signe disparaît dès que les parties sont réunies ; il réunit aussi les parties que d'autres ont numérotées à la main.",
         "RP Companionを使っていない人にも続きがあることが分かります。RP Companionでは、分割されたメッセージがまとまると記号は消えます。他の人が手で番号を付けたメッセージもまとめます。");
 
+    public static string PartPause => T(
+        "Pause zwischen den Teilen", "Pause between parts", "Pause entre les parties", "送信の間隔");
+
+    public static string PartPauseHint => T(
+        "Zu schnell gesendete Teile stehen zwar in deinem Chat, kommen bei anderen aber womöglich nicht an. Fehlt ihnen etwas, stell die Pause länger.",
+        "Parts sent too quickly show up in your chat but may not reach others. If they are missing something, make the pause longer.",
+        "Des parties envoyées trop vite s'affichent dans votre chat mais peuvent ne pas arriver chez les autres. S'il leur manque quelque chose, allongez la pause.",
+        "送信が速すぎると、自分のチャットには表示されても相手に届かないことがあります。届いていない場合は間隔を長くしてください。");
+
     public static string SplitPointsHint => T(
         "Lange Nachrichten werden dort geteilt, wo sie sich am besten lesen: am Satzende, nicht mitten in einer *Handlung*, Rede oder einem übersetzten Begriff. Im Schreibfenster zeigt ein goldener Strich, wo der nächste Teil beginnt.",
         "Long messages are split where they read best: at the end of a sentence, not in the middle of an *action*, speech or auto-translate phrase. In the writing window a golden line shows where the next part begins.",

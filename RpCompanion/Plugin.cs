@@ -91,7 +91,8 @@ public sealed class Plugin : IDalamudPlugin
         var completionData = new CompletionData(DataManager, CommandManager, Log);
         completionData.Preload();
         chatSender = new ChatSender(
-            Framework, ClientState, Log, () => completionData.Phrases, () => configuration.ContinuationMark);
+            Framework, ClientState, Log, () => completionData.Phrases,
+            () => configuration.ContinuationMark, () => configuration.PartPauseSeconds);
         chatLog.Received += chatSender.OnReceived;
         fonts = new ChatFonts(
             PluginInterface.UiBuilder,

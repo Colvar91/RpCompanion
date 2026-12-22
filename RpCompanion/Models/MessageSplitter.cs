@@ -124,9 +124,10 @@ public static class MessageSplitter
         // Die Nummern brauchen mehr Platz, sobald es zehn Teile oder mehr werden. Geschätzt
         // wird vorab, damit lange Texte nicht zweimal gerechnet werden.
         var digits = mark == ContinuationMark.Numbered && body.Length > 9 * 200 ? 2 : 1;
-        var cuts = Plan(map, budget, mark, digits);
+        var afterCommand = prefix.Length > 0;
+        var cuts = Plan(map, budget, mark, digits, afterCommand);
         if (mark == ContinuationMark.Numbered && digits == 1 && cuts is { Count: >= 10 })
-            cuts = Plan(map, budget, mark, digits: 2);
+            cuts = Plan(map, budget, mark, digits: 2, afterCommand);
 
         if (cuts is null)
             return Fail(L.CannotSplit);
@@ -149,7 +150,9 @@ public static class MessageSplitter
     // Ein Teil mehr lohnt sich erst, wenn er etwa zwei Schnitte mitten im Satz erspart.
     private const int PartCost = 120;
     private const int UnmergedCost = 300;
-    private const int UnmergedWithMarkCost = 60;
+
+    // Nur eine Nummer erkennt der Empfänger auch hinter kurzen Teilen, siehe ContinuationMarks.Announcing.
+    private const int UnmergedNumberedCost = 60;
     private const int OnlyNewReceiversCost = 8;
     private const int EmptyRoomCost = 30;
     private const int RestChars = 60;
@@ -164,7 +167,13 @@ public static class MessageSplitter
     /// Von hinten nach vorn wird für jede mögliche Anfangsstelle ausgerechnet, was der Rest
     /// ab dort mindestens kostet; jeder Teil reicht höchstens so weit, wie das Spiel erlaubt.
     /// </summary>
-    private static List<(int Start, int End)>? Plan(BreakMap map, int budget, ContinuationMark mark, int digits)
+    /// <param name="afterCommand">
+    /// Jeder Teil steht hinter einem Befehl wie "/em". Vorsorglich beginnt dann keiner mit einem
+    /// Anführungszeichen: Befehle kennen Angaben in Anführungszeichen (<c>/ac "Name"</c>), und ob
+    /// das Spiel bei <c>/em "Nein." Sprach er</c> alles sendet, ist nicht geprüft.
+    /// </param>
+    private static List<(int Start, int End)>? Plan(
+        BreakMap map, int budget, ContinuationMark mark, int digits, bool afterCommand)
     {
         var text = map.Text;
         var n = text.Length;
@@ -202,6 +211,9 @@ public static class MessageSplitter
                 if (double.IsPositiveInfinity(rest))
                     continue;
 
+                if (afterCommand && text[map.Resume(cut)] == '"')
+                    rest += BreakMap.LastResortCost;
+
                 var cost = map.Cost(cut) + PartCost + Fill(length, partBytes, budget - markBytes, mark) + rest;
 
                 // Bei Gleichstand gewinnt der längere Teil: Er wurde zuerst geprüft.
@@ -236,7 +248,7 @@ public static class MessageSplitter
     {
         var cost = 0d;
         if (length < MessageMerger.QuickPartChars + CharsMargin && partBytes < MessageMerger.QuickPartBytes + BytesMargin)
-            cost += mark == ContinuationMark.None ? UnmergedCost : UnmergedWithMarkCost;
+            cost += mark == ContinuationMark.Numbered ? UnmergedNumberedCost : UnmergedCost;
         else if (length < MessageMerger.FullPartChars + CharsMargin && partBytes < MessageMerger.FullPartBytes + BytesMargin)
             cost += OnlyNewReceiversCost;
 
