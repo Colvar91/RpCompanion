@@ -58,6 +58,8 @@ of a sentence and sent with a single press of Enter. In the chat they appear as 
 - **Snooper:** a window docked above the chat that shows only what your target says and does,
   earlier messages included. Pin it to stay with that person.
 - **Scenes:** mark your roleplay partners and hide everyone else in public channels.
+- **Chat range** *(beta)*: only see say, yell, shout and emotes from people within a radius you choose.
+  A circle around your character shows the range while you adjust it, or all the time if you like.
 
 <p align="center">
   <img src="docs/feature-scenes.webp" alt="The snooper above the chat follows one person; in the chat, scene partners are marked and a stranger is hidden" width="800">

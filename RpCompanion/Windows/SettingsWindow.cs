@@ -42,6 +42,7 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly TabsPage tabsPage;
     private readonly CharacterSettingsStore characterSettings;
     private readonly Func<string?> characterName;
+    private readonly ChatRangeControls range;
     private long copiedAt = long.MinValue / 2;
     private readonly AnimatedBanner banner;
 
@@ -55,7 +56,8 @@ public sealed class SettingsWindow : ThemedWindow
         ChatArchive archive,
         CharacterSettingsStore characterSettings,
         ChatFonts fonts,
-        Func<string?> characterName)
+        Func<string?> characterName,
+        ChatRangeControls range)
         : base("RP Companion###RpCompanionSettings")
     {
         this.configuration = configuration;
@@ -66,6 +68,7 @@ public sealed class SettingsWindow : ThemedWindow
         tabsPage = new TabsPage(configuration, saveConfiguration, fonts);
         this.characterSettings = characterSettings;
         this.characterName = characterName;
+        this.range = range;
         banner = new AnimatedBanner(textures, imageDirectory);
 
         Size = new Vector2(760, 600);
@@ -240,6 +243,10 @@ public sealed class SettingsWindow : ThemedWindow
         Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
         Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
         Hint(L.TabShortcutHint);
+
+        Theme.Heading(L.RangeHeading);
+        range.Draw();
+        Hint(L.LimitChatRangeHint);
 
         Theme.Heading(L.HistoryHeading);
 

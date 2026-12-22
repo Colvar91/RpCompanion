@@ -17,6 +17,7 @@ public readonly record struct WhisperTab(Guid Id, string Label, string FullName,
 /// <param name="SettingsRequested">Zahnrad: Einstellungen öffnen.</param>
 /// <param name="CloseId">Flüstergespräch, das geschlossen werden soll, sonst leer.</param>
 /// <param name="SceneToggled">Auge: zwischen "alle" und "nur die Szene" wechseln.</param>
+/// <param name="RangeRequested">Zielscheibe: die Chat-Reichweite einstellen.</param>
 public readonly record struct TabStripResult(
     Guid ActiveId,
     bool MenuRequested,
@@ -25,7 +26,8 @@ public readonly record struct TabStripResult(
     Guid CloseId,
     bool SceneToggled = false,
     bool NamesToggled = false,
-    bool SnooperToggled = false);
+    bool SnooperToggled = false,
+    bool RangeRequested = false);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -53,7 +55,8 @@ public static class ChatTabStrip
         IReadOnlyList<WhisperTab> whispers,
         Scene scene,
         bool namesHidden = false,
-        bool snooperOpen = false)
+        bool snooperOpen = false,
+        int? rangeYalms = null)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = Height;
@@ -61,7 +64,7 @@ public static class ChatTabStrip
         var width = ImGui.GetContentRegionAvail().X;
         var result = new TabStripResult(activeId, false, activeId, false, Guid.Empty);
 
-        var icons = 2 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0);
+        var icons = 2 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0) + (rangeYalms is null ? 0 : 1);
 
         // Im Spiel-Look stehen die Knöpfe gleich hinter der Leiste, mit etwas Abstand zu ihr.
         var first = Theme.GameLook ? 8 * scale : gap;
@@ -83,6 +86,15 @@ public static class ChatTabStrip
             first = gap;
             if (DrawIconButton("##names", FontAwesomeIcon.UserSecret, height, true, L.NamesHidden))
                 result = result with { NamesToggled = true };
+        }
+
+        // Solange die Reichweite gilt, soll man das sehen und sie schnell ändern können.
+        if (rangeYalms is { } yalms)
+        {
+            ImGui.SameLine(0, first);
+            first = gap;
+            if (DrawIconButton("##range", FontAwesomeIcon.Bullseye, height, true, L.RangeButton(yalms)))
+                result = result with { RangeRequested = true };
         }
 
         ImGui.SameLine(0, first);

@@ -114,12 +114,40 @@ public sealed class PhraseBook
         var after = caret < text.Length ? text.IndexOfAny([Open, Close], caret) : -1;
         var opened = before >= 0 && text[before] == Open;
         var closes = after >= 0 && text[after] == Close;
-        if (opened == closes)
-            return null;
+        if (opened != closes)
+        {
+            return opened
+                ? new TextEdit(before, caret - before, string.Empty)
+                : new TextEdit(caret, after + 1 - caret, string.Empty);
+        }
 
-        return opened
-            ? new TextEdit(before, caret - before, string.Empty)
-            : new TextEdit(caret, after + 1 - caret, string.Empty);
+        // Anderswo im Text verschwindet nur die einzelne Klammer, die Wörter bleiben.
+        return Unpaired(text) is >= 0 and var at ? new TextEdit(at, 1, string.Empty) : null;
+    }
+
+    /// <summary>Die erste Klammer ohne Gegenstück, sonst -1.</summary>
+    private static int Unpaired(string text)
+    {
+        var open = -1;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == Open)
+            {
+                if (open >= 0)
+                    return open;
+
+                open = i;
+            }
+            else if (text[i] == Close)
+            {
+                if (open < 0)
+                    return i;
+
+                open = -1;
+            }
+        }
+
+        return open;
     }
 
     /// <summary>Was an das Spiel geht: Text in UTF-8, bekannte Begriffe als Nummer.</summary>

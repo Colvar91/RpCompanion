@@ -32,6 +32,9 @@ public sealed class EditorWindow : ThemedWindow
     private ChatTab? target;
     private bool focusRequested;
     private bool wasActive;
+
+    // Der Entwurf, wie ihn das Feld zuletzt hatte.
+    private string fieldText = string.Empty;
     private int? caretTarget;
     private int caret;
     private double caretMovedAt;
@@ -143,6 +146,8 @@ public sealed class EditorWindow : ThemedWindow
 
         var before = inputBar.Draft;
         var text = SoftWrap.Apply(before, wrapWidth, Measure);
+        var replaced = ChatInputBar.ReleaseOutdatedField(TextBoxId, fieldText, before);
+        focusRequested |= replaced;
 
         if (focusRequested && !ChatInputBar.IsEnterHeld())
         {
@@ -169,12 +174,13 @@ public sealed class EditorWindow : ThemedWindow
         var active = ImGui.IsItemActive();
         var left = ImGui.IsItemDeactivated();
         var cancelled = left && ImGui.IsKeyPressed(ImGuiKey.Escape);
-        var send = left && !cancelled
+        var send = left && !cancelled && !replaced
             && (ImGui.IsKeyPressed(ImGuiKey.Enter, false) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter, false));
 
         // Escape würde sonst alles seit dem Anklicken verwerfen.
         var draft = cancelled ? before : text.Replace("\r", string.Empty).Replace('\n', ' ');
         inputBar.Draft = draft;
+        fieldText = draft;
 
         DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId));
         DrawSuggestions(draft, active);

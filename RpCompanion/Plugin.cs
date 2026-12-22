@@ -60,6 +60,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     private readonly ChatFonts fonts;
     private readonly ItemInfoService items;
+    private readonly RangeCircle rangeCircle;
 
     private readonly NameMask nameMask;
     private readonly CharacterSettingsStore characterSettings;
@@ -83,7 +84,8 @@ public sealed class Plugin : IDalamudPlugin
         characterSettings.Switched += OnSettingsSwitched;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
-        chatLog = new ChatLogService(ChatGui, Log, configuration, OwnCharacter, archive);
+        chatLog = new ChatLogService(
+            ChatGui, Log, configuration, OwnCharacter, archive, new SpeakerDistance(ObjectTable).Of);
         ForgetSavedHistory();
 
         var completionData = new CompletionData(DataManager, CommandManager, Log);
@@ -97,6 +99,11 @@ public sealed class Plugin : IDalamudPlugin
             () => configuration.SharpFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 
+        // Nur wo auch der Chat zu sehen ist.
+        rangeCircle = new RangeCircle(
+            ObjectTable, GameGui, configuration, () => ClientState.IsLoggedIn && !IsInCutscene() && !ClientState.IsGPosing);
+        var rangeControls = new ChatRangeControls(configuration, SaveConfiguration, rangeCircle);
+
         settings = new SettingsWindow(
             configuration,
             SaveConfiguration,
@@ -105,7 +112,8 @@ public sealed class Plugin : IDalamudPlugin
             archive,
             characterSettings,
             fonts,
-            () => loggedIn?.Name);
+            () => loggedIn?.Name,
+            rangeControls);
         windowSystem.AddWindow(settings);
 
         items = new ItemInfoService(DataManager, Log);
@@ -121,7 +129,8 @@ public sealed class Plugin : IDalamudPlugin
 
         chatWindow = new ChatWindow(
             chatLog, chatSender, configuration, SaveConfiguration, settings,
-            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, chatAreas)
+            fonts, itemTooltip, chatMenu, chatActions, scene, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, chatAreas,
+            rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -192,6 +201,9 @@ public sealed class Plugin : IDalamudPlugin
             characterSettings.LogIn(character.ContentId);
 
         windowSystem.Draw();
+
+        // Nach den Fenstern, damit der Regler den Kreis noch im selben Bild zeigt.
+        rangeCircle.Draw();
         FrameTiming.End(Log);
     }
 

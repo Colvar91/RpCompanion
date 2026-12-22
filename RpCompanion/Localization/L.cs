@@ -139,6 +139,38 @@ public static class L
         $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
         $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
+    // Reichweite
+    public static string RangeHeading => T("Chat-Reichweite", "Chat range", "Portée du chat", "チャットの範囲");
+
+    public static string ChatRangeMenu => T(
+        "Chat-Reichweite …", "Chat range …", "Portée du chat…", "チャットの範囲…");
+
+    public static string LimitChatRange => T(
+        "Nur Nachrichten aus der Nähe zeigen", "Only show messages from nearby",
+        "N'afficher que les messages proches", "近くの発言だけを表示");
+
+    public static string ChatRangeSlider => T("Reichweite", "Range", "Portée", "範囲");
+
+    /// <summary>Zahlenformat des Reglers, %d steht für die Yalm.</summary>
+    public static string RangeFormat => T("%d Yalm", "%d yalms", "%d yalms", "%dm");
+
+    public static string RangeValue(int yalms) => T(
+        $"{yalms} Yalm", $"{yalms} yalms", $"{yalms} yalms", $"{yalms}m");
+
+    public static string ShowRangeCircle => T(
+        "Reichweite im Spiel als Kreis zeigen", "Show the range as a circle in the game",
+        "Afficher la portée par un cercle en jeu", "範囲をゲーム内に円で表示");
+
+    public static string LimitChatRangeHint => T(
+        "Gilt für Sagen, Rufen, Schreien und Emotes und zählt ab dort, wo jemand beim Schreiben stand. Deine eigenen Nachrichten, Personen deiner Szene und alles mit deinem Namen bleiben sichtbar. Während du den Regler bewegst, zeigt ein Kreis um deinen Charakter, wie weit die Reichweite geht.",
+        "Applies to say, yell, shout and emotes, measured from where someone stood when they wrote. Your own messages, people in your scene and anything with your name stay visible. While you move the slider, a circle around your character shows how far it reaches.",
+        "S'applique à Dire, Crier, Hurler et aux emotes, mesuré là où la personne se tenait en écrivant. Vos propres messages, les personnes de votre scène et tout ce qui contient votre nom restent visibles. Quand vous déplacez le curseur, un cercle autour de votre personnage montre la portée.",
+        "Say・Yell・Shout・エモートに適用され、発言した時点の位置で判定します。自分の発言、シーンのメンバー、自分の名前を含む発言は常に表示されます。スライダーを動かしている間、キャラクターの周りに範囲が円で表示されます。");
+
+    public static string RangeButton(int yalms) => T(
+        $"Nur aus der Nähe: {yalms} Yalm. Klicken zum Einstellen.", $"Only from nearby: {yalms} yalms. Click to adjust.",
+        $"Seulement à proximité : {yalms} yalms. Cliquez pour régler.", $"近くのみ：{yalms}m。クリックで調整します。");
+
     public static string CharactersHeading => T("Charaktere", "Characters", "Personnages", "キャラクター");
 
     public static string CopyToCharacters(int count) => T(

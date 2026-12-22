@@ -17,8 +17,8 @@ public readonly record struct TextEdit(int Start, int Length, string Text)
 /// <summary>
 /// Ergänzt beim Schreiben Befehle und übersetzbare Begriffe. Befehle erscheinen von selbst,
 /// Begriffe erst mit Tab. Tab setzt den ersten Vorschlag ein und geht danach reihum weiter, am
-/// Ende wieder zum Getippten; Weitertippen nimmt den Vorschlag an. So braucht es weder Pfeiltasten noch Enter, die im Chat schon
-/// eine Bedeutung haben.
+/// Ende wieder zum Getippten; Weitertippen nimmt den Vorschlag an. So braucht es weder
+/// Pfeiltasten noch Enter, die im Chat schon eine Bedeutung haben.
 /// </summary>
 public sealed class InputCompletion(
     Func<string, IReadOnlyList<Suggestion>> findPhrases,
@@ -39,6 +39,12 @@ public sealed class InputCompletion(
 
     /// <summary>Der eingesetzte Vorschlag, -1 solange keiner gewählt ist.</summary>
     public int Selected { get; private set; } = -1;
+
+    /// <summary>
+    /// Der Text nach Strg+Z oder Strg+Y. Solange er so bleibt, wird nichts ausgebessert: Sonst
+    /// käme man beim Zurücknehmen nie an einem gelöschten Begriff vorbei.
+    /// </summary>
+    public string? Undone { get; set; }
 
     /// <summary>Die Erklärung, die gerade hilft: zum gewählten, einzigen oder fertig getippten Befehl.</summary>
     public Suggestion? Explained { get; private set; }
@@ -80,6 +86,10 @@ public sealed class InputCompletion(
             var next = Selected + direction;
             return Insert(text, own.Start, own.Length, next >= Items.Count ? -1 : next < -1 ? Items.Count - 1 : next);
         }
+
+        // Mitten in einem Begriff entstünde einer im anderen.
+        if (PhraseBook.IsInside(text, caret))
+            return null;
 
         var (start, length, found) = Search(text, Math.Clamp(caret, 0, text.Length));
         if (found.Count == 0)

@@ -22,6 +22,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.18.0", new DateOnly(2026, 12, 22),
+            new Change(
+                "Neu: die Chat-Reichweite. Auf Wunsch zeigen Sagen, Rufen, Schreien und Emotes nur noch, was im Umkreis gesagt wird, einstellbar von 2 bis 50 Yalm. Beim Einstellen zeigt ein Kreis um deinen Charakter, wie weit das reicht. Eigenes, Personen deiner Szene und alles mit deinem Namen bleiben sichtbar. Zu finden im Allgemeinen und im Menü eines Tabs.",
+                "New: chat range. If you like, say, yell, shout and emotes only show what is said nearby, adjustable from 2 to 50 yalms. While you adjust it, a circle around your character shows how far that reaches. Your own messages, people in your scene and anything with your name stay visible. Find it under General and in a tab's menu.",
+                "Nouveau : la portée du chat. Si vous le souhaitez, Dire, Crier, Hurler et les emotes n'affichent que ce qui est dit à proximité, réglable de 2 à 50 yalms. Pendant le réglage, un cercle autour de votre personnage montre jusqu'où cela va. Vos propres messages, les personnes de votre scène et tout ce qui contient votre nom restent visibles. Dans Général et dans le menu d'un onglet.",
+                "新機能：チャットの範囲。Say・Yell・Shout・エモートで、近くの発言だけを表示できます（2〜50m）。調整中はキャラクターの周りに範囲が円で表示されます。自分の発言、シーンのメンバー、自分の名前を含む発言は常に表示されます。一般設定とタブのメニューから設定できます。"),
+            new Change(
+                "Behoben: Der Rest einer abgelehnten Nachricht ging verloren, wenn man schon wieder im leeren Eingabefeld stand. Escape verlässt die Eingabezeile jetzt, ohne den Entwurf zu löschen. Übersetzte Begriffe bleiben auch dann ganz, wenn der Cursor darin steht oder man mit Strg+Z etwas zurücknimmt.",
+                "Fixed: the rest of a rejected message was lost if you were already back in the empty input field. Escape now leaves the input line without deleting your draft. Auto-translate phrases stay intact even when the cursor is inside one or you undo something with Ctrl+Z.",
+                "Corrigé : la fin d'un message refusé était perdue si vous étiez déjà revenu dans le champ de saisie vide. Échap quitte maintenant la ligne de saisie sans effacer votre brouillon. Les expressions traduites restent entières même si le curseur se trouve dedans ou si vous annulez avec Ctrl+Z.",
+                "修正：送信が拒否された文章の残りが、空の入力欄に戻っていると失われる問題。Escを押しても下書きが消えなくなりました。定型文辞書の語句は、カーソルが中にあるときやCtrl+Zで元に戻したときも壊れなくなりました。")),
+
         new("0.5.17.0", new DateOnly(2026, 12, 22),
             new Change(
                 "Neu je Tab: Abstand zwischen Nachrichten. Mehr Luft zwischen den einzelnen Beiträgen, damit sich die Emotes mehrerer Leute leichter auseinanderhalten lassen. Einstellbar unter Chat-Tabs, aufgeteilte lange Nachrichten bleiben zusammen.",

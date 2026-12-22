@@ -46,4 +46,10 @@ public sealed record ChatEntry(
 
     /// <summary>Keine Nachricht, sondern eine Trennlinie, etwa "Neue Gruppe".</summary>
     public bool IsDivider { get; init; }
+
+    /// <summary>
+    /// Entfernung des Absenders beim Empfang in Yalm, nur in Sagen, Rufen, Schreien und Emotes.
+    /// Unendlich, wenn er nicht in der Nähe war; null, wo sich nichts messen ließ.
+    /// </summary>
+    public float? Distance { get; init; }
 }

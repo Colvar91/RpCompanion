@@ -64,6 +64,7 @@ public static class MessageMerger
         {
             Text = block.Text + gap + next.Text,
             IsMention = block.IsMention || next.IsMention,
+            Distance = ChatRange.Closer(block.Distance, next.Distance),
             Links = [.. block.Links, .. ChatLinks.Shift(next.Links, block.Text.Length + gap.Length)],
             LastId = next.LastId,
             LastTime = next.LastTime,

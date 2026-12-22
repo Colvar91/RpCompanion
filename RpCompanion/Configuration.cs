@@ -111,6 +111,15 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Bis Version 2 der Schalter für alle Zeichen zusammen; nur noch zum Übernehmen.</summary>
     public bool HideRpMarkers { get; set; }
 
+    /// <summary>In Sagen, Rufen, Schreien und Emotes nur zeigen, was in der Nähe gesagt wird.</summary>
+    public bool LimitChatRange { get; set; }
+
+    /// <summary>Die Reichweite in Yalm, siehe <see cref="ChatRange"/>.</summary>
+    public int ChatRangeYalms { get; set; } = ChatRange.Default;
+
+    /// <summary>Die Reichweite als Kreis um den eigenen Charakter zeigen, solange sie gilt.</summary>
+    public bool ShowRangeCircle { get; set; }
+
     /// <summary>Der Snooper über dem Chat ist eingeblendet.</summary>
     public bool SnooperOpen { get; set; }
 

@@ -16,6 +16,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     // In Bytes: reicht für 10000 Zeichen auch mit Umlauten und Sonderzeichen.
     private const int InputBufferSize = MessageSplitter.MaxInputChars * 4;
 
+    private const string InputId = "##input";
+
     // Höchstens so viele Zeilen und nie mehr als ein Drittel des Chatfensters.
     private const int PreviewLines = 7;
 
@@ -38,6 +40,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private string draftKey = string.Empty;
     private string sentFrom = string.Empty;
     private bool inputActive;
+
+    // Der Text, wie ihn das Feld zuletzt hatte; weicht "input" ab, kam er von außen.
+    private string fieldText = string.Empty;
 
     // Wohin der Cursor beim nächsten Fokussieren soll, in Zeichen.
     private int? caretTarget;
@@ -240,6 +245,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         ImGui.SetNextItemWidth(
             showCounter ? -(ImGui.CalcTextSize(counter).X + ImGui.GetStyle().ItemSpacing.X) : -1f);
 
+        var replaced = ReleaseOutdatedField(InputId, fieldText, input);
+        focusRequested |= replaced;
+
         if (focusRequested && UseWindow)
         {
             focusRequested = false;
@@ -261,7 +269,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             .Push(ImGuiCol.FrameBgHovered, Vector4.Zero, Theme.GameLook)
             .Push(ImGuiCol.FrameBgActive, Vector4.Zero, Theme.GameLook))
         {
-            if (DrawHighlightedInput(tab))
+            // Ein Enter in genau diesem Bild galt noch dem alten Text.
+            if (DrawHighlightedInput(tab) && !replaced)
                 Submit(tab);
         }
 
@@ -282,6 +291,21 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         {
             ImGui.TextDisabled(counter);
         }
+    }
+
+    /// <summary>
+    /// Ein aktives Feld behält seinen eigenen Text und überschriebe damit, was von außen
+    /// dazukam, etwa den Rest einer abgelehnten Nachricht. Es wird deshalb kurz verlassen;
+    /// danach muss der Aufrufer es wieder aktivieren.
+    /// </summary>
+    /// <param name="fieldText">Der Text, wie ihn das Feld zuletzt hatte.</param>
+    public static bool ReleaseOutdatedField(string fieldId, string fieldText, string text)
+    {
+        if (fieldText == text || ImGuiP.GetActiveID() != ImGui.GetID(fieldId))
+            return false;
+
+        ImGuiP.ClearActiveID();
+        return true;
     }
 
     /// <summary>
@@ -464,6 +488,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private bool DrawHighlightedInput(ChatTab tab)
     {
         var emoteByDefault = tab.SendCommand == "/em";
+        var before = input;
 
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
@@ -472,7 +497,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
             ImGui.InputTextWithHint(
-                "##input",
+                InputId,
                 SendChannels.IsTell(tab.SendCommand) ? L.WhisperHint(DisplayName(tab.Name)) : L.InputHint,
                 ref input,
                 InputBufferSize,
@@ -486,6 +511,12 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
         var wasActive = inputActive;
         inputActive = ImGui.IsItemActive();
+
+        // Escape verwirft sonst alles seit dem Anklicken; es soll nur das Feld verlassen.
+        if (ImGui.IsItemDeactivated() && ImGui.IsKeyPressed(ImGuiKey.Escape))
+            input = before;
+
+        fieldText = input;
 
         // Auch ein Klick in die Zeile öffnet das Schreibfenster.
         if (UseWindow && ImGui.IsItemActivated())

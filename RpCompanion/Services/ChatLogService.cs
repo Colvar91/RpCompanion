@@ -26,20 +26,24 @@ public sealed class ChatLogService : IDisposable
 
     private readonly Func<(string Name, string World)?> character;
     private readonly ChatArchive archive;
+    private readonly Func<ChatEntry, float?> distanceOf;
 
     /// <param name="character">Der eigene Charakter, null wenn keiner angemeldet ist.</param>
+    /// <param name="distanceOf">Wie weit der Absender weg steht, siehe <see cref="ChatEntry.Distance"/>.</param>
     public ChatLogService(
         IChatGui chatGui,
         IPluginLog log,
         Configuration configuration,
         Func<(string Name, string World)?> character,
-        ChatArchive archive)
+        ChatArchive archive,
+        Func<ChatEntry, float?> distanceOf)
     {
         this.chatGui = chatGui;
         this.log = log;
         this.configuration = configuration;
         this.character = character;
         this.archive = archive;
+        this.distanceOf = distanceOf;
 
         // Erst nachdem alle Plugins dran waren: Was ein Filter aus dem Spielchat
         // entfernt hat, soll auch hier nicht erscheinen.
@@ -134,6 +138,9 @@ public sealed class ChatLogService : IDisposable
             if (character() is { } me)
             {
                 entry = Recognize(entry, me.Name, hasPlayerLink: player is not null);
+
+                // Beim Empfang, denn später kann die Person längst woanders stehen.
+                entry = entry with { Distance = distanceOf(entry) };
 
                 // Jeder Teil einzeln, so wie er ankommt.
                 if (configuration.SaveHistory)

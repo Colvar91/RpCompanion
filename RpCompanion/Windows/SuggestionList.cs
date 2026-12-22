@@ -30,6 +30,13 @@ public static class SuggestionList
         // Das große Feld bricht mit Zeilenwechseln um, im Entwurf sind es Leerzeichen.
         var text = Encoding.UTF8.GetString(data.BufTextSpan).Replace('\n', ' ');
         var caret = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
+        if (io.KeyCtrl && (ImGui.IsKeyPressed(ImGuiKey.Z) || ImGui.IsKeyPressed(ImGuiKey.Y)))
+            completion.Undone = text;
+
+        if (!tab && text == completion.Undone)
+            return;
+
+        completion.Undone = null;
         var change = tab ? completion.Step(text, caret, io.KeyShift ? -1 : 1) : PhraseBook.Repair(text, caret);
         if (change is not { } edit)
             return;
@@ -40,7 +47,9 @@ public static class SuggestionList
         if (edit.Text.Length > 0)
             data.InsertChars(start, edit.Text);
 
-        SetCaret(data, start + Encoding.UTF8.GetByteCount(edit.Text));
+        // Beim Ausbessern schiebt schon das Löschen den Cursor richtig mit.
+        if (tab)
+            SetCaret(data, start + Encoding.UTF8.GetByteCount(edit.Text));
     }
 
     /// <summary>Setzt den Cursor, ohne etwas zu markieren.</summary>

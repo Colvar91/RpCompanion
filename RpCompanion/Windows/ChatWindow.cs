@@ -23,6 +23,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly MessageClicks clicks;
     private readonly Scene scene;
     private readonly NameMask mask;
+    private readonly ChatRangeControls range;
     private readonly ConversationList conversations = new();
     private readonly LineHeights lineHeights = new();
 
@@ -67,7 +68,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         CompletionData completionData,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
-        ChatScreenAreas areas)
+        ChatScreenAreas areas,
+        ChatRangeControls range)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
         : base("RP Chat###RpCompanionChat")
     {
@@ -83,6 +85,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         this.areas = areas;
+        this.range = range;
         var showCommands = () => configuration.ShowCommandHelp;
         inputBar = new ChatInputBar(chatSender, saveConfiguration, completionData.CreateCompletion(showCommands))
         {
@@ -260,7 +263,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGui.SetCursorPosY(ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - ChatTabStrip.Height);
 
         var strip = ChatTabStrip.Draw(
-            tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled, SnooperOpen());
+            tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled, SnooperOpen(),
+            configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
         activeTabId = strip.ActiveId;
         if (Theme.GameLook)
             ImGui.SetCursorPos(top);
@@ -306,6 +310,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
 
         DrawOptions();
+        if (strip.RangeRequested || rangeRequested)
+        {
+            rangeRequested = false;
+            ImGui.OpenPopup("##range");
+        }
+
+        DrawRange();
         inputBar.Select(activeTab);
         inputBar.ShowPreview = configuration.ShowInputPreview;
         Func<ChatEntry, bool> shows = conversation is null
@@ -423,8 +434,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         return tab.ShowUnread && tab.Id != activeTabId
             ? state.CountUnread(
                 entries,
-                (tab.Channels.Count, scene.Version),
-                entry => tab.Shows(entry.Type) && !entry.IsDivider && !scene.Hides(entry))
+                (tab.Channels.Count, scene.Version, RangeFilter),
+                entry => tab.Shows(entry.Type) && !entry.IsDivider && !Hides(entry))
             : 0;
     }
 
@@ -581,7 +592,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var budget = MeasuresPerFrame;
         foreach (var entry in entries)
         {
-            if (!shows(entry) || scene.Hides(entry))
+            if (!shows(entry) || Hides(entry))
                 continue;
 
             // Noch nicht in dieser Form gemessen (andere Breite, Schrift, Zeitstempel): Bis
@@ -645,7 +656,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (state.Drawn.Count == 0 || ReferenceEquals(state.Drawn, entries) || ImGui.GetIO().MouseWheel != 0)
             return;
 
-        var shown = entries.Where(entry => shows(entry) && !scene.Hides(entry)).ToList();
+        var shown = entries.Where(entry => shows(entry) && !Hides(entry)).ToList();
         var fresh = shown.Where(entry => lineHeights.Previous(entry) is null).Take(MeasuresPerFrame).ToList();
         if (fresh.Count > 0)
         {
@@ -690,7 +701,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var removed = ScrollAnchor.RemovedAbove(
             state.Drawn,
             entries,
-            entry => shows(entry) && !scene.Hides(entry) && lineHeights.TryGet(entry, state.Shape, out var height)
+            entry => shows(entry) && !Hides(entry) && lineHeights.TryGet(entry, state.Shape, out var height)
                 ? height + spacing
                 : 0,
             state.ScrollY);
@@ -698,6 +709,18 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (removed > 0)
             ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
     }
+
+    /// <summary>
+    /// Die Szene oder die Reichweite blendet die Nachricht aus. Personen der Szene hört man
+    /// auch von weiter weg: Mit ihnen spielt man gerade.
+    /// </summary>
+    private bool Hides(ChatEntry entry) =>
+        scene.Hides(entry)
+        || (configuration.LimitChatRange && ChatRange.IsBeyond(entry, configuration.ChatRangeYalms)
+            && !scene.IsMember(entry));
+
+    /// <summary>Ändert sich, sobald die Reichweite anders entscheidet; 0 ohne Reichweite.</summary>
+    private int RangeFilter => configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : 0;
 
     /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
     private void MarkLine(ChatEntry entry, float top)
@@ -767,6 +790,10 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (scene.Count > 0 && ImGui.Selectable(L.EndScene))
             scene.Clear();
 
+        // Geöffnet wird außerhalb dieses Menüs, sonst hinge das neue daran und schlösse mit ihm.
+        if (ImGui.Selectable(L.ChatRangeMenu))
+            rangeRequested = true;
+
         if (ImGui.Selectable(configuration.HideNames ? L.ShowNames : L.HideNamesShort))
             ToggleNames();
 
@@ -778,6 +805,22 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (ImGui.Selectable(L.CloseWindow))
             IsOpen = false;
+    }
+
+    // Im Optionsmenü gewählt, im selben Bild noch außerhalb davon geöffnet.
+    private bool rangeRequested;
+
+    /// <summary>Kleines Fenster mit den Reglern der Reichweite; solange es offen ist, steht der Kreis.</summary>
+    private void DrawRange()
+    {
+        using var popup = ImRaii.Popup("##range");
+        if (!popup.Success)
+            return;
+
+        ImGui.TextColored(Theme.Gold, L.RangeHeading);
+        ImGui.Separator();
+        range.Draw();
+        range.ShowCircle();
     }
 
     /// <summary>Nicht gespeicherter Zustand je Tab.</summary>
@@ -808,7 +851,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         // Das letzte Ergebnis von CountUnread und wofür es gilt.
         private IReadOnlyList<ChatEntry>? countedEntries;
-        private (long SeenId, (int, int) Filter) countedFor;
+        private (long SeenId, (int, int, int) Filter) countedFor;
         private int unread;
 
         /// <summary>
@@ -816,7 +859,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         /// ganzen Verlauf durchzugehen.
         /// </summary>
         /// <param name="filter">Ändert sich, sobald <paramref name="counts"/> anders entscheidet.</param>
-        public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int) filter, Func<ChatEntry, bool> counts)
+        public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int, int) filter, Func<ChatEntry, bool> counts)
         {
             if (!ReferenceEquals(countedEntries, entries) || countedFor != (SeenId, filter))
             {

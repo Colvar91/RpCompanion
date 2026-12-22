@@ -41,6 +41,7 @@ public static class Duplicates
     {
         Repeats = entry.Repeats + 1,
         IsMention = entry.IsMention || next.IsMention,
+        Distance = ChatRange.Closer(entry.Distance, next.Distance),
         LastId = next.LastId,
         LastTime = next.LastTime,
     };

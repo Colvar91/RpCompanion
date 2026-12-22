@@ -121,6 +121,24 @@ public static class CompletionTests
         Check.Equal("Löschen: ganzer Begriff bleibt", Repaired($"a {Open}Hallo!{Close}| b"), "nichts");
         Check.Equal("Löschen: innen bleibt", Repaired($"a {Open}Hal|lo!{Close} b"), "nichts");
         Check.Equal("Löschen: ohne Begriff", Repaired("a| b"), "nichts");
+
+        // Nach Strg+Z kann anderswo eine halbe Klammer stehen.
+        string Cleaned(string text, int caret)
+        {
+            for (var i = 0; i < 10 && PhraseBook.Repair(text, caret) is { } edit; i++)
+            {
+                text = edit.ApplyTo(text);
+
+                // Wie ImGui beim Löschen den Cursor mitschiebt.
+                caret = caret >= edit.Start + edit.Length ? caret - edit.Length : Math.Min(caret, edit.Start);
+            }
+
+            return text;
+        }
+
+        Check.Equal("Löschen: schließende Klammer allein", Cleaned($"Wort{Close}{Open}A{Close} b", 5), $"Wort{Open}A{Close} b");
+        Check.Equal("Löschen: öffnende Klammer allein", Cleaned($"{Open}A{Close} b {Open}Wort", 2), $"{Open}A{Close} b Wort");
+        Check.Equal("Löschen: Begriff im Begriff", Cleaned($"{Open}{Open}A{Close}", 4), $"{Open}A{Close}");
     }
 
     private static void Help()
@@ -211,6 +229,10 @@ public static class CompletionTests
         middle.Caret = 7;
         Check.Equal("Tab: mitten im Text", middle.Update().Tab().Text, $"ein {Open}Hallo!{Close} hier");
         Check.Equal("Tab: Cursor hinter dem Begriff", middle.Caret, 12);
+
+        var nested = Start($"ein {Open}Guten hal{Close}");
+        nested.Caret = 14;
+        Check.Equal("Tab: nicht in einem Begriff", nested.Update().Tab().Text, $"ein {Open}Guten hal{Close}");
 
         var command = Start("/s");
         Check.True("Befehl: Liste von selbst", command.Completion is { Items.Count: 2, Selected: -1, Explained: null });
