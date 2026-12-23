@@ -3,7 +3,7 @@
     "Author": "Colvar91",
     "Name": "RP Companion",
     "InternalName": "RpCompanion",
-    "AssemblyVersion": "0.5.18.3",
+    "AssemblyVersion": "0.5.19.1",
     "Description": "Chat window for roleplayers with custom tabs, RP colouring and long messages. German, English, French and Japanese. Command: /rpchat",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Colvar91/RpCompanion",
@@ -17,17 +17,15 @@
     "LoadSync": false,
     "CanUnloadAsync": false,
     "LoadPriority": 0,
+    "IconUrl": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/RpCompanion/images/icon.png",
     "Punchline": "A roleplay-friendly chat window.",
     "AcceptsFeedback": true,
-    "IconUrl": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/RpCompanion/images/icon.png",
     "DownloadLinkInstall": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/testing.zip",
-    "LastUpdate": 1797992780,
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
+    "LastUpdate": 1797992843,
     "DownloadCount": 0,
     "IsHide": false,
-    "IsTestingExclusive": false,
-    "TestingAssemblyVersion": "0.5.19.1",
-    "TestingDalamudApiLevel": 15
+    "IsTestingExclusive": false
   }
 ]
