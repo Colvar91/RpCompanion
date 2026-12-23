@@ -32,10 +32,6 @@ public static class ChatMessageRenderer
         var original = entry;
         entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
 
-        // Der Zähler gehört ans Ende des Texts, Links davor behalten ihre Stellen.
-        if (entry.Repeats > 1)
-            entry = entry with { Text = entry.Text + Duplicates.Suffix(entry) };
-
         // Der Zeitstempel steht für sich: Umbrochene Zeilen rücken bündig unter den Text.
         if (showTimestamp)
             DrawTimestamp(entry, ChatColors.Of(entry.Type));
@@ -52,7 +48,10 @@ public static class ChatMessageRenderer
             using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Of(entry.Type));
 
             // TextUnformatted: Spielertext darf nie als Format-String gelesen werden.
+            var draw = ImGui.GetWindowDrawList();
+            var start = draw.VtxBuffer.Size;
             ImGui.TextUnformatted(line);
+            PhraseBrackets.Tint(draw, start, line);
             return new LineHit(IsLineHovered(), null);
         }
 

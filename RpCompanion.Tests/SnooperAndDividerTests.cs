@@ -14,7 +14,7 @@ public static class SnooperAndDividerTests
         SnooperShowsOnlyThePerson();
         GroupChanges();
         DividersJoinAndRepeat();
-        DividersStopRepeatsAndMerges();
+        DividersStopMerges();
     }
 
     private static ChatEntry Entry(long id, XivChatType type, string sender, string? world, string text, int seconds = 0) =>
@@ -116,18 +116,13 @@ public static class SnooperAndDividerTests
         Check.Equal("Trennlinie: in der Textdatei", ChatLine.ForArchive(entries[5]), "[20:01] ---- Neue Gruppe ----");
     }
 
-    private static void DividersStopRepeatsAndMerges()
+    private static void DividersStopMerges()
     {
         var entries = new List<ChatEntry>
         {
             Entry(1, XivChatType.Party, "Aria Wind", "Shiva", "gg"),
             Dividers.Create(2, Start.AddSeconds(5), "Neue Gruppe"),
         };
-
-        Check.Equal(
-            "Trennlinie: Wiederholung danach eigene Zeile",
-            Duplicates.FindRepeated(entries, Entry(3, XivChatType.Party, "Aria Wind", "Shiva", "gg", 10)),
-            -1);
 
         var full = new string('a', 240);
         entries.Insert(1, Entry(4, XivChatType.CustomEmote, "Aria Wind", "Shiva", full, 1));

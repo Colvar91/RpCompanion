@@ -77,9 +77,6 @@ public static class ChatRangeTests
         var first = Say(6f) with { Text = new string('a', MessageMerger.FullPartChars) };
         var merged = MessageMerger.Merge(first, Say(14f));
         Check.True("Block: bleibt nach dem Weitergehen sichtbar", !ChatRange.IsBeyond(merged, 10));
-
-        var repeated = Duplicates.Repeat(Say(20f), Say(3f));
-        Check.True("Wiederholung: näher gekommen zählt", !ChatRange.IsBeyond(repeated, 10));
     }
 
     private static void Settings()

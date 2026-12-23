@@ -32,7 +32,8 @@ public static class HistoryLimit
 
     private static int GroupOf(ChatEntry entry) => ChatChannels.KindOf(entry.Type) switch
     {
-        ChatChannelKind.System or ChatChannelKind.CompanyNotice or ChatChannelKind.Dice => 1,
+        ChatChannelKind.System or ChatChannelKind.CompanyNotice or ChatChannelKind.NoviceNotice
+            or ChatChannelKind.Alarm or ChatChannelKind.Dice => 1,
         _ when ChatChannels.IsGameMessage(entry.Type) => 2,
         _ => 0,
     };

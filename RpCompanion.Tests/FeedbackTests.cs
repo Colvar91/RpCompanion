@@ -90,7 +90,14 @@ public static class FeedbackTests
         Case("Sammeln", 67, ChatChannelKind.Crafting);
         Case("NPC", 61, ChatChannelKind.Npc);
         Case("Würfeln", 74, ChatChannelKind.Dice);
-        Case("Gehilfe", 71, ChatChannelKind.Other);
+        Case("Gehilfe", 71, ChatChannelKind.Retainer);
+        Case("Gruppensuche", 72, ChatChannelKind.PartyFinder);
+        Case("Zielmarkierung", 73, ChatChannelKind.Signs);
+        Case("Orchestrion", 76, ChatChannelKind.Orchestrion);
+        Case("Nachrichtenbuch", 79, ChatChannelKind.MessageBook);
+        Case("Projektion", 54, ChatChannelKind.Glamour);
+        Case("Wecker", 55, ChatChannelKind.Alarm);
+        Case("Neulingenhilfe", 75, ChatChannelKind.NoviceNotice);
         Case("Unbekanntes", 120, ChatChannelKind.Other);
 
         // In den oberen Bits steht, wen es betrifft.
@@ -152,9 +159,30 @@ public static class FeedbackTests
         // Aus 0.5.9.0: 28 = System samt Fehlern und FC, 29 = Kampf, 30 = Beute, Handwerk, NPCs.
         var grouped = Load("{\"Version\":3,\"Tabs\":[{\"Name\":\"A\",\"Channels\":[28]},{\"Name\":\"B\",\"Channels\":[30]},{\"Name\":\"C\",\"Channels\":[29]}]}");
         Check.True("Umstellung: nur System", grouped.Tabs[0].Channels.SetEquals(
-            [ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.CompanyNotice]));
+            [
+                ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.CompanyNotice,
+                ChatChannelKind.Alarm, ChatChannelKind.NoviceNotice,
+            ]));
         Check.True("Umstellung: nur Übriges", grouped.Tabs[1].Channels.SetEquals(
-            [ChatChannelKind.Other, ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting, ChatChannelKind.Npc, ChatChannelKind.Dice]));
+            [
+                ChatChannelKind.Other, ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting,
+                ChatChannelKind.Npc, ChatChannelKind.Dice, ChatChannelKind.Retainer, ChatChannelKind.PartyFinder,
+                ChatChannelKind.Signs, ChatChannelKind.Orchestrion, ChatChannelKind.MessageBook, ChatChannelKind.Glamour,
+            ]));
+
+        // Bis 0.5.22.0: Wer "Übriges" abgewählt hatte, bekommt nichts davon zurück.
+        var recent = Load("{\"Version\":5,\"Tabs\":[{\"Name\":\"A\",\"Channels\":[0,28,31]},{\"Name\":\"B\",\"Channels\":[30]},{\"Name\":\"C\",\"Channels\":[0,34]}]}");
+        Check.True("Umstellung 6: Wecker und Neulingenhilfe kommen von System", recent.Tabs[0].Channels.SetEquals(
+            [ChatChannelKind.Say, ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.Alarm, ChatChannelKind.NoviceNotice]));
+        Check.True("Umstellung 6: der Rest kommt von Übriges", recent.Tabs[1].Channels.SetEquals(
+            [
+                ChatChannelKind.Other, ChatChannelKind.Retainer, ChatChannelKind.PartyFinder, ChatChannelKind.Signs,
+                ChatChannelKind.Orchestrion, ChatChannelKind.MessageBook, ChatChannelKind.Glamour,
+            ]));
+        Check.True("Umstellung 6: sonst nichts Neues", recent.Tabs[2].Channels.SetEquals([ChatChannelKind.Say, ChatChannelKind.Experience]));
+        recent.Tabs[1].Channels.Remove(ChatChannelKind.PartyFinder);
+        Check.True("Umstellung 6: abgewählt bleibt abgewählt",
+            !Load(JsonConvert.SerializeObject(recent)).Tabs[1].Channels.Contains(ChatChannelKind.PartyFinder));
         Check.True("Umstellung: nur Kampf", grouped.Tabs[2].Channels.SetEquals([ChatChannelKind.Battle]));
 
         grouped.Tabs[0].Channels.Remove(ChatChannelKind.Error);

@@ -33,6 +33,9 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         About,
     }
 
+    /// <summary>Die feste Größe des Fensters bei Skalierung 1.</summary>
+    public static readonly Vector2 FixedSize = new(860, 660);
+
     private const float BannerHeight = 112;
     private const float SidebarWidth = 184;
 
@@ -130,18 +133,13 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         pages = [.. groups.SelectMany(group => group.Pages)];
         current = pages[0];
 
-        Size = new Vector2(860, 660);
-        SizeCondition = ImGuiCond.FirstUseEver;
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(680, 480),
-
-            // Noch breiter wären Bezeichnung und Schalter zu weit auseinander.
-            MaximumSize = new Vector2(1000, float.MaxValue),
-        };
+        // Immer dieselbe Größe, auch wenn jemand früher eine andere gezogen hat.
+        Size = FixedSize;
+        SizeCondition = ImGuiCond.Always;
 
         // Ohne Titelleiste: Der Banner ist der Kopf des Fensters und dient auch zum Verschieben.
-        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
+        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize
+            | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
     }
 
     public void Dispose() => fonts.Dispose();
@@ -152,9 +150,14 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
 
     public override void OnOpen() => openSince = pageSince = ImGui.GetTime();
 
+    /// <summary>Die feste Größe, auf einem kleinen Bildschirm so viel davon, wie hineinpasst.</summary>
+    /// <param name="screen">Der Bildschirm in Pixeln.</param>
+    public static Vector2 SizeFor(Vector2 screen, float scale) => Vector2.Min(FixedSize, screen / scale);
+
     public override void PreDraw()
     {
         base.PreDraw();
+        Size = SizeFor(ImGui.GetMainViewport().Size, ImGuiHelpers.GlobalScale);
 
         // Kein Innenabstand, damit der Banner bis an den Rand reicht.
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);

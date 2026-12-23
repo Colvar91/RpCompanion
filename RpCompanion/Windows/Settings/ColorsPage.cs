@@ -11,20 +11,44 @@ namespace RpCompanion.Windows.Settings;
 /// <summary>Alle Farben des Chats, nach Bereichen sortiert.</summary>
 public sealed class ColorsPage(Configuration configuration, Action save)
 {
-    private static readonly (FontAwesomeIcon Icon, Func<string> Title, ChatColor[] Colors)[] Groups =
+    /// <param name="Hint">Was gilt, solange man nichts wählt.</param>
+    /// <param name="Numbered">Zuerst eine Farbe für alle, dann je eine für 1 bis 8.</param>
+    private sealed record Group(
+        FontAwesomeIcon Icon, Func<string> Title, ChatColor[] Colors, Func<string>? Hint = null, bool Numbered = false);
+
+    private static readonly Group[] Groups =
     [
-        (FontAwesomeIcon.TheaterMasks, () => L.SpeechColorsHeading,
-            [ChatColor.Speech, ChatColor.Emote, ChatColor.Yell, ChatColor.Shout]),
-        (FontAwesomeIcon.Users, () => L.ChannelColorsHeading,
-            [ChatColor.Party, ChatColor.Tell, ChatColor.FreeCompany, ChatColor.Linkshell, ChatColor.System]),
-        (FontAwesomeIcon.Asterisk, () => L.MarkerColorsHeading,
-            [ChatColor.MarkerStar, ChatColor.MarkerAngle, ChatColor.MarkerSquare, ChatColor.MarkerQuote]),
-        (FontAwesomeIcon.FistRaised, () => L.BattleColorsHeading,
+        new(FontAwesomeIcon.TheaterMasks, () => L.SpeechColorsHeading,
+            [ChatColor.Speech, ChatColor.Emote, ChatColor.GameEmote, ChatColor.Yell, ChatColor.Shout]),
+        new(FontAwesomeIcon.Users, () => L.ChannelColorsHeading,
+            [
+                ChatColor.Tell, ChatColor.Party, ChatColor.Alliance, ChatColor.PvpTeam,
+                ChatColor.FreeCompany, ChatColor.NoviceNetwork,
+            ]),
+        new(FontAwesomeIcon.Link, () => L.Linkshells,
+            [ChatColor.Linkshell, .. Eight(ChatColor.Ls1)], () => L.LinkshellColorsHint, Numbered: true),
+        new(FontAwesomeIcon.Globe, () => L.CrossWorldLinkshells,
+            [ChatColor.CrossWorldLinkshell, .. Eight(ChatColor.Cwls1)], Numbered: true),
+        new(FontAwesomeIcon.Asterisk, () => L.MarkerColorsHeading,
+            [ChatColor.MarkerStar, ChatColor.MarkerAngle, ChatColor.MarkerSquare, ChatColor.MarkerQuote],
+            () => L.MarkerColorsHint),
+        new(FontAwesomeIcon.Cog, () => L.GameColorsHeading,
+            [
+                ChatColor.System, ChatColor.Error, ChatColor.CompanyNotice, ChatColor.NoviceNotice,
+                ChatColor.Loot, ChatColor.Experience, ChatColor.Crafting, ChatColor.Npc,
+                ChatColor.Dice, ChatColor.Echo, ChatColor.Retainer, ChatColor.PartyFinder,
+                ChatColor.Signs, ChatColor.Alarm, ChatColor.Orchestrion, ChatColor.MessageBook,
+                ChatColor.Glamour, ChatColor.Other,
+            ],
+            () => L.GameColorsHint),
+        new(FontAwesomeIcon.FistRaised, () => L.BattleColorsHeading,
             [
                 ChatColor.Damage, ChatColor.Miss, ChatColor.BattleAction, ChatColor.BattleItem,
-                ChatColor.Healing, ChatColor.Buff, ChatColor.Debuff,
+                ChatColor.Healing, ChatColor.Buff, ChatColor.Debuff, ChatColor.BattleSystem,
             ]),
     ];
+
+    private static IEnumerable<ChatColor> Eight(ChatColor first) => Enumerable.Range(0, 8).Select(i => first + i);
 
     /// <summary>Jede Farbe steht in genau einem Bereich; das prüfen die Tests.</summary>
     public static IEnumerable<ChatColor> Shown => Groups.SelectMany(group => group.Colors);
@@ -34,16 +58,22 @@ public sealed class ColorsPage(Configuration configuration, Action save)
 
     public void Draw(SettingsUi ui)
     {
-        foreach (var (icon, title, colors) in Groups)
+        foreach (var group in Groups)
         {
-            using var card = ui.BeginCard(icon, title());
-            var visible = colors.Where(color => ui.Shows(L.ColorName(color), title(), L.ColorsHeading)).ToList();
+            var title = group.Title();
+            using var card = ui.BeginCard(group.Icon, title);
+            var visible = group.Colors.Where(color => ui.Shows(L.ColorName(color), title, L.ColorsHeading)).ToList();
             if (visible.Count == 0)
                 continue;
 
-            DrawGrid(ui, visible);
-            if (colors.Contains(ChatColor.MarkerStar) && !ui.Searching)
-                ui.Note(L.MarkerColorsHint);
+            // Unter der Überschrift genügt die Nummer, in den Treffern der Suche stünde sie allein.
+            if (group.Numbered && !ui.Searching)
+                DrawGrid(ui, visible, 3, color => color == group.Colors[0] ? L.AllOfThem : $"{color - group.Colors[1] + 1}");
+            else
+                DrawGrid(ui, visible, ui.Width >= 400 * ImGuiHelpers.GlobalScale ? 2 : 1, L.ColorName);
+
+            if (group.Hint is not null && !ui.Searching)
+                ui.Note(group.Hint());
         }
 
         if (!ui.Searching)
@@ -62,10 +92,9 @@ public sealed class ColorsPage(Configuration configuration, Action save)
         }
     }
 
-    private void DrawGrid(SettingsUi ui, List<ChatColor> colors)
+    private void DrawGrid(SettingsUi ui, List<ChatColor> colors, int columns, Func<ChatColor, string> label)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var columns = ui.Width >= 400 * scale ? 2 : 1;
         var rows = (colors.Count + columns - 1) / columns;
         var gap = 6 * scale;
         var size = new Vector2((ui.Width - gap * (columns - 1)) / columns, 36 * scale);
@@ -75,13 +104,15 @@ public sealed class ColorsPage(Configuration configuration, Action save)
         for (var i = 0; i < colors.Count; i++)
         {
             using var id = ImRaii.PushId((int)colors[i]);
-            DrawColor(ui, colors[i], min + new Vector2(i % columns * (size.X + gap), i / columns * (size.Y + gap)), size);
+            DrawColor(
+                ui, colors[i], label(colors[i]),
+                min + new Vector2(i % columns * (size.X + gap), i / columns * (size.Y + gap)), size);
         }
 
         ImGui.SetCursorScreenPos(after);
     }
 
-    private void DrawColor(SettingsUi ui, ChatColor key, Vector2 min, Vector2 size)
+    private void DrawColor(SettingsUi ui, ChatColor key, string label, Vector2 min, Vector2 size)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var color = ChatColors.Get(key);
@@ -120,8 +151,12 @@ public sealed class ColorsPage(Configuration configuration, Action save)
         var radius = (8.5f + 1.5f * hover) * scale;
         draw.AddCircleFilled(center, radius + 4 * scale, SettingsUi.Color(color, 0.16f + 0.14f * hover));
         draw.AddCircleFilled(center, radius, SettingsUi.Color(color));
+
+        // Ein langer Name endet vor dem Knopf zum Zurücksetzen.
+        draw.PushClipRect(min, new Vector2(chosen ? corner.X : min.X + size.X - 6 * scale, min.Y + size.Y), true);
         SettingsUi.Text(
-            new Vector2(min.X + 40 * scale, min.Y + (size.Y - ImGui.GetTextLineHeight()) / 2), color, L.ColorName(key));
+            new Vector2(min.X + 40 * scale, min.Y + (size.Y - ImGui.GetTextLineHeight()) / 2), color, label);
+        draw.PopClipRect();
 
         if (chosen)
         {

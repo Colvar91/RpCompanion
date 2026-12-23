@@ -42,7 +42,7 @@ public enum ChatChannelKind
 
     Battle,
 
-    /// <summary>Was das Spiel sonst meldet, etwa Gehilfen und Gruppensuche, und alles Unbekannte.</summary>
+    /// <summary>Alles Unbekannte, das keine eigene Art hat.</summary>
     Other,
 
     Error,
@@ -60,6 +60,23 @@ public enum ChatChannelKind
 
     /// <summary>Würfeln mit /random.</summary>
     Dice,
+
+    /// <summary>Verkäufe der Gehilfen.</summary>
+    Retainer,
+
+    /// <summary>Die regelmäßigen Hinweise der Gruppensuche.</summary>
+    PartyFinder,
+
+    /// <summary>Zielmarkierungen in der Gruppe.</summary>
+    Signs,
+
+    Orchestrion,
+    MessageBook,
+    Glamour,
+    Alarm,
+
+    /// <summary>Hinweise der Neulingenhilfe, etwa wer sie betritt.</summary>
+    NoviceNotice,
 }
 
 public static class ChatChannels
@@ -89,21 +106,31 @@ public static class ChatChannels
         ChatChannelKind.Crafting => L.CraftingMessages,
         ChatChannelKind.Npc => L.NpcMessages,
         ChatChannelKind.Dice => L.DiceMessages,
+        ChatChannelKind.Retainer => L.RetainerMessages,
+        ChatChannelKind.PartyFinder => L.PartyFinderMessages,
+        ChatChannelKind.Signs => L.SignMessages,
+        ChatChannelKind.Orchestrion => L.OrchestrionMessages,
+        ChatChannelKind.MessageBook => L.MessageBookMessages,
+        ChatChannelKind.Glamour => L.GlamourMessages,
+        ChatChannelKind.Alarm => L.AlarmMessages,
+        ChatChannelKind.NoviceNotice => L.NoviceNotices,
         _ => L.OtherMessages,
     };
 
     /// <summary>Alles, was das Spiel meldet, in der Reihenfolge der Einstellungen.</summary>
     public static readonly IReadOnlyList<ChatChannelKind> GameMessages =
     [
-        ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.CompanyNotice, ChatChannelKind.Battle,
-        ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting, ChatChannelKind.Npc,
-        ChatChannelKind.Dice, ChatChannelKind.Other,
+        ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.CompanyNotice, ChatChannelKind.NoviceNotice,
+        ChatChannelKind.Battle, ChatChannelKind.Loot, ChatChannelKind.Experience, ChatChannelKind.Crafting,
+        ChatChannelKind.Npc, ChatChannelKind.Dice, ChatChannelKind.Retainer, ChatChannelKind.PartyFinder,
+        ChatChannelKind.Signs, ChatChannelKind.Alarm, ChatChannelKind.Orchestrion, ChatChannelKind.MessageBook,
+        ChatChannelKind.Glamour, ChatChannelKind.Other,
     ];
 
     /// <summary>Vom Spiel gemeldet, nicht von einem Spieler geschrieben.</summary>
     public static bool IsGameMessage(XivChatType type) =>
         KindOf(type) is ChatChannelKind.System or ChatChannelKind.Battle or ChatChannelKind.Other
-            or (>= ChatChannelKind.Error and <= ChatChannelKind.Dice);
+            or (>= ChatChannelKind.Error and <= ChatChannelKind.NoviceNotice);
 
     public static ChatChannelKind KindOf(XivChatType type) => type switch
     {
@@ -151,9 +178,17 @@ public static class ChatChannels
         59 or 66 or 67 => ChatChannelKind.Crafting,
         61 or 68 => ChatChannelKind.Npc,
         74 => ChatChannelKind.Dice,
+        71 => ChatChannelKind.Retainer,
+        72 => ChatChannelKind.PartyFinder,
+        73 => ChatChannelKind.Signs,
+        76 => ChatChannelKind.Orchestrion,
+        79 => ChatChannelKind.MessageBook,
+        54 => ChatChannelKind.Glamour,
+        55 => ChatChannelKind.Alarm,
+        75 => ChatChannelKind.NoviceNotice,
 
-        // Plugins und Hinweise, Wecker, System, Neulingenhilfe, Spielleiter.
-        <= 3 or 55 or 57 or 75 or (>= 80 and <= 94) => ChatChannelKind.System,
+        // Plugins und Hinweise, System, Spielleiter.
+        <= 3 or 57 or (>= 80 and <= 94) => ChatChannelKind.System,
 
         _ => ChatChannelKind.Other,
     };

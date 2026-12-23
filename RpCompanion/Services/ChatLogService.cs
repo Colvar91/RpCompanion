@@ -193,17 +193,8 @@ public sealed class ChatLogService : IDisposable
             var id = ++lastId;
             entry = entry with { Id = id, LastId = id };
 
-            // Dieselbe Meldung noch einmal: nur der Zähler wächst.
-            var repeated = Duplicates.FindRepeated(entries, entry);
-
             // Teile einer langen Nachricht wachsen zu einem Block zusammen.
-            var continued = repeated < 0 ? MessageMerger.FindContinued(entries, entry) : -1;
-            if (repeated >= 0)
-                entries[repeated] = Duplicates.Repeat(entries[repeated], entry);
-            else if (continued >= 0)
-                entries[continued] = MessageMerger.Merge(entries[continued], entry);
-            else
-                entries.Add(entry);
+            MessageMerger.Append(entries, entry);
 
             HistoryLimit.Apply(entries, configuration.MaxChatMessages);
 

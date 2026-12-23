@@ -38,9 +38,6 @@ public sealed record ChatEntry(
     /// <summary>Vom eigenen Charakter geschrieben.</summary>
     public bool IsOwn { get; init; }
 
-    /// <summary>Wie oft dieselbe Meldung kam; ab 2 steht ein Zähler dahinter.</summary>
-    public int Repeats { get; init; } = 1;
-
     /// <summary>Jemand anderes hat den eigenen Namen genannt.</summary>
     public bool IsMention { get; init; }
 

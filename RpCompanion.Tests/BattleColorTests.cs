@@ -22,7 +22,9 @@ public static class BattleColorTests
 
         Check.Equal("Kampffarbe: Sagen unverändert", ChatPalette.KeyFor(XivChatType.Say), ChatColor.Speech);
         Check.Equal("Kampffarbe: Systemmeldung unverändert", ChatPalette.KeyFor(XivChatType.SystemMessage), ChatColor.System);
-        Check.Equal("Kampffarbe: Kampfsystem unverändert", ChatPalette.KeyFor((XivChatType)58), ChatColor.System);
+        Check.Equal("Kampffarbe: Kampfsystem", ChatPalette.KeyFor((XivChatType)58), ChatColor.BattleSystem);
+        Check.Equal("Kampffarbe: Kampfsystem sieht aus wie bisher",
+            ChatPalette.Default(ChatColor.BattleSystem), ChatPalette.Default(ChatColor.System));
 
         var colors = expected.Select(pair => ChatPalette.Default(pair.Color)).Distinct().Count();
         Check.Equal("Kampffarbe: jede Art unterscheidbar", colors, 7);

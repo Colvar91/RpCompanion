@@ -47,6 +47,18 @@ public static class MessageMerger
     // So weit zurück wird gesucht, falls andere dazwischengeschrieben haben.
     private const int SearchDepth = 30;
 
+    /// <summary>Reiht eine Nachricht in den Verlauf ein: als eigene Zeile oder am Ende ihres Blocks.</summary>
+    public static void Append(List<ChatEntry> entries, ChatEntry next)
+    {
+        var continued = FindContinued(entries, next);
+
+        // Zweimal dasselbe, etwa eine lange Werbung im Rufen, ist keine Fortsetzung.
+        if (continued >= 0 && entries[continued].Text != next.Text)
+            entries[continued] = Merge(entries[continued], next);
+        else
+            entries.Add(next);
+    }
+
     /// <summary>Index der Nachricht, die <paramref name="next"/> fortsetzt, sonst -1.</summary>
     public static int FindContinued(IReadOnlyList<ChatEntry> entries, ChatEntry next)
     {

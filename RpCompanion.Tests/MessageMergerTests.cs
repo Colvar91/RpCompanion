@@ -47,6 +47,22 @@ public static class MessageMergerTests
             .Receive(XivChatType.Say, "A", "noch was", 1);
         Check.Equal("Block: kurze Nachrichten getrennt", shortMessages.Entries.Count, 2);
 
+        // Ohne Zähler: Wiederholtes steht als eigene Zeile da, nie als verdoppelter Block.
+        var same = new List<ChatEntry>();
+        foreach (var (type, text, second) in new[]
+        {
+            (XivChatType.Yell, FullPart, 0), (XivChatType.Yell, FullPart, 2), (XivChatType.Yell, FullPart, 4),
+            (XivChatType.SystemMessage, "Das geht nicht.", 5), (XivChatType.SystemMessage, "Das geht nicht.", 6),
+        })
+        {
+            MessageMerger.Append(same, new ChatEntry(same.Count + 1, Start.AddSeconds(second), type, "A", null, text));
+        }
+
+        Check.Equal("Einreihen: Wiederholtes einzeln", same.Count, 5);
+        Check.True("Einreihen: und unverändert", same.Take(3).All(entry => entry.Text == FullPart));
+        MessageMerger.Append(same, new ChatEntry(6, Start.AddSeconds(7), XivChatType.Yell, "A", null, "ende"));
+        Check.Equal("Einreihen: die Fortsetzung hängt am letzten", same[2].Text, FullPart + " ende");
+
         var afterRest = new Log()
             .Receive(XivChatType.Say, "A", FullPart, 0)
             .Receive(XivChatType.Say, "A", "ende", 1)

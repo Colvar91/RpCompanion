@@ -12,7 +12,6 @@ InputAndColorTests.Run();
 LinkAndConversationTests.Run();
 AdvertFilterTests.Run();
 ActCommandTests.Run();
-DuplicateTests.Run();
 NameMaskTests.Run();
 TooltipPlacementTests.Run();
 BattleColorTests.Run();

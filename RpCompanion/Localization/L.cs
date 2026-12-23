@@ -803,11 +803,36 @@ public static class L
         ChatColor.Emote => T("Emotes und Handlungen", "Emotes and actions", "Emotes et actions", "エモート・動作"),
         ChatColor.Yell => Yell,
         ChatColor.Shout => Shout,
-        ChatColor.Party => T("Gruppe und Allianz", "Party and alliance", "Équipe et alliance", "パーティ・アライアンス"),
+        ChatColor.GameEmote => GameEmotes,
+        ChatColor.Party => Party,
+        ChatColor.Alliance => Alliance,
+        ChatColor.PvpTeam => PvpTeam,
         ChatColor.Tell => Tell,
         ChatColor.FreeCompany => FreeCompany,
+        ChatColor.NoviceNetwork => NoviceNetwork,
         ChatColor.Linkshell => Linkshells,
-        ChatColor.System => T("System und Übriges", "System and other", "Système et divers", "システムなど"),
+        ChatColor.CrossWorldLinkshell => CrossWorldLinkshells,
+        >= ChatColor.Ls1 and <= ChatColor.Ls8 => Linkshell(color - ChatColor.Ls1 + 1),
+        >= ChatColor.Cwls1 and <= ChatColor.Cwls8 => CrossWorldLinkshell(color - ChatColor.Cwls1 + 1),
+        ChatColor.System => SystemMessages,
+        ChatColor.Echo => Echo,
+        ChatColor.Error => ErrorMessages,
+        ChatColor.CompanyNotice => CompanyNotices,
+        ChatColor.NoviceNotice => NoviceNotices,
+        ChatColor.Loot => LootMessages,
+        ChatColor.Experience => ExperienceMessages,
+        ChatColor.Crafting => CraftingMessages,
+        ChatColor.Npc => NpcMessages,
+        ChatColor.Dice => DiceMessages,
+        ChatColor.Retainer => RetainerMessages,
+        ChatColor.PartyFinder => PartyFinderMessages,
+        ChatColor.Signs => SignMessages,
+        ChatColor.Orchestrion => OrchestrionMessages,
+        ChatColor.MessageBook => MessageBookMessages,
+        ChatColor.Glamour => GlamourMessages,
+        ChatColor.Alarm => AlarmMessages,
+        ChatColor.Other => OtherMessages,
+        ChatColor.BattleSystem => T("Kampfmeldungen", "Battle messages", "Messages de combat", "バトルのお知らせ"),
         ChatColor.Damage => T("Schaden", "Damage", "Dégâts", "ダメージ"),
         ChatColor.Miss => T("Verfehlt", "Missed attacks", "Attaques manquées", "ミス"),
         ChatColor.BattleAction => T("Aktionen", "Actions", "Actions", "アクション"),
@@ -821,6 +846,24 @@ public static class L
         ChatColor.MarkerQuote => T("\"Rede\"", "\"Speech\"", "\"Paroles\"", "\"セリフ\""),
         _ => "?",
     };
+
+    public static string GameColorsHeading => T(
+        "Meldungen des Spiels", "Game messages", "Messages du jeu", "ゲームからのお知らせ");
+
+    /// <summary>Die Farbe aller Kontaktkreise, neben den einzelnen von 1 bis 8.</summary>
+    public static string AllOfThem => T("Alle", "All", "Tous", "すべて");
+
+    public static string LinkshellColorsHint => T(
+        "„Alle“ gilt für jeden Kontaktkreis, der keine eigene Farbe hat.",
+        "“All” applies to every linkshell without its own colour.",
+        "« Tous » s'applique à chaque linkshell sans couleur propre.",
+        "「すべて」は、専用の色がないリンクシェルに使われます。");
+
+    public static string GameColorsHint => T(
+        "Eine eigene Farbe für Systemmeldungen gilt auch für alle anderen hier, die keine haben.",
+        "Your own colour for system messages also applies to all others here that have none.",
+        "Votre couleur pour les messages système s'applique aussi à tous les autres ici qui n'en ont pas.",
+        "システムメッセージに色を設定すると、専用の色がない他の項目にも使われます。");
 
     public static string BattleColorsHeading => T("Kampflog", "Battle log", "Journal de combat", "バトルログ");
 
@@ -982,9 +1025,25 @@ public static class L
 
     public static string DiceMessages => T("Würfeln (/random)", "Dice rolls (/random)", "Dés (/random)", "ダイス（/random）");
 
-    public static string OtherMessages => T(
-        "Übriges: Gehilfen, Gruppensuche …", "Other: retainers, party finder …", "Divers : servants, recherche d'équipe…",
-        "その他：リテイナー・パーティ募集など");
+    public static string RetainerMessages => T(
+        "Verkäufe der Gehilfen", "Retainer sales", "Ventes des servants", "リテイナーの販売");
+
+    public static string PartyFinderMessages => T("Gruppensuche", "Party finder", "Recherche d'équipe", "パーティ募集");
+
+    public static string SignMessages => T("Zielmarkierungen", "Target signs", "Marqueurs de cible", "ターゲットマーカー");
+
+    public static string OrchestrionMessages => T("Orchestrion", "Orchestrion", "Orchestrion", "オーケストリオン");
+
+    public static string MessageBookMessages => T("Nachrichtenbuch", "Message book", "Livre de messages", "メッセージブック");
+
+    public static string GlamourMessages => T("Projektionen", "Glamours", "Mirages", "ミラージュプリズム");
+
+    public static string AlarmMessages => T("Wecker", "Alarms", "Alarmes", "アラーム");
+
+    public static string NoviceNotices => T(
+        "Neulingenhilfe: Hinweise", "Novice Network notices", "Réseau des novices : annonces", "ビギナーチャンネルのお知らせ");
+
+    public static string OtherMessages => T("Alles andere", "Everything else", "Tout le reste", "上記以外");
 
     public static string GroupRoleplay => T("Rollenspiel", "Roleplay", "Jeu de rôle", "ロールプレイ");
 

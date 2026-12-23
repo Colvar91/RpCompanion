@@ -33,6 +33,49 @@ public enum ChatColor
     MarkerAngle,
     MarkerSquare,
     MarkerQuote,
+
+    // Eigene Farben für alles, was sich vorher eine teilte; ohne Wahl siehe ChatPalette.Follows.
+    GameEmote,
+    Alliance,
+    PvpTeam,
+    NoviceNetwork,
+    CrossWorldLinkshell,
+    Ls1,
+    Ls2,
+    Ls3,
+    Ls4,
+    Ls5,
+    Ls6,
+    Ls7,
+    Ls8,
+    Cwls1,
+    Cwls2,
+    Cwls3,
+    Cwls4,
+    Cwls5,
+    Cwls6,
+    Cwls7,
+    Cwls8,
+    Echo,
+    Error,
+    CompanyNotice,
+    NoviceNotice,
+    Loot,
+    Experience,
+    Crafting,
+    Npc,
+    Dice,
+    Retainer,
+    PartyFinder,
+    Signs,
+    Orchestrion,
+    MessageBook,
+    Glamour,
+    Alarm,
+    Other,
+
+    /// <summary>Meldungen zum Kampf ohne eigene Art, etwa "Kampf beginnt".</summary>
+    BattleSystem,
 }
 
 public static class ChatPalette
@@ -53,20 +96,45 @@ public static class ChatPalette
         ChatColor.Healing => new(0.55f, 0.95f, 0.55f, 1f),
         ChatColor.Buff => new(0.55f, 0.85f, 1.00f, 1f),
         ChatColor.Debuff => new(1.00f, 0.68f, 0.40f, 1f),
-        _ => new(0.70f, 0.70f, 0.70f, 1f),
+
+        // Meldungen des Spiels, angelehnt an dessen Farben, aber gedeckter als die Gespräche.
+        ChatColor.Error => new(0.98f, 0.47f, 0.45f, 1f),
+        ChatColor.CompanyNotice => new(0.64f, 0.80f, 0.84f, 1f),
+        ChatColor.Loot => new(0.92f, 0.89f, 0.62f, 1f),
+        ChatColor.Experience => new(0.94f, 0.79f, 0.42f, 1f),
+        ChatColor.Crafting => new(0.81f, 0.70f, 0.91f, 1f),
+        ChatColor.Npc => new(0.69f, 0.82f, 0.42f, 1f),
+        ChatColor.Dice => new(0.80f, 0.73f, 0.58f, 1f),
+
+        _ => Follows(color) is { } other ? Default(other) : new(0.70f, 0.70f, 0.70f, 1f),
     };
 
-    /// <summary>Die vom Nutzer gewählte Farbe, sonst die Vorgabe.</summary>
-    public static Vector4 Resolve(IReadOnlyDictionary<ChatColor, Vector4> chosen, ChatColor color) =>
-        chosen.TryGetValue(color, out var value) ? value
-        : Follows(color) is { } other ? Resolve(chosen, other)
-        : Default(color);
+    /// <summary>
+    /// Die vom Nutzer gewählte Farbe. Ohne eigene Wahl die der Farbe, der sie folgt, wenn er
+    /// dort etwas gewählt hat, sonst die Vorgabe.
+    /// </summary>
+    public static Vector4 Resolve(IReadOnlyDictionary<ChatColor, Vector4> chosen, ChatColor color)
+    {
+        for (ChatColor? next = color; next is { } key; next = Follows(key))
+        {
+            if (chosen.TryGetValue(key, out var value))
+                return value;
+        }
 
-    /// <summary>Farben, die ohne eigene Wahl einer anderen folgen.</summary>
+        return Default(color);
+    }
+
+    /// <summary>Farben, die ohne eigene Wahl einer anderen folgen; so bleibt eine ältere Wahl gültig.</summary>
     public static ChatColor? Follows(ChatColor color) => color switch
     {
         ChatColor.MarkerStar or ChatColor.MarkerAngle or ChatColor.MarkerSquare => ChatColor.Emote,
         ChatColor.MarkerQuote => ChatColor.Speech,
+        ChatColor.GameEmote => ChatColor.Emote,
+        ChatColor.Alliance or ChatColor.PvpTeam => ChatColor.Party,
+        ChatColor.NoviceNetwork or ChatColor.CrossWorldLinkshell => ChatColor.Linkshell,
+        >= ChatColor.Ls1 and <= ChatColor.Ls8 => ChatColor.Linkshell,
+        >= ChatColor.Cwls1 and <= ChatColor.Cwls8 => ChatColor.CrossWorldLinkshell,
+        >= ChatColor.Echo and <= ChatColor.BattleSystem => ChatColor.System,
         _ => null,
     };
 
@@ -84,8 +152,8 @@ public static class ChatPalette
     public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ForChannel(ChatChannels.KindOf(type));
 
     /// <summary>
-    /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Ohne eigene Farbe (etwa
-    /// "Kampf beginnt") gilt die der Systemmeldungen.
+    /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Was hier fehlt (etwa
+    /// "Kampf beginnt"), hat die Farbe <see cref="ChatColor.BattleSystem"/>.
     /// </summary>
     private static ChatColor? BattleColor(XivChatType type) => ((int)type & 0x7F) switch
     {
@@ -103,17 +171,36 @@ public static class ChatPalette
     public static ChatColor ForChannel(ChatChannelKind kind) => kind switch
     {
         ChatChannelKind.Say => ChatColor.Speech,
-        ChatChannelKind.CustomEmote or ChatChannelKind.StandardEmote => ChatColor.Emote,
+        ChatChannelKind.CustomEmote => ChatColor.Emote,
+        ChatChannelKind.StandardEmote => ChatColor.GameEmote,
         ChatChannelKind.Yell => ChatColor.Yell,
         ChatChannelKind.Shout => ChatColor.Shout,
-        ChatChannelKind.Party or ChatChannelKind.Alliance or ChatChannelKind.PvpTeam => ChatColor.Party,
+        ChatChannelKind.Party => ChatColor.Party,
+        ChatChannelKind.Alliance => ChatColor.Alliance,
+        ChatChannelKind.PvpTeam => ChatColor.PvpTeam,
         ChatChannelKind.Tell => ChatColor.Tell,
         ChatChannelKind.FreeCompany => ChatColor.FreeCompany,
-
-        // Echo und alles, was das Spiel meldet.
-        >= ChatChannelKind.Echo => ChatColor.System,
-
-        // Neulingenhilfe und alle Kontaktkreise.
-        _ => ChatColor.Linkshell,
+        ChatChannelKind.NoviceNetwork => ChatColor.NoviceNetwork,
+        >= ChatChannelKind.Ls1 and <= ChatChannelKind.Ls8 => ChatColor.Ls1 + (kind - ChatChannelKind.Ls1),
+        >= ChatChannelKind.Cwls1 and <= ChatChannelKind.Cwls8 => ChatColor.Cwls1 + (kind - ChatChannelKind.Cwls1),
+        ChatChannelKind.Echo => ChatColor.Echo,
+        ChatChannelKind.Battle => ChatColor.BattleSystem,
+        ChatChannelKind.Error => ChatColor.Error,
+        ChatChannelKind.CompanyNotice => ChatColor.CompanyNotice,
+        ChatChannelKind.NoviceNotice => ChatColor.NoviceNotice,
+        ChatChannelKind.Loot => ChatColor.Loot,
+        ChatChannelKind.Experience => ChatColor.Experience,
+        ChatChannelKind.Crafting => ChatColor.Crafting,
+        ChatChannelKind.Npc => ChatColor.Npc,
+        ChatChannelKind.Dice => ChatColor.Dice,
+        ChatChannelKind.Retainer => ChatColor.Retainer,
+        ChatChannelKind.PartyFinder => ChatColor.PartyFinder,
+        ChatChannelKind.Signs => ChatColor.Signs,
+        ChatChannelKind.Orchestrion => ChatColor.Orchestrion,
+        ChatChannelKind.MessageBook => ChatColor.MessageBook,
+        ChatChannelKind.Glamour => ChatColor.Glamour,
+        ChatChannelKind.Alarm => ChatColor.Alarm,
+        ChatChannelKind.Other => ChatColor.Other,
+        _ => ChatColor.System,
     };
 }

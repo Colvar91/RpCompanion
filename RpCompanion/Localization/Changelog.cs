@@ -22,6 +22,32 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.23.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Die Pfeile um übersetzte Begriffe sind jetzt farbig wie im Spiel: links grün, rechts rot. Das gilt im Chat, in der Eingabezeile und im Schreibfenster.",
+                "The arrows around auto-translated phrases are now coloured like in the game: green on the left, red on the right. This applies to the chat, the input line and the writing window.",
+                "Les flèches autour des termes traduits sont maintenant colorées comme dans le jeu : verte à gauche, rouge à droite. Cela vaut pour le chat, la ligne de saisie et la fenêtre d'écriture.",
+                "定型文の前後の矢印が、ゲームと同じく左は緑、右は赤で表示されます。チャット、入力欄、執筆ウィンドウのすべてで有効です。"),
+            new Change(
+                "Chat-Tabs: Unter „Sonstiges“ steht jetzt jede Art von Meldung einzeln, etwa Verkäufe der Gehilfen, Gruppensuche, Zielmarkierungen, Wecker und Orchestrion. Deine Tabs zeigen dasselbe wie vorher.",
+                "Chat tabs: \"Other\" now lists every kind of message separately, such as retainer sales, party finder, target signs, alarms and orchestrion. Your tabs show the same as before.",
+                "Onglets : « Divers » présente maintenant chaque type de message séparément, comme les ventes des servants, la recherche d'équipe, les marqueurs de cible, les alarmes et l'orchestrion. Vos onglets affichent la même chose qu'avant.",
+                "チャットタブ：「その他」で、リテイナーの販売、パーティ募集、ターゲットマーカー、アラーム、オーケストリオンなど、メッセージの種類を個別に選べます。タブの表示内容はこれまでと同じです。"),
+            new Change(
+                "Farben: Jeder Kanal und jede Meldung hat jetzt eine eigene, auch Allianz, PvP-Team, Neulingenhilfe, Spiel-Emotes und jeder einzelne Kontaktkreis. Fehler, Beute, Erfahrung, Handwerk, NPCs, Würfeln und FC-Mitteilungen sind nicht mehr grau. Farben, die du schon gewählt hast, bleiben.",
+                "Colours: every channel and every message now has its own, including alliance, PvP team, Novice Network, game emotes and each single linkshell. Errors, loot, experience, crafting, NPCs, dice rolls and FC notices are no longer grey. Colours you have already chosen stay.",
+                "Couleurs : chaque canal et chaque message a maintenant la sienne, y compris l'alliance, l'équipe JcJ, le réseau des novices, les emotes du jeu et chaque linkshell. Les erreurs, le butin, l'expérience, l'artisanat, les PNJ, les dés et les annonces de CL ne sont plus gris. Les couleurs déjà choisies restent.",
+                "色：アライアンス、PvPチーム、ビギナーチャンネル、ゲーム内エモート、各リンクシェルを含む、すべてのチャンネルとメッセージに専用の色を設定できます。エラー、戦利品、経験値、製作、NPC、ダイス、FCのお知らせは灰色ではなくなりました。設定済みの色はそのままです。"),
+            new Change(
+                "Wiederholte Nachrichten stehen wieder als eigene Zeilen da, ohne Zähler (×3).",
+                "Repeated messages appear as separate lines again, without a counter (×3).",
+                "Les messages répétés apparaissent de nouveau sur des lignes séparées, sans compteur (×3).",
+                "同じメッセージは、回数（×3）でまとめず、再び1行ずつ表示されます。"),
+            new Change(
+                "Das Einstellungsfenster hat jetzt eine feste Größe.",
+                "The settings window now has a fixed size.",
+                "La fenêtre des paramètres a maintenant une taille fixe.",
+                "設定ウィンドウの大きさが固定になりました。")),
         new("0.5.22.0", new DateOnly(2026, 12, 23),
             new Change(
                 "Die Einstellungen sind komplett neu: elf übersichtliche Seiten in drei Gruppen, mit Karten, Schaltern und weichen Übergängen. Alles Bisherige ist noch da und so eingestellt wie zuvor. Wer in Dalamud Bewegungen reduziert hat, sieht sie ohne Animationen.",

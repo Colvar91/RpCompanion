@@ -56,7 +56,9 @@ public static class InputTextPainter
             var color = !segment.IsHighlighted ? normal
                 : segment.Mark == RpMark.None ? highlighted
                 : ImGui.GetColorU32(ChatColors.OfMark(segment.Mark, ImGui.ColorConvertU32ToFloat4(highlighted)));
+            var start = draw.VtxBuffer.Size;
             draw.AddText(position, color, line);
+            PhraseBrackets.Tint(draw, start, line);
             draw.PopClipRect();
         }
     }

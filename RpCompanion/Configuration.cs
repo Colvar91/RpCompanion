@@ -177,6 +177,32 @@ public sealed class Configuration : IPluginConfiguration
 
             Version = 5;
         }
+
+        if (Version < 6)
+        {
+            SplitOtherMessages();
+            Version = 6;
+        }
+    }
+
+    // Bis Version 5 standen Gehilfen, Gruppensuche und Co. zusammen unter "Übriges", Wecker und
+    // Neulingenhilfe unter "System". Was zu sehen war, bleibt es.
+    private void SplitOtherMessages()
+    {
+        foreach (var channels in Tabs.Select(tab => tab.Channels))
+        {
+            if (channels.Contains(ChatChannelKind.System))
+                channels.UnionWith([ChatChannelKind.Alarm, ChatChannelKind.NoviceNotice]);
+
+            if (channels.Contains(ChatChannelKind.Other))
+            {
+                channels.UnionWith(
+                [
+                    ChatChannelKind.Retainer, ChatChannelKind.PartyFinder, ChatChannelKind.Signs,
+                    ChatChannelKind.Orchestrion, ChatChannelKind.MessageBook, ChatChannelKind.Glamour,
+                ]);
+            }
+        }
     }
 
     // Version 3 fasste "System, Fehler, FC-Anmeldungen" und "Beute, Handwerk, NPCs" noch zusammen.

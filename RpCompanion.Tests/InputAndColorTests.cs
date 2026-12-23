@@ -73,9 +73,9 @@ public static class InputAndColorTests
         Check.Equal("Farbe: gewählt", ChatPalette.Resolve(chosen, ChatColor.Emote), new Vector4(0.1f, 0.2f, 0.3f, 1f));
 
         Check.Equal("Farbe: Sagen", ChatPalette.KeyFor(XivChatType.Say), ChatColor.Speech);
-        Check.Equal("Farbe: Spiel-Emote", ChatPalette.KeyFor(XivChatType.StandardEmote), ChatColor.Emote);
-        Check.Equal("Farbe: Allianz", ChatPalette.KeyFor(XivChatType.Alliance), ChatColor.Party);
-        Check.Equal("Farbe: Kontaktkreis", ChatPalette.KeyFor(XivChatType.CrossLinkShell4), ChatColor.Linkshell);
+        Check.Equal("Farbe: Spiel-Emote", ChatPalette.KeyFor(XivChatType.StandardEmote), ChatColor.GameEmote);
+        Check.Equal("Farbe: Allianz", ChatPalette.KeyFor(XivChatType.Alliance), ChatColor.Alliance);
+        Check.Equal("Farbe: Kontaktkreis", ChatPalette.KeyFor(XivChatType.CrossLinkShell4), ChatColor.Cwls4);
         Check.Equal("Farbe: Kampflog hat eigene Farben", ChatPalette.KeyFor((XivChatType)41), ChatColor.Damage);
 
         // Speichern und Laden wie in Dalamud.

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using RpCompanion.Models;
 using RpCompanion.Windows;
 using RpCompanion.Windows.Settings;
@@ -16,6 +17,8 @@ public static class SettingsWindowTests
         Reduced();
         Numbers();
         Colors();
+        FollowingColors();
+        FixedSize();
     }
 
     private static void Search()
@@ -93,7 +96,59 @@ public static class SettingsWindowTests
         // Die Punkte an den Kanälen zeigen dieselbe Farbe wie der Chat.
         Check.Equal("Kanalfarbe: Sagen", ChatPalette.ForChannel(ChatChannelKind.Say), ChatColor.Speech);
         Check.Equal("Kanalfarbe: Flüstern", ChatPalette.ForChannel(ChatChannelKind.Tell), ChatColor.Tell);
-        Check.Equal("Kanalfarbe: Kontaktkreis", ChatPalette.ForChannel(ChatChannelKind.Cwls1), ChatColor.Linkshell);
-        Check.Equal("Kanalfarbe: Echo", ChatPalette.ForChannel(ChatChannelKind.Echo), ChatColor.System);
+        Check.Equal("Kanalfarbe: Kontaktkreis", ChatPalette.ForChannel(ChatChannelKind.Ls8), ChatColor.Ls8);
+        Check.Equal("Kanalfarbe: weltübergreifend", ChatPalette.ForChannel(ChatChannelKind.Cwls1), ChatColor.Cwls1);
+
+        // Jeder Kanal hat eine eigene Farbe, keine zwei teilen sich eine.
+        var kinds = Enum.GetValues<ChatChannelKind>();
+        Check.Equal("Kanalfarbe: je Kanal eine", kinds.Select(ChatPalette.ForChannel).Distinct().Count(), kinds.Length);
+        foreach (var kind in kinds)
+            Check.True($"Kanalfarbe: {kind} ist einstellbar", shown.Contains(ChatPalette.ForChannel(kind)));
+    }
+
+    private static void FollowingColors()
+    {
+        var red = new Vector4(1f, 0f, 0f, 1f);
+        var blue = new Vector4(0f, 0f, 1f, 1f);
+
+        // Wer nichts gewählt hat, sieht die Gespräche wie bisher.
+        foreach (var (color, before) in new[]
+        {
+            (ChatColor.GameEmote, ChatColor.Emote), (ChatColor.Alliance, ChatColor.Party), (ChatColor.PvpTeam, ChatColor.Party),
+            (ChatColor.NoviceNetwork, ChatColor.Linkshell), (ChatColor.Ls3, ChatColor.Linkshell), (ChatColor.Cwls8, ChatColor.Linkshell),
+            (ChatColor.Echo, ChatColor.System), (ChatColor.MarkerStar, ChatColor.Emote), (ChatColor.MarkerQuote, ChatColor.Speech),
+        })
+        {
+            Check.Equal($"Folgefarbe: {color} wie bisher", ChatPalette.Resolve(new Dictionary<ChatColor, Vector4>(), color), ChatPalette.Default(before));
+        }
+
+        // Eine früher gewählte Farbe gilt weiter für alles, was sie bisher gefärbt hat.
+        var chosen = new Dictionary<ChatColor, Vector4> { [ChatColor.System] = red, [ChatColor.Linkshell] = red };
+        foreach (var kind in ChatChannels.GameMessages.Append(ChatChannelKind.Echo))
+            Check.Equal($"Folgefarbe: {kind} behält die alte Wahl", ChatPalette.Resolve(chosen, ChatPalette.ForChannel(kind)), red);
+
+        Check.Equal("Folgefarbe: Kontaktkreis behält die alte Wahl", ChatPalette.Resolve(chosen, ChatColor.Ls5), red);
+        Check.Equal("Folgefarbe: weltübergreifend auch", ChatPalette.Resolve(chosen, ChatColor.Cwls5), red);
+
+        // Eine eigene Wahl geht vor, und zwar nur für sich.
+        chosen[ChatColor.CrossWorldLinkshell] = blue;
+        chosen[ChatColor.Error] = blue;
+        Check.Equal("Folgefarbe: die nähere Wahl zählt", ChatPalette.Resolve(chosen, ChatColor.Cwls5), blue);
+        Check.Equal("Folgefarbe: Kontaktkreise bleiben", ChatPalette.Resolve(chosen, ChatColor.Ls5), red);
+        Check.Equal("Folgefarbe: eigene Wahl", ChatPalette.Resolve(chosen, ChatColor.Error), blue);
+        Check.Equal("Folgefarbe: Beute bleibt", ChatPalette.Resolve(chosen, ChatColor.Loot), red);
+
+        // Ohne jede Wahl sind die wichtigsten Meldungen zu unterscheiden.
+        ChatColor[] own = [ChatColor.System, ChatColor.Error, ChatColor.CompanyNotice, ChatColor.Loot, ChatColor.Experience, ChatColor.Crafting, ChatColor.Npc, ChatColor.Dice];
+        Check.Equal("Meldungsfarbe: unterscheidbar", own.Select(ChatPalette.Default).Distinct().Count(), own.Length);
+    }
+
+    private static void FixedSize()
+    {
+        var size = SettingsWindow.FixedSize;
+        Check.Equal("Fenstergröße: fest", SettingsWindow.SizeFor(new Vector2(1920, 1080), 1f), size);
+        Check.Equal("Fenstergröße: auch auf großem Bild", SettingsWindow.SizeFor(new Vector2(3840, 2160), 1f), size);
+        Check.Equal("Fenstergröße: wächst mit der Skalierung", SettingsWindow.SizeFor(new Vector2(3840, 2160), 2f), size);
+        Check.Equal("Fenstergröße: passt auf kleinen Bildschirm", SettingsWindow.SizeFor(new Vector2(1280, 720), 1.5f), new Vector2(1280 / 1.5f, 480));
     }
 }

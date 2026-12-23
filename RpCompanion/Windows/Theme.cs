@@ -195,7 +195,9 @@ public static class Theme
         if (GameLook)
             AddEdge(draw, position, color, text);
 
+        var start = draw.VtxBuffer.Size;
         draw.AddText(position, color, text);
+        PhraseBrackets.Tint(draw, start, text);
     }
 
     /// <summary>Nur der dunkle Rand des Spiel-Looks, für Text, der danach selbst gezeichnet wird.</summary>
