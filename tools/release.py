@@ -40,6 +40,10 @@ def main():
     output = ROOT / "RpCompanion" / "bin" / "Release" / "RpCompanion"
     manifest = json.loads((output / "RpCompanion.json").read_text(encoding="utf-8-sig"))
 
+    # Nach der Installation kennt Dalamud nur noch das Manifest im Paket, nicht mehr repo.json.
+    if not manifest.get("IconUrl"):
+        sys.exit("In RpCompanion.json fehlt IconUrl, installiert hätte das Plugin kein Logo.")
+
     (ROOT / "dist").mkdir(exist_ok=True)
     if testing:
         release_testing(output, manifest)
@@ -54,7 +58,6 @@ def main():
     entry = {
         **manifest,
         "RepoUrl": REPOSITORY,
-        "IconUrl": f"{RAW}/RpCompanion/images/icon.png",
         "DownloadLinkInstall": download,
         "DownloadLinkUpdate": download,
         "DownloadLinkTesting": download,

@@ -5,5 +5,6 @@
   "Description": "Chat window for roleplayers with custom tabs, RP colouring and long messages. German, English, French and Japanese. Command: /rpchat",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/Colvar91/RpCompanion",
+  "IconUrl": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/RpCompanion/images/icon.png",
   "Tags": [ "roleplay", "rp", "chat" ]
 }

@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.19.1", new DateOnly(2026, 12, 23),
+            new Change(
+                "Behoben: In der Liste der installierten Plugins fehlte das Logo.",
+                "Fixed: the logo was missing in the list of installed plugins.",
+                "Corrigé : le logo manquait dans la liste des plugins installés.",
+                "修正：インストール済みプラグインの一覧にロゴが表示されませんでした。")),
+
         new("0.5.19.0", new DateOnly(2026, 12, 23),
             new Change(
                 "Das Übersetzungswörterbuch bedient sich jetzt wie im Spiel: Ein Wort schreiben und Tab drücken öffnet die Liste, die Pfeiltasten wählen, Enter fügt ein und Escape schließt. Bisher wurde mit Enter gleich die ganze Nachricht gesendet. Weitertippen grenzt die Liste ein.",
