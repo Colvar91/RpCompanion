@@ -21,7 +21,6 @@
   <img src="docs/readme-snooper-1.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
   <img src="docs/readme-range-1.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
   <img src="docs/readme-names-1.webp" alt="Ready for screenshots: every other name becomes a stand-in such as Person A, also inside the text" width="408">
-  <img src="docs/readme-party-1.webp" alt="Party and combat: a line marks a new duty and party, followed by a battle log in colour" width="408">
   <img src="docs/readme-look-1.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="820">
 </p>
 
