@@ -1,0 +1,182 @@
+/* Aussehen der README-Bilder. Farben wie im Plugin (Windows/Theme.cs, Models/ChatPalette.cs). */
+
+@font-face { font-family: "UI"; font-weight: 400; src: url("fonts/source-sans-3-latin-400-normal.woff2"); }
+@font-face { font-family: "UI"; font-weight: 500; src: url("fonts/source-sans-3-latin-500-normal.woff2"); }
+@font-face { font-family: "UI"; font-weight: 600; src: url("fonts/source-sans-3-latin-600-normal.woff2"); }
+@font-face { font-family: "Title"; font-weight: 700; src: url("fonts/gelasio-latin-700-normal.woff2"); }
+@font-face { font-family: "Title"; font-weight: 400; font-style: italic; src: url("fonts/gelasio-latin-400-italic.woff2"); }
+
+:root {
+  --window: rgba(19, 18, 27, .97);
+  --log: rgb(13, 12, 19);
+  --popup: rgb(24, 22, 34);
+  --frame: rgb(38, 35, 52);
+  --button: rgb(51, 46, 70);
+  --border: rgba(232, 196, 120, .24);
+  --accent: rgb(230, 120, 51);
+  --gold: rgb(232, 196, 120);
+  --muted: rgb(140, 138, 158);
+  --speech: rgb(247, 247, 247);
+  --emote: rgb(255, 128, 64);
+  --shout: rgb(255, 166, 102);
+  --party: rgb(115, 204, 242);
+  --tell: rgb(255, 166, 204);
+  --damage: rgb(255, 140, 140);
+  --action: rgb(255, 235, 166);
+  --heal: rgb(140, 242, 140);
+  --buff: rgb(140, 217, 255);
+  --parchment: rgb(250, 244, 232);
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var(--speech); }
+
+/* --- Kachel --- */
+
+/* Der durchsichtige Rand hält die Kacheln in der README auf Abstand. */
+#image { position: relative; padding: 6px; overflow: hidden; }
+.card {
+  position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 16px;
+  background:
+    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--tint) 26%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--tint) 10%, transparent), transparent 70%),
+    linear-gradient(#26213a, #100f18);
+}
+.card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 50; pointer-events: none;
+  border: 1px solid rgba(232, 196, 120, .30);
+}
+.head { position: absolute; left: 20px; right: 20px; top: 15px; }
+.head h2 { font: 700 23px/30px "Title", serif; color: var(--parchment); }
+.head p { font-size: 15.5px; line-height: 20px; color: rgb(190, 184, 206); }
+.big .head { left: 28px; right: 28px; top: 20px; }
+.big .head h2 { font-size: 31px; line-height: 40px; }
+.big .head p { font-size: 18px; line-height: 24px; }
+.stage { position: absolute; inset: 0; }
+
+/* --- Chatfenster --- */
+
+.window {
+  position: absolute; display: flex; flex-direction: column; border-radius: 9px;
+  background: var(--window); border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+.tabs {
+  flex: none; display: flex; align-items: center; gap: 2px; height: 38px; margin: 0 8px;
+  border-bottom: 1px solid rgba(232, 196, 120, .22); font-weight: 600; color: var(--muted);
+}
+.tab { position: relative; padding: 0 9px; height: 28px; line-height: 27px; border-radius: 4px; white-space: nowrap; }
+.tab i { position: absolute; inset: 0; border-radius: 4px; background: rgba(230, 120, 51, .20); }
+.tab i::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; background: var(--accent); }
+.tab b { position: relative; font-weight: 600; }
+.tab b.on { position: absolute; left: 9px; top: 0; color: #fff; }
+.tab.tell i { background: rgba(255, 166, 204, .20); }
+.tab.tell i::after { background: var(--tell); }
+.tab.tell { padding-right: 21px; color: var(--tell); }
+.tab .shut { position: absolute; right: 7px; top: 10px; width: 8px; height: 8px; fill: var(--muted); }
+.tab .shut svg { display: block; width: 8px; height: 8px; }
+.tab .unread { position: absolute; right: 8px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--tell); }
+.split { width: 1px; height: 18px; margin: 0 5px; background: var(--muted); opacity: .6; }
+.push { flex: 1; }
+.icon { position: relative; width: 28px; height: 28px; border-radius: 4px; display: grid; place-items: center; }
+.icon svg { width: 16px; height: 16px; fill: currentColor; position: relative; }
+.icon .lit { position: absolute; inset: 0; border-radius: 4px; background: rgb(62, 39, 32); color: var(--gold); display: grid; place-items: center; }
+
+.log {
+  position: relative; flex: 1; margin: 7px 8px; border-radius: 6px; background: var(--log); overflow: hidden;
+}
+/* Was oben hinausscrollt, blendet aus, statt hart abgeschnitten zu werden. */
+.lines { position: absolute; inset: 0; padding: 6px 0; display: flex; flex-direction: column; justify-content: flex-end; mask-image: linear-gradient(transparent, #000 16px); }
+.line { position: relative; flex: none; overflow: hidden; }
+.line .inner { position: relative; display: flex; padding: 2px 10px 3px 12px; }
+.line time { flex: none; width: 42px; color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.line .bar { position: absolute; left: 3px; top: 1px; bottom: 1px; width: 3px; border-radius: 1px; background: var(--accent); }
+.line .mark { position: absolute; left: 3px; right: 3px; top: 0; bottom: 0; background: rgba(232, 196, 120, .20); border-left: 3px solid var(--gold); border-radius: 1px; }
+.line p { position: relative; flex: 1; }
+.line.divider p { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 14px; white-space: nowrap; }
+.line.divider p::before, .line.divider p::after { content: ""; flex: 1; height: 1px; background: rgba(232, 196, 120, .4); }
+.s { color: var(--speech); } .o { color: var(--emote); }
+.shout { color: var(--shout); } .party { color: var(--party); } .tellc { color: var(--tell); }
+.action { color: var(--action); } .damage { color: var(--damage); } .heal { color: var(--heal); } .buff { color: var(--buff); }
+.swapped { border-radius: 4px; }
+
+.input { flex: none; display: flex; gap: 7px; height: 30px; margin: 0 8px 8px; line-height: 29px; }
+.input .channel { flex: none; min-width: 54px; padding: 0 12px; text-align: center; border-radius: 5px; background: var(--button); font-size: 14px; }
+.input .field { flex: 1; padding: 0 10px; border-radius: 5px; background: var(--frame); color: var(--muted); white-space: nowrap; overflow: hidden; }
+.caret { display: inline-block; width: 1.5px; height: 1.1em; margin: 0 0 -.2em 1px; background: #fff; }
+
+.big .window { font-size: 16.5px; line-height: 23px; }
+.big .line time { width: 46px; font-size: 14.5px; }
+
+/* --- Schreibfenster --- */
+
+.writer { border-color: rgba(232, 196, 120, .5); box-shadow: 0 12px 40px rgba(0, 0, 0, .65); }
+.writer .bar { display: flex; align-items: center; height: 40px; padding: 0 9px 0 16px; font-weight: 600; color: var(--emote); }
+.writer .count { flex: 1; text-align: right; margin-right: 10px; font-weight: 500; font-size: 15px; color: var(--muted); }
+.writer .x { width: 26px; height: 26px; border-radius: 4px; background: var(--button); display: grid; place-items: center; }
+.writer .x svg { width: 11px; fill: #ddd; }
+.writer .text { flex: 1; margin: 0 9px 9px; padding: 7px 12px; border-radius: 5px; background: var(--frame); }
+.cut { position: relative; }
+.cut::before { content: ""; position: absolute; left: -4px; top: .12em; width: 2px; height: 1.1em; background: var(--gold); box-shadow: 0 0 7px var(--gold); }
+.key {
+  position: absolute; padding: 0 15px; height: 40px; line-height: 38px; border-radius: 8px; font-weight: 600; font-size: 17px;
+  color: #2a1608; background: linear-gradient(#ffc07a, #ee8a3c); border-bottom: 4px solid #a9501c;
+  box-shadow: 0 6px 20px rgba(230, 120, 51, .5);
+}
+.pill {
+  position: absolute; padding: 0 14px; height: 30px; line-height: 28px; border-radius: 15px; font-weight: 600; font-size: 15px;
+  color: var(--gold); background: rgba(38, 31, 42, .97); border: 1px solid rgba(232, 196, 120, .55); white-space: nowrap;
+}
+
+/* --- Menü, Mauszeiger, Figuren --- */
+
+.menu { position: absolute; width: 208px; padding: 6px; border-radius: 6px; background: var(--popup); border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(0, 0, 0, .6); }
+.menu div { position: relative; padding: 3px 9px; border-radius: 4px; }
+.menu hr { border: 0; height: 1px; margin: 5px 4px; background: var(--border); }
+.menu .hover::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 4px; background: rgb(112, 64, 38); opacity: var(--on, 0); }
+.menu .hover { z-index: 0; }
+.pointer { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 30; opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+.ring { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px; border-radius: 50%; border: 2px solid var(--gold); z-index: 29; opacity: 0; }
+
+.person { position: absolute; width: 0; height: 0; }
+.person svg { position: absolute; width: 34px; height: 46px; left: -17px; bottom: 0; overflow: visible; }
+.person span { position: absolute; bottom: 48px; left: -60px; width: 120px; text-align: center; font-size: 13.5px; line-height: 16px; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+
+/* --- Reichweite --- */
+
+.slider { position: absolute; height: 26px; border-radius: 5px; background: var(--frame); border: 1px solid rgba(232, 196, 120, .14); text-align: center; line-height: 24px; font-size: 14px; }
+.slider .grab { position: absolute; top: 2px; bottom: 2px; left: 0; width: 12px; border-radius: 3px; background: rgb(255, 148, 72); }
+
+/* --- Look des Spiels (Windows/GameChrome.cs) --- */
+
+.game { position: absolute; color: #fff; }
+.game .shade { position: absolute; inset: 0 0 74px; background: rgba(0, 0, 0, .56); filter: blur(5px); }
+.game .log { position: absolute; inset: 0 0 74px; margin: 0; background: none; border-radius: 0; }
+.game p, .game time, .game .tabname, .game .field { text-shadow: 1px 0 #000a, -1px 0 #000a, 0 1px #000a, 0 -1px #000a, 1px 1px #0006, -1px -1px #0006; }
+.game .line .inner { padding-left: 24px; padding-top: 1px; padding-bottom: 1px; }
+.game .line .bar, .game .line .mark { left: 18px; }
+.game .thumb { position: absolute; left: 8px; bottom: 80px; height: 96px; width: 4px; border-radius: 2px; background: #fffce8; box-shadow: 0 0 4px 1px rgba(235, 199, 115, .7); }
+.game .channelname { position: absolute; left: 10px; bottom: 58px; font-size: 14.5px; line-height: 16px; color: #fffce8; text-shadow: 0 0 3px rgb(235, 199, 115), 0 0 5px rgba(235, 199, 115, .8), 0 0 1px #6b5220; }
+.game .field { position: absolute; left: 0; right: 0; bottom: 30px; height: 26px; line-height: 25px; padding: 0 10px; color: #bbb; background: rgba(0, 0, 0, .62); border-top: 1px solid rgba(255, 255, 255, .55); clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); border-radius: 3px 0 0 3px; }
+.game .strip { position: absolute; left: 0; bottom: 0; height: 25px; display: flex; align-items: center; gap: 5px; }
+.game .metal { display: flex; height: 25px; padding: 0 18px; border-radius: 13px; border: 1px solid rgba(0, 0, 0, .45); background: linear-gradient(rgba(130, 130, 130, .8), rgba(92, 92, 92, .78) 46%, rgba(61, 61, 61, .78) 52%, rgba(64, 64, 64, .78)); box-shadow: inset 0 1px rgba(255, 255, 255, .34); }
+.game .tabname { position: relative; padding: 0 15px; line-height: 23px; font-size: 15px; color: rgb(227, 224, 217); border-left: 1px solid rgba(255, 255, 255, .28); }
+.game .tabname:last-child { border-right: 1px solid rgba(255, 255, 255, .28); }
+.game .tabname.open::before { content: ""; position: absolute; left: 5px; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #fffce8; box-shadow: 0 0 4px 1.5px rgb(235, 199, 115); }
+.game .round { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(26, 26, 26, .62); border: 1px solid #0007; box-shadow: inset 0 0 0 1.5px rgba(200, 200, 200, .5); }
+.game .round svg { width: 11px; height: 11px; fill: rgb(227, 224, 217); }
+
+.wipe { position: absolute; top: 92px; bottom: 0; width: 2px; margin-left: -1px; background: var(--gold); box-shadow: 0 0 12px rgba(232, 196, 120, .8); z-index: 5; }
+.wipe::after { content: "‹ ›"; position: absolute; left: -16px; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: rgb(38, 31, 42); border: 2px solid var(--gold); color: var(--gold); text-align: center; font: 600 19px/27px "UI"; letter-spacing: 1px; }
+
+/* --- Kopf und Knöpfe --- */
+
+.hero h1 { position: absolute; left: 186px; top: 66px; font: 700 57px/64px "Title", serif; color: var(--parchment); text-shadow: 0 3px 2px rgba(8, 7, 14, .8), 0 0 30px rgba(8, 7, 14, .6); letter-spacing: -.3px; }
+.hero h3 { position: absolute; left: 189px; top: 139px; padding-top: 9px; width: 372px; border-top: 2px solid var(--gold); font: italic 400 24px/32px "Title", serif; color: var(--gold); text-shadow: 0 2px 3px rgba(8, 7, 14, .9); }
+.hero .emblem { position: absolute; left: 34px; top: 48px; width: 146px; }
+.hero .typed { position: absolute; left: 189px; top: 206px; width: 372px; height: 38px; padding: 0 14px; line-height: 36px; border-radius: 8px; background: rgba(19, 18, 27, .82); border: 1px solid var(--border); font-size: 18px; white-space: nowrap; }
+.scenery { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; border-radius: 10px; font-size: 18px; font-weight: 600; color: var(--parchment); background: linear-gradient(#2c2742, #1a1826); border: 1px solid rgba(232, 196, 120, .45); }
+.button svg { width: 20px; height: 20px; fill: var(--gold); }
+.button.main { color: #2a1608; background: linear-gradient(#ffb869, #ee8a3c); border-color: #ffcf94; }
+.button.main svg { fill: #2a1608; }
