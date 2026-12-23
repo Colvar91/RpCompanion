@@ -3,6 +3,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.FontIdentifier;
 using Dalamud.Interface.GameFonts;
 using Dalamud.Interface.ManagedFontAtlas;
+using RpCompanion.Models;
 using RpCompanion.Services;
 
 namespace RpCompanion.Tests;
@@ -21,9 +22,11 @@ public static class ChatFontsTests
         Slider();
         Waiting();
         OwnFont();
+        Choosing();
+        Narrow();
     }
 
-    private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<bool>? sharp = null)
+    private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<ChatFont>? font = null)
     {
         Loaded.Clear();
         loads = 0;
@@ -31,7 +34,7 @@ public static class ChatFontsTests
         spec = new SingleFontSpec { FontId = new GameFontAndFamilyId(GameFontFamily.Axis), SizePx = 16 };
         long now = 1000;
         var builder = DispatchProxy.Create<IUiBuilder, Builder>();
-        return (new ChatFonts(builder, null!, null!, sharp ?? (() => true), sizes) { Clock = () => now }, ms => now += ms);
+        return (new ChatFonts(builder, null!, null!, null!, font ?? (() => ChatFont.NotoSans), sizes) { Clock = () => now }, ms => now += ms);
     }
 
     // Wie in jedem Bild: erst das Fenster, dann die Nachrichten des Tabs.
@@ -110,13 +113,77 @@ public static class ChatFontsTests
 
     private static void OwnFont()
     {
-        var (game, _) = Create(() => [0, 20], () => false);
+        var (game, _) = Create(() => [0, 20], () => ChatFont.Dalamud);
         Check.True("Schrift: abgeschaltet bleibt Standard, wie es ist", Frame(game, 0) is null && loads == 0);
         Check.True("Schrift: abgeschaltet lädt nur die gewählte Größe", Frame(game, 20) is not null && loads == 1);
 
         var (own, _) = Create(() => [0, 20]);
         spec = new SingleFontSpec { FontId = new DalamudAssetFontAndFamilyId(Dalamud.DalamudAsset.NotoSansCjkMedium), SizePx = 17 };
         Check.True("Schrift: eigene aus Dalamud bleibt", Frame(own, 0) is null && loads == 0);
+
+        var (narrow, _) = Create(() => [0, 20], () => ChatFont.ArialNarrow);
+        spec = new SingleFontSpec { FontId = new DalamudAssetFontAndFamilyId(Dalamud.DalamudAsset.NotoSansCjkMedium), SizePx = 17 };
+        Check.True("Schrift: Arial Narrow gilt auch dann, wenn dort eine eigene gewählt ist", Frame(narrow, 0) is not null);
+    }
+
+    private static void Choosing()
+    {
+        var font = ChatFont.NotoSans;
+        var (fonts, wait) = Create(() => [0, 20], () => font);
+        var before = Frame(fonts, 20);
+        font = ChatFont.ArialNarrow;
+        wait(16);
+        Check.True("Schrift: Umstellen lädt die andere", Frame(fonts, 20) != before && loads == 4);
+
+        font = ChatFont.Dalamud;
+        wait(1000);
+        Frame(fonts, 20);
+        Check.Equal("Schrift: und gibt die alten frei", Loaded.Count, 1);
+
+        Check.Equal("Schrift: Vorgabe", new Configuration().ChosenFont(), ChatFont.NotoSans);
+        Check.Equal("Schrift: früher abgeschaltet bleibt so", new Configuration { SharpFont = false }.ChosenFont(), ChatFont.Dalamud);
+        Check.Equal(
+            "Schrift: eigene Wahl geht vor",
+            new Configuration { SharpFont = false, Font = ChatFont.ArialNarrow }.ChosenFont(),
+            ChatFont.ArialNarrow);
+    }
+
+    private static void Narrow()
+    {
+        var substitute = Path.Combine(AppContext.BaseDirectory, "fonts", "texgyreheroscn-regular.otf");
+        Check.True("Arial Narrow: Ersatz liegt bei", File.Exists(substitute));
+        Check.True("Arial Narrow: Ersatz mit Lizenz", File.Exists(Path.Combine(Path.GetDirectoryName(substitute)!, "GUST-FONT-LICENSE.txt")));
+        Check.Equal("Arial Narrow: Zeilenhöhe des Ersatzes", MathF.Round(NarrowFont.LineHeight(File.ReadAllBytes(substitute)), 3), 1.371f);
+
+        var folder = Directory.CreateTempSubdirectory("rpc-fonts");
+        try
+        {
+            string Found(params string[] folders) =>
+                string.Join(",", new NarrowFont("ersatz", folders).Candidates().Select(path => Path.GetFileName(path)));
+
+            Check.Equal("Arial Narrow: fehlt sie, kommt der Ersatz", Found(string.Empty, folder.FullName), "ersatz");
+            File.WriteAllText(Path.Combine(folder.FullName, "ARIALN.TTF"), "kaputt");
+            Check.Equal("Arial Narrow: installiert geht vor, Ersatz bleibt in Reserve", Found(folder.FullName), "ARIALN.TTF,ersatz");
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+
+        foreach (var broken in new[] { [], "kaputt"u8.ToArray(), new byte[400], File.ReadAllBytes(substitute)[..200] })
+        {
+            var refused = false;
+            try
+            {
+                NarrowFont.LineHeight(broken);
+            }
+            catch (Exception ex) when (ex is InvalidDataException or ArgumentOutOfRangeException)
+            {
+                refused = true;
+            }
+
+            Check.True($"Arial Narrow: beschädigte Datei mit {broken.Length} Bytes wird abgelehnt", refused);
+        }
     }
 
     private sealed class Pushed(int number) : IDisposable

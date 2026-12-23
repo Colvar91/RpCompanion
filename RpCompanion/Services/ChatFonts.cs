@@ -6,6 +6,7 @@ using Dalamud.Interface.GameFonts;
 using Dalamud.Interface.ManagedFontAtlas;
 using Dalamud.Interface.Utility;
 using Dalamud.Plugin.Services;
+using RpCompanion.Models;
 
 namespace RpCompanion.Services;
 
@@ -14,13 +15,15 @@ namespace RpCompanion.Services;
 /// fertigen Bildern in fünf Größen, alles dazwischen wird gestreckt und wirkt verwaschen. Noto
 /// Sans, das Dalamud mitbringt, wird dagegen für jede Größe eigens gezeichnet.
 /// </summary>
-/// <param name="preferSharp">Falsch: Der Chat nimmt die Schrift, die in Dalamud eingestellt ist.</param>
+/// <param name="narrow">Wo Arial Narrow oder ihr Ersatz liegt.</param>
+/// <param name="chosen">Welche Schrift eingestellt ist.</param>
 /// <param name="tabSizes">Die Größen aller Tabs; sie bleiben geladen, auch wenn der Tab gerade nicht zu sehen ist.</param>
 public sealed class ChatFonts(
     IUiBuilder uiBuilder,
     IDataManager data,
     IPluginLog log,
-    Func<bool> preferSharp,
+    NarrowFont narrow,
+    Func<ChatFont> chosen,
     Func<IEnumerable<int>> tabSizes) : IDisposable
 {
     /// <summary>Kleinste und größte wählbare Größe in Pixeln; 0 steht für die Größe aus Dalamud.</summary>
@@ -30,14 +33,20 @@ public sealed class ChatFonts(
     // So viel größer angefordert, ist Noto Sans so hoch und breit wie die Spielschrift.
     private const float Enlarge = 1.2f;
 
+    // So groß sind die Kleinbuchstaben von Arial Narrow so hoch wie die von Noto Sans.
+    private const float NarrowSize = 0.86f;
+
     // Wo in der Zeile die Buchstaben stehen, wie bei der Spielschrift.
     private const float Baseline = 0.8f;
 
     // Die eben noch gezeigte Größe springt ein, bis die neue geladen ist.
     private const long KeepUnusedMs = 500;
 
-    private readonly Dictionary<(int Size, bool Sharp), LoadedFont> loaded = [];
-    private ushort[]? glyphs;
+    private readonly Dictionary<(int Size, ChatFont Font), LoadedFont> loaded = [];
+    private Ranges? ranges;
+
+    // Other: was neben einer lateinischen Schrift noch fehlt.
+    private sealed record Ranges(ushort[] All, ushort[] Other);
 
     private sealed class LoadedFont(IFontHandle handle)
     {
@@ -49,6 +58,9 @@ public sealed class ChatFonts(
     /// <summary>Zeit in Millisekunden; nur Tests stellen sie selbst.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
+    /// <summary>Statt Arial Narrow ist der Ersatz zu sehen, weil sie auf diesem PC fehlt.</summary>
+    public bool ShowsSubstitute { get; private set; }
+
     /// <summary>Die Größe, die 0 bedeutet.</summary>
     public int DefaultSize => (int)MathF.Round(uiBuilder.FontDefaultSizePx);
 
@@ -59,11 +71,14 @@ public sealed class ChatFonts(
     public IDisposable? Push(int size)
     {
         // Wer in Dalamud eine eigene Schrift gewählt hat, bekommt sie auch hier: Sie ist scharf.
-        var sharp = preferSharp() && !IsScalable(uiBuilder.DefaultFontSpec);
-        if (size == 0 && !sharp)
+        var choice = chosen();
+        if (choice == ChatFont.NotoSans && IsScalable(uiBuilder.DefaultFontSpec))
+            choice = ChatFont.Dalamud;
+
+        if (size == 0 && choice == ChatFont.Dalamud)
             return null;
 
-        var wanted = KeyOf(size, sharp);
+        var wanted = KeyOf(size, choice);
         var now = Clock();
         if (!loaded.ContainsKey(wanted))
             LoadNeeded(wanted, now);
@@ -91,18 +106,18 @@ public sealed class ChatFonts(
         spec is SingleFontSpec { FontId: not (GameFontAndFamilyId or DalamudDefaultFontAndFamilyId) };
 
     // Wer die Größe von Dalamud ausdrücklich wählt, braucht sie nicht ein zweites Mal.
-    private (int Size, bool Sharp) KeyOf(int size, bool sharp) =>
-        (Math.Clamp(size == 0 ? DefaultSize : size, MinSize, MaxSize), sharp);
+    private (int Size, ChatFont Font) KeyOf(int size, ChatFont font) =>
+        (Math.Clamp(size == 0 ? DefaultSize : size, MinSize, MaxSize), font);
 
     /// <summary>
     /// Lädt die Größen aller Tabs auf einmal und gibt die übrigen frei. Einzeln würden sich Tabs
     /// mit verschiedenen Größen bei jedem Wechsel gegenseitig verdrängen.
     /// </summary>
-    private void LoadNeeded((int Size, bool Sharp) wanted, long now)
+    private void LoadNeeded((int Size, ChatFont Font) wanted, long now)
     {
         var needed = tabSizes()
-            .Where(size => size != 0 || wanted.Sharp)
-            .Select(size => KeyOf(size, wanted.Sharp))
+            .Where(size => size != 0 || wanted.Font != ChatFont.Dalamud)
+            .Select(size => KeyOf(size, wanted.Font))
             .Append(wanted)
             .ToHashSet();
 
@@ -119,16 +134,55 @@ public sealed class ChatFonts(
         }
 
         foreach (var key in needed.Where(key => !loaded.ContainsKey(key)))
-            loaded[key] = new LoadedFont(Load(key.Size, key.Sharp));
+            loaded[key] = new LoadedFont(Load(key.Size, key.Font));
     }
 
     // Dalamud ruft das im Hintergrund auf, auch erneut, wenn sich dort Schrift oder Skalierung ändern.
-    private IFontHandle Load(int size, bool sharp) =>
+    private IFontHandle Load(int size, ChatFont choice) =>
         uiBuilder.FontAtlas.NewDelegateFontHandle(build => build.OnPreBuild(toolkit =>
         {
-            if (!sharp || !TryAddSharp(toolkit, size))
+            var added = choice switch
+            {
+                ChatFont.ArialNarrow => TryAddNarrow(toolkit, size) || TryAddSharp(toolkit, size),
+                ChatFont.NotoSans => TryAddSharp(toolkit, size),
+                _ => false,
+            };
+
+            if (!added)
                 toolkit.AddDalamudDefaultFont(size);
         }));
+
+    private bool TryAddNarrow(IFontAtlasBuildToolkitPreBuild toolkit, float size)
+    {
+        foreach (var path in narrow.Candidates())
+        {
+            ImFontPtr font;
+            try
+            {
+                var lineHeight = NarrowFont.LineHeight(File.ReadAllBytes(path));
+                font = toolkit.AddFontFromFile(
+                    path,
+                    new SafeFontConfig { SizePx = size * NarrowSize * lineHeight, GlyphRanges = Glyphs().All });
+            }
+            catch (Exception ex)
+            {
+                log.Warning(ex, $"{Path.GetFileName(path)} konnte nicht geladen werden.");
+                continue;
+            }
+
+            // Was ihr fehlt, vor allem Japanisch. Ohne die lateinischen Buchstaben, sonst gälten
+            // für sie auch die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
+            toolkit.AddDalamudAssetFont(
+                DalamudAsset.NotoSansCjkRegular,
+                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().Other, MergeFont = font });
+
+            ShowsSubstitute = narrow.IsSubstitute(path);
+            Complete(toolkit, font, size, Path.GetFileName(path));
+            return true;
+        }
+
+        return false;
+    }
 
     private bool TryAddSharp(IFontAtlasBuildToolkitPreBuild toolkit, float size)
     {
@@ -137,7 +191,7 @@ public sealed class ChatFonts(
         {
             font = toolkit.AddDalamudAssetFont(
                 DalamudAsset.NotoSansCjkRegular,
-                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = glyphs ??= ReadGlyphs() });
+                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().All });
         }
         catch (Exception ex)
         {
@@ -145,6 +199,12 @@ public sealed class ChatFonts(
             return false;
         }
 
+        Complete(toolkit, font, size, "Noto Sans");
+        return true;
+    }
+
+    private void Complete(IFontAtlasBuildToolkitPreBuild toolkit, ImFontPtr font, float size, string name)
+    {
         toolkit.Font = font;
 
         // Die Symbole gibt es nur in der Spielschrift, etwa die Klammern um übersetzte Begriffe.
@@ -153,9 +213,8 @@ public sealed class ChatFonts(
         toolkit.RegisterPostBuild(() =>
         {
             FitLine(font, size, toolkit.Scale);
-            log.Information($"Scharfe Schrift geladen: {size} px, {font.Glyphs.Size} Zeichen.");
+            log.Information($"Schrift geladen: {name}, {size} px, {font.Glyphs.Size} Zeichen.");
         });
-        return true;
     }
 
     /// <summary>
@@ -182,13 +241,18 @@ public sealed class ChatFonts(
         font.Descent = font.FontSize - baseline;
     }
 
+    // Diese Buchstaben haben beide schmalen Schriften selbst.
+    private static bool IsLatin(char c) => c <= '\u017E';
+
     private static bool IsGameSymbol(char c) => c is >= '\uE000' and <= '\uF8FF';
+
+    private Ranges Glyphs() => ranges ??= ReadGlyphs();
 
     /// <summary>
     /// Was in den Chat des Spiels passt, steht in dessen Schrift; dazu Buchstaben und Symbole,
     /// die Plugins schreiben könnten. Alle Zeichen von Noto Sans wären ein Vielfaches davon.
     /// </summary>
-    private ushort[] ReadGlyphs()
+    private Ranges ReadGlyphs()
     {
         (int First, int Last)[] always =
             [(0x20, 0x52F), (0x1E00, 0x1EFF), (0x2000, 0x2BFF), (0x3000, 0x30FF), (0xFF00, 0xFFEF)];
@@ -201,7 +265,7 @@ public sealed class ChatFonts(
             characters.UnionWith(new FdtReader(file.Data).Glyphs.Select(glyph => glyph.Char).Where(c => c >= ' '));
 
         characters.RemoveWhere(IsGameSymbol);
-        return characters.ToGlyphRange();
+        return new Ranges(characters.ToGlyphRange(), characters.Where(c => !IsLatin(c)).ToGlyphRange());
     }
 
     public void Dispose()

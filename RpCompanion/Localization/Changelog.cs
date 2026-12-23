@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.20.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Neu: Unter Darstellung lässt sich die Schrift im Chat wählen, auch Arial Narrow wie im Chat von WoW. Sie ist schmal, in jeder Größe scharf und bringt mehr Text in eine Zeile. Ist sie auf deinem PC nicht installiert, springt eine fast gleiche freie Schrift ein.",
+                "New: under Display you can choose the chat font, including Arial Narrow as in WoW's chat. It is narrow, sharp at every size and fits more text on a line. If it is not installed on your PC, a nearly identical free font steps in.",
+                "Nouveau : dans Affichage, vous pouvez choisir la police du chat, y compris Arial Narrow comme dans le chat de WoW. Elle est étroite, nette à toutes les tailles et fait tenir plus de texte sur une ligne. Si elle n'est pas installée sur votre PC, une police libre presque identique la remplace.",
+                "新機能：「表示」でチャットのフォントを選べるようになりました。WoWのチャットと同じArial Narrowも選べます。幅が狭く、どの文字サイズでも鮮明で、1行により多くの文字が入ります。PCにインストールされていない場合は、よく似たフリーフォントを使います。")),
+
         new("0.5.19.1", new DateOnly(2026, 12, 23),
             new Change(
                 "Behoben: In der Liste der installierten Plugins fehlte das Logo.",

@@ -570,17 +570,40 @@ public static class L
         "La taille du texte se règle par onglet dans « Onglets ».",
         "文字サイズは「チャットタブ」でタブごとに設定します。");
 
-    public static string SharpFont => T(
-        "Schrift, die in jeder Größe scharf ist",
-        "Font that stays sharp at every size",
-        "Police nette à toutes les tailles",
-        "どの文字サイズでも鮮明なフォントを使う");
+    public static string ChatFontLabel => T("Schrift im Chat", "Chat font", "Police du chat", "チャットのフォント");
 
-    public static string SharpFontHint => T(
-        "Die Spielschrift gibt es nur in wenigen Größen, dazwischen wirkt sie verwaschen. Ausgeschaltet nimmt der Chat die Schrift aus Dalamud. Hast du dort eine eigene gewählt, gilt immer diese.",
-        "The game's font only exists in a few sizes and looks blurry in between. When off, the chat uses the font from Dalamud. If you picked your own font there, it is always used.",
-        "La police du jeu n'existe qu'en quelques tailles et paraît floue entre celles-ci. Désactivé, le chat utilise la police de Dalamud. Si vous y avez choisi votre propre police, c'est toujours elle qui est utilisée.",
-        "ゲームのフォントは一部のサイズしかなく、その間ではぼやけて見えます。オフにするとDalamudのフォントを使います。Dalamudで独自のフォントを選んでいる場合は、常にそれが使われます。");
+    public static string FontName(ChatFont font) => font switch
+    {
+        ChatFont.ArialNarrow => T(
+            "Arial Narrow (wie in WoW)", "Arial Narrow (as in WoW)", "Arial Narrow (style WoW)", "Arial Narrow（WoW風）"),
+        ChatFont.Dalamud => T("Schrift aus Dalamud", "Font from Dalamud", "Police de Dalamud", "Dalamudのフォント"),
+        _ => "Noto Sans",
+    };
+
+    public static string FontHint(ChatFont font) => font switch
+    {
+        ChatFont.ArialNarrow => T(
+            "Schmal und in jeder Größe scharf, so passt mehr Text in eine Zeile.",
+            "Narrow and sharp at every size, so more text fits on a line.",
+            "Étroite et nette à toutes les tailles, pour faire tenir plus de texte sur une ligne.",
+            "幅が狭く、どの文字サイズでも鮮明です。1行により多くの文字が入ります。"),
+        ChatFont.Dalamud => T(
+            "Die Schrift, die du in Dalamud eingestellt hast. Die Spielschrift gibt es nur in wenigen Größen, dazwischen wirkt sie verwaschen.",
+            "The font you set in Dalamud. The game's font only exists in a few sizes and looks blurry in between.",
+            "La police choisie dans Dalamud. La police du jeu n'existe qu'en quelques tailles et paraît floue entre celles-ci.",
+            "Dalamudで設定したフォントです。ゲームのフォントは一部のサイズしかなく、その間ではぼやけて見えます。"),
+        _ => T(
+            "In jeder Größe scharf. Hast du in Dalamud eine eigene Schrift gewählt, gilt stattdessen diese.",
+            "Sharp at every size. If you picked your own font in Dalamud, that one is used instead.",
+            "Nette à toutes les tailles. Si vous avez choisi votre propre police dans Dalamud, c'est elle qui est utilisée.",
+            "どの文字サイズでも鮮明です。Dalamudで独自のフォントを選んでいる場合は、そちらが使われます。"),
+    };
+
+    public static string FontSubstituteHint => T(
+        "Arial Narrow ist auf diesem PC nicht installiert. Zu sehen ist deshalb TeX Gyre Heros, eine freie Schrift, die fast genauso aussieht.",
+        "Arial Narrow is not installed on this PC. You are seeing TeX Gyre Heros instead, a free font that looks almost the same.",
+        "Arial Narrow n'est pas installée sur ce PC. Vous voyez donc TeX Gyre Heros, une police libre presque identique.",
+        "このPCにはArial Narrowがインストールされていません。代わりに、よく似たフリーフォントのTeX Gyre Herosを表示しています。");
 
     public static string ColorsHeading => T("Farben", "Colours", "Couleurs", "色");
 

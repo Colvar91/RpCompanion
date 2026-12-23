@@ -98,7 +98,10 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder,
             DataManager,
             Log,
-            () => configuration.SharpFont,
+            new NarrowFont(
+                Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts", "texgyreheroscn-regular.otf"),
+                NarrowFont.WindowsFolders),
+            configuration.ChosenFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 
         // Nur wo auch der Chat zu sehen ist.

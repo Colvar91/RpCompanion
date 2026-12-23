@@ -40,6 +40,7 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
+    private readonly ChatFonts fonts;
     private readonly CharacterSettingsStore characterSettings;
     private readonly Func<string?> characterName;
     private readonly ChatRangeControls range;
@@ -65,6 +66,7 @@ public sealed class SettingsWindow : ThemedWindow
         this.archive = archive;
         this.textures = textures;
         this.imageDirectory = imageDirectory;
+        this.fonts = fonts;
         tabsPage = new TabsPage(configuration, saveConfiguration, fonts);
         this.characterSettings = characterSettings;
         this.characterName = characterName;
@@ -367,6 +369,30 @@ public sealed class SettingsWindow : ThemedWindow
         }
     }
 
+    private void DrawFont()
+    {
+        var chosen = configuration.ChosenFont();
+        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
+        using (var combo = ImRaii.Combo(L.ChatFontLabel, L.FontName(chosen)))
+        {
+            if (combo.Success)
+            {
+                foreach (var font in new[] { ChatFont.NotoSans, ChatFont.ArialNarrow, ChatFont.Dalamud })
+                {
+                    if (!ImGui.Selectable(L.FontName(font), font == chosen))
+                        continue;
+
+                    configuration.Font = font;
+                    saveConfiguration();
+                }
+            }
+        }
+
+        Hint(L.FontHint(chosen));
+        if (chosen == ChatFont.ArialNarrow && fonts.ShowsSubstitute)
+            Hint(L.FontSubstituteHint);
+    }
+
     private void DrawLanguage()
     {
         Theme.Heading(L.LanguageHeading);
@@ -422,8 +448,7 @@ public sealed class SettingsWindow : ThemedWindow
         Hint(L.GameLookHint);
         Toggle(L.CompactLook, configuration.CompactLook, v => configuration.CompactLook = v);
         Hint(configuration.GameLook ? L.CompactLookGameHint : L.CompactLookHint);
-        Toggle(L.SharpFont, configuration.SharpFont, v => configuration.SharpFont = v);
-        Hint(L.SharpFontHint);
+        DrawFont();
         Hint(L.FontSizeHint);
         Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
         Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);

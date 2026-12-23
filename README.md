@@ -41,6 +41,7 @@
 - Your own tabs and channels, with an optional sound when someone mentions you.
 - Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land here.
 - Hover a linked item to see what it is.
+- Pick the chat font, including Arial Narrow as in WoW. If you do not have it, a [nearly identical free font](RpCompanion/fonts/README-TeX-Gyre-Heros.txt) steps in.
 
 **People**
 - The snooper includes earlier messages. Pin it to stay with one person.
