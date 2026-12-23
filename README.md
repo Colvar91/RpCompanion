@@ -1,96 +1,56 @@
 <p align="center">
-  <img src="docs/banner-en-2.webp" alt="RP Companion – Your story, your voice" width="900">
+  <img src="docs/readme-hero-1.webp" alt="RP Companion – Your story, your voice" width="820">
 </p>
 
 <p align="center">
-  <b>A chat window for roleplayers in Final Fantasy XIV.</b><br>
-  It colours your roleplay as you type, sends long posts in one go and keeps your scene in focus.<br>
-  A <a href="https://goatcorp.github.io/">Dalamud</a> plugin.
+  <b>The chat window for roleplayers in Final Fantasy XIV.</b><br>
+  A <a href="https://goatcorp.github.io/">Dalamud</a> plugin in English, German, French and Japanese.
 </p>
 
 <p align="center">
-  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
-  <a href="#installation"><b>Installation</b></a> &nbsp;·&nbsp;
-  <a href="#commands"><b>Commands</b></a> &nbsp;·&nbsp;
-  <a href="#good-to-know"><b>Good to know</b></a> &nbsp;·&nbsp;
-  <a href="https://discord.gg/qP6JB7nsZZ"><b>Discord</b></a> &nbsp;·&nbsp;
-  <a href="https://ko-fi.com/colvar"><b>Support on Ko-fi</b></a>
+  <a href="#installation"><img src="docs/readme-button-install-1.webp" alt="Install" width="190"></a>&nbsp;
+  <a href="https://discord.gg/qP6JB7nsZZ"><img src="docs/readme-button-discord-1.webp" alt="Discord" width="190"></a>&nbsp;
+  <a href="https://ko-fi.com/colvar"><img src="docs/readme-button-kofi-1.webp" alt="Support on Ko-fi" width="190"></a>
 </p>
-
-<p align="center">
-  <img src="docs/chat-en-5.webp" alt="Animated preview in five chapters: a long emote in the writing window, mentions, tells and item tooltips, the snooper and scenes, party dividers with a coloured battle log, and hidden names" width="800">
-  <br>
-  <sub>Illustrated previews with fictional characters</sub>
-</p>
-
-> [!NOTE]
-> **Early version.** Much of it has seen little testing in game. Please report bugs on
-> [Discord](https://discord.gg/qP6JB7nsZZ) or as an
-> [issue](https://github.com/Colvar91/RpCompanion/issues). Questions and ideas are welcome there too.
 
 ## Features
 
-### Write freely
-
-The writing window wraps your text and colours it while you type: emotes in orange, speech in
-white, `*actions*`, `<actions>` and `[actions]` marked – the last one handy for emotes in party
-chat. Each marker can have its own colour, the markers can be hidden so only the colours stay,
-and tabs such as your FC or party can stay plain. Posts of up to 10,000 characters are sent with a single
-press of Enter. The splitter plans the whole post at once and cuts where it reads best, even for players
-without the plugin: at the end of a sentence or between an action and speech, never inside an
-auto-translate phrase, a placeholder like `<t>` or an emoji, and without leaving a lone word behind. A golden
-line in the writing window shows where. If you like, each part ends with `…` or is numbered `(1/3)`.
-In the chat they appear as one block again, without the marks.
-
 <p align="center">
-  <img src="docs/feature-writing.webp" alt="The writing window colours a long emote as it is typed and shows that it will be sent as two messages" width="800">
+  <img src="docs/readme-write-1.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
+  <img src="docs/readme-tells-1.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
+  <img src="docs/readme-snooper-1.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
+  <img src="docs/readme-scene-1.webp" alt="Just your scene: roleplay partners are marked, and one click hides everyone else" width="408">
+  <img src="docs/readme-range-1.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
+  <img src="docs/readme-names-1.webp" alt="Ready for screenshots: every other name becomes a stand-in such as Person A, also inside the text" width="408">
+  <img src="docs/readme-party-1.webp" alt="Party and combat: a line marks a new duty and party, followed by a battle log in colour" width="408">
+  <img src="docs/readme-look-1.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="820">
 </p>
 
-### Your chat, your way
+<p align="center"><sub>Illustrated previews with fictional characters</sub></p>
 
-- Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land in this window
-- Your own tabs and channels, and a tab for each tell conversation
-- Messages that mention you stand out, with an optional sound
-- Hover a linked item to see what it is
-- Auto-translate phrases: type a word and press Tab. Commands are suggested and explained as you type `/`
-- Looks like the game's own chat if you like: dark and see-through, the tabs at the bottom
+<details>
+<summary><b>All the details</b></summary>
 
-<p align="center">
-  <img src="docs/feature-chat.webp" alt="Chat tabs with a tell conversation, an item tooltip and a highlighted mention" width="800">
-</p>
+**Writing**
+- Marks `*actions*`, `<actions>` and `[actions]`, each in its own colour if you like. The markers can be hidden so only the
+  colours stay, and tabs such as your FC or party can stay plain.
+- Long posts are cut where they read best, even for players without the plugin. If you like, each part ends with `…` or is numbered `(1/3)`.
+- Auto-translate phrases: type a word and press Tab. Commands are explained as you type `/`.
 
-### Scenes and the snooper
+**Chat**
+- Your own tabs and channels, with an optional sound when someone mentions you.
+- Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land here.
+- Hover a linked item to see what it is.
 
-- **Snooper:** a window docked above the chat that shows only what your target says and does,
-  earlier messages included. Pin it to stay with that person.
-- **Scenes:** mark your roleplay partners and hide everyone else in public channels.
-- **Chat range:** only see say, yell, shout and emotes from people within a radius you choose.
-  A circle around your character shows the range while you adjust it, or all the time if you like.
+**People**
+- The snooper includes earlier messages. Pin it to stay with one person.
+- Scenes hide others in public channels only. The chat range covers say, yell, shout and emotes.
+- Your own name stays when you hide names.
 
-<p align="center">
-  <img src="docs/feature-scenes.webp" alt="The snooper above the chat follows one person; in the chat, scene partners are marked and a stranger is hidden" width="800">
-</p>
+**Combat**
+- Damage, healing, buffs and more, each colour adjustable.
 
-### Party and combat
-
-- A divider in the party history whenever a new party forms or you enter a duty
-- A coloured battle log for damage, healing, buffs and more, each colour adjustable
-
-<p align="center">
-  <img src="docs/feature-party.webp" alt="A divider for a new duty and party, followed by party chat and a coloured battle log" width="800">
-</p>
-
-### Ready for screenshots
-
-Hide every name with one click. Other players get stand-in names such as "Person A": in the chat,
-inside the text and in the snooper. Your own name stays.
-
-<p align="center">
-  <img src="docs/feature-names.webp" alt="All names replaced by stand-in names, in the chat, inside an emote and in the snooper" width="800">
-</p>
-
-The interface is available in **English, German, French and Japanese**. Everything else is
-listed on the changelog page in the plugin's settings.
+</details>
 
 ## Installation
 
@@ -105,25 +65,22 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 
 3. Open `/xlplugins`, search for **RP Companion** and install it.
 
+| Command     | Effect                        |
+|-------------|-------------------------------|
+| `/rpchat`   | Open or close the chat window |
+| `/rpsnoop`  | Show or hide the snooper      |
+| `/rpconfig` | Settings                      |
+
 > [!IMPORTANT]
-> **Installed through the shared list `Colvar91/PluginRepo`?** That list is no longer updated.
-> To keep getting updates, delete RP Companion in `/xlplugins`, replace the shared link with the one
-> above, then install RP Companion again. Your settings stay. If you only remove the shared link,
-> Dalamud stops loading the plugin.
-
-## Commands
-
-| Command     | Effect                          |
-|-------------|---------------------------------|
-| `/rpchat`   | Open or close the chat window   |
-| `/rpsnoop`  | Show or hide the snooper        |
-| `/rpconfig` | Settings                        |
+> **Installed through the shared list `Colvar91/PluginRepo`?** It is no longer updated. Delete
+> RP Companion in `/xlplugins`, replace the shared link with the one above and install it again.
+> Your settings stay.
 
 ## Good to know
 
-- Third-party tools are not permitted by the FINAL FANTASY XIV terms of service.
-  Use this plugin at your own risk.
-- A long message is sent as several messages with short pauses after a single press
-  of Enter. You can cancel sending. Please be considerate of others in public channels.
-- This plugin is not part of the official Dalamud repository and is not affiliated
-  with Square Enix.
+- **Early version:** much of it has seen little testing in game. Bugs, questions and ideas are welcome on
+  [Discord](https://discord.gg/qP6JB7nsZZ) or as an [issue](https://github.com/Colvar91/RpCompanion/issues).
+- Third-party tools are not permitted by the FINAL FANTASY XIV terms of service. Use this plugin at your own risk.
+- Long posts go out as several messages with short pauses, and you can cancel sending. Please be considerate
+  in public channels.
+- Not part of the official Dalamud repository and not affiliated with Square Enix.
