@@ -90,6 +90,22 @@ public sealed class SettingsPages(
         ui.Note(L.SplitPointsHint);
     }
 
+    /// <summary>Geflüstertes in eigenen Fenstern statt im Chat.</summary>
+    public void DrawMessenger(SettingsUi ui)
+    {
+        using var card = ui.BeginCard(FontAwesomeIcon.Comments, L.MessengerTitle);
+        ui.Toggle(L.UseMessenger, configuration.Messenger, v => configuration.Messenger = v, L.UseMessengerHint);
+
+        using var more = ui.BeginReveal("messenger", configuration.Messenger);
+        if (!more.Visible)
+            return;
+
+        ui.Toggle(
+            L.MessengerWaits, configuration.MessengerWaitsInCombat, v => configuration.MessengerWaitsInCombat = v,
+            L.MessengerWaitsHint);
+        ui.Note(L.MessengerNote);
+    }
+
     public void DrawMentions(SettingsUi ui)
     {
         using (ui.BeginCard(FontAwesomeIcon.At, L.OwnNameHeading))

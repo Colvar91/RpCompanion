@@ -29,6 +29,7 @@ GameLookTests.Run();
 ChatRangeTests.Run();
 SplitterIntelligenceTests.Run();
 SettingsWindowTests.Run();
+MessengerTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

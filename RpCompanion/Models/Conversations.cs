@@ -2,7 +2,10 @@ using Dalamud.Game.Text;
 
 namespace RpCompanion.Models;
 
-/// <summary>Ein Flüstergespräch mit einer Person, dargestellt als eigener, nicht gespeicherter Tab.</summary>
+/// <summary>
+/// Ein Flüstergespräch mit einer Person: ein eigener, nicht gespeicherter Tab im Chat oder,
+/// mit dem Messenger, ein eigenes Fenster.
+/// </summary>
 public sealed class Conversation
 {
     public Conversation(string name, string? world, long seenId)
@@ -22,10 +25,65 @@ public sealed class Conversation
 
     public string? World { get; private set; }
 
+    /// <summary>Nummer der Heimatwelt, 0 solange sie unbekannt ist.</summary>
+    public uint WorldId { get; private set; }
+
     public ChatTab Tab { get; }
 
-    /// <summary>Alles danach gilt beim Aufgehen des Tabs als ungelesen.</summary>
-    public long SeenId { get; }
+    /// <summary>Alles danach gilt beim Aufgehen als ungelesen.</summary>
+    public long SeenId { get; set; }
+
+    /// <summary>Messenger: Das Fenster ist aufgeklappt.</summary>
+    public bool WindowOpen { get; private set; }
+
+    /// <summary>Messenger: Das Fenster soll von selbst aufgehen, sobald es nicht mehr stört.</summary>
+    public bool Waiting { get; internal set; }
+
+    private bool wantsFocus;
+
+    /// <param name="focus">Auf Wunsch geöffnet, dann kann man gleich schreiben.</param>
+    public void OpenWindow(bool focus)
+    {
+        WindowOpen = true;
+        Waiting = false;
+        wantsFocus |= focus;
+    }
+
+    /// <summary>Klappt das Fenster zu; das Gespräch bleibt in der Liste.</summary>
+    public void Minimize()
+    {
+        WindowOpen = false;
+        Waiting = false;
+        wantsFocus = false;
+    }
+
+    /// <summary>Liefert einmalig, ob die Eingabe den Fokus bekommen soll.</summary>
+    public bool TakeFocus()
+    {
+        var wanted = wantsFocus;
+        wantsFocus = false;
+        return wanted;
+    }
+
+    /// <summary>
+    /// Die kurzen Namen vor den Nachrichten im Messenger: Vornamen, außer beide heißen gleich.
+    /// </summary>
+    /// <param name="shorten">Falsch für Decknamen wie "Person A".</param>
+    public static (string Me, string Other) Speakers(string me, string other, bool shorten)
+    {
+        var myFirst = me.Split(' ')[0];
+        var otherFirst = shorten ? other.Split(' ')[0] : other;
+        return myFirst == otherFirst ? (me, other) : (myFirst, otherFirst);
+    }
+
+    /// <summary>Schrift, RP-Farben und Abstand wie im Tab, der sonst das Geflüsterte zeigt.</summary>
+    public void StyleLike(IReadOnlyList<ChatTab> tabs)
+    {
+        var tells = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell) ?? tabs[0];
+        Tab.FontSize = tells.FontSize;
+        Tab.RpColors = tells.RpColors;
+        Tab.MessageGap = tells.MessageGap;
+    }
 
     public string FullName => World is { Length: > 0 } ? $"{Name} ({World})" : Name;
 
@@ -41,8 +99,11 @@ public sealed class Conversation
         _ => false,
     };
 
-    public void LearnWorld(string? world)
+    public void LearnWorld(string? world, uint worldId = 0)
     {
+        if (worldId != 0)
+            WorldId = worldId;
+
         if (World is not null || world is not { Length: > 0 })
             return;
 
@@ -57,14 +118,18 @@ public sealed class Conversation
 /// <summary>Die offenen Flüstergespräche in der Reihenfolge, in der sie aufgegangen sind.</summary>
 public sealed class ConversationList
 {
+    // Mehr Fenster gehen nicht von selbst auf; der Rest steht in der Liste.
+    public const int MaxPopUps = 6;
+
     private readonly List<Conversation> open = [];
     private long processedId;
     private (IReadOnlyList<ChatEntry>? Entries, int Count) processed;
 
     public IReadOnlyList<Conversation> Open => open;
 
-    /// <summary>Öffnet für jedes neue Flüstern den passenden Tab, auch wieder nach dem Schließen.</summary>
-    public void Update(IReadOnlyList<ChatEntry> entries)
+    /// <summary>Öffnet für jedes neue Flüstern das passende Gespräch, auch wieder nach dem Schließen.</summary>
+    /// <param name="messenger">Neue Gespräche sollen ein Fenster bekommen, siehe <see cref="PopUp"/>.</param>
+    public void Update(IReadOnlyList<ChatEntry> entries, bool messenger = false)
     {
         // Ohne neue Nachrichten ist es dieselbe Liste wie im Bild davor.
         if (ReferenceEquals(processed.Entries, entries) && processed.Count == entries.Count)
@@ -88,12 +153,33 @@ public sealed class ConversationList
 
             var conversation = open.Find(candidate => candidate.IsWith(entry.SenderName, entry.SenderWorld));
             if (conversation is null)
-                open.Add(new Conversation(entry.SenderName, entry.SenderWorld, entry.LastId - 1));
-            else
-                conversation.LearnWorld(entry.SenderWorld);
+            {
+                conversation = new Conversation(entry.SenderName, entry.SenderWorld, entry.LastId - 1) { Waiting = messenger };
+                open.Add(conversation);
+            }
+
+            conversation.LearnWorld(entry.SenderWorld, entry.SenderWorldId);
         }
 
         processedId = newest;
+    }
+
+    /// <summary>
+    /// Messenger: Klappt die Fenster neuer Gespräche auf. Was man selbst zugeklappt hat, bleibt zu.
+    /// </summary>
+    /// <param name="busy">Etwa im Kampf: Dann warten sie, bis man Zeit hat.</param>
+    public void PopUp(bool busy)
+    {
+        if (busy)
+            return;
+
+        foreach (var conversation in open.Where(conversation => conversation.Waiting))
+        {
+            if (open.Count(other => other.WindowOpen) < MaxPopUps)
+                conversation.OpenWindow(focus: false);
+            else
+                conversation.Waiting = false;
+        }
     }
 
     /// <summary>Öffnet das Gespräch auf Wunsch, ohne dass schon etwas geflüstert wurde.</summary>

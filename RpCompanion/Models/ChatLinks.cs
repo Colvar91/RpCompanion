@@ -98,7 +98,8 @@ public static partial class ChatLinks
     /// Die Links bezogen auf die angezeigte Zeile, samt dem Namen davor, wenn er zu
     /// einem Spieler gehört.
     /// </summary>
-    public static IReadOnlyList<ChatLink> ForLine(ChatEntry entry, string line)
+    /// <param name="speaker">Der Name vorn in der Zeile, wenn es nicht der volle ist, siehe <see cref="ChatLine.Dialog"/>.</param>
+    public static IReadOnlyList<ChatLink> ForLine(ChatEntry entry, string line, string? speaker = null)
     {
         if (!line.EndsWith(entry.Text, StringComparison.Ordinal))
             return [];
@@ -107,6 +108,14 @@ public static partial class ChatLinks
         var links = Shift(entry.Links, offset);
         if (SenderOf(entry) is not { } sender)
             return links;
+
+        // Beim eigenen Geflüsterten nennt das Spiel den Empfänger, vorn steht aber man selbst.
+        if (speaker is not null)
+        {
+            return entry.Type == XivChatType.TellOutgoing
+                ? links
+                : [sender with { Start = 0, Length = speaker.Length }, .. links];
+        }
 
         var at = line.IndexOf(entry.SenderName, StringComparison.Ordinal);
         var length = entry.SenderName.Length;

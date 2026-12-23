@@ -19,27 +19,22 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly SettingsWindow settings;
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
-    private readonly ItemTooltip itemTooltip;
-    private readonly MessageClicks clicks;
+    private readonly HistoryPane history;
     private readonly Scene scene;
     private readonly NameMask mask;
     private readonly ChatRangeControls range;
     private readonly ConversationList conversations = new();
-    private readonly LineHeights lineHeights = new();
 
-    // Spiel-Look: Bildlaufleiste links, Griff oben rechts und was er zuletzt verlangt hat.
-    private readonly GameChrome.Scrollbar scrollbar = new();
+    // Spiel-Look: Griff oben rechts und was er zuletzt verlangt hat.
     private readonly GameChrome.CornerGrip grip = new();
     private (Vector2 Position, Vector2 Size)? resize;
 
-    // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
-    // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
-    private const int MeasuresPerFrame = 100;
     private readonly Func<bool> isLoggedIn;
     private readonly Func<bool> isInCutscene;
+    private readonly Func<bool> isBusy;
     private readonly ChatScreenAreas areas;
 
-    private readonly Dictionary<Guid, TabState> tabStates = [];
+    private readonly Dictionary<Guid, HistoryState> tabStates = [];
     private Guid activeTabId;
     private Guid menuTabId;
     private Guid lastRegularTabId;
@@ -47,27 +42,26 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     // Aus dem Spiel gewünschtes Gespräch, wird beim nächsten Zeichnen geöffnet.
     private (string Name, string? World)? requestedWhisper;
 
-    // Die neueste Nummer zur zuletzt gesehenen Liste; sie ändert sich nur mit einer neuen Liste.
-    private (IReadOnlyList<ChatEntry>? Entries, long Id) latest;
+    // Ob Geflüstertes im vorigen Bild im Messenger stand.
+    private bool messenger;
 
     private long lastDrawTick;
     private long lastTypingTick;
 
     public ChatWindow(
         ChatLogService chatLog,
-        ChatSender chatSender,
         Configuration configuration,
         Action saveConfiguration,
         SettingsWindow settings,
         ChatFonts fonts,
-        ItemTooltip itemTooltip,
-        ChatMenu chatMenu,
-        ChatActions chatActions,
+        HistoryPane history,
+        ChatInputBar inputBar,
         Scene scene,
         NameMask mask,
         CompletionData completionData,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
+        Func<bool> isBusy,
         ChatScreenAreas areas,
         ChatRangeControls range)
         // Der Teil nach ### ist die stabile ImGui-ID, der Titel davor darf sich ändern.
@@ -78,22 +72,20 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.saveConfiguration = saveConfiguration;
         this.settings = settings;
         this.fonts = fonts;
-        this.itemTooltip = itemTooltip;
-        clicks = new MessageClicks(chatMenu, chatActions);
+        this.history = history;
+        this.inputBar = inputBar;
         this.scene = scene;
         this.mask = mask;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
+        this.isBusy = isBusy;
         this.areas = areas;
         this.range = range;
-        var showCommands = () => configuration.ShowCommandHelp;
-        inputBar = new ChatInputBar(chatSender, saveConfiguration, completionData.CreateCompletion(showCommands))
-        {
-            DisplayName = mask.Name,
-        };
+        history.Whisper = player => OpenWhisper(player.Name, player.World);
+        history.Overlay = DrawGrip;
         Editor = new EditorWindow(
             inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas,
-            completionData.CreateCompletion(showCommands), fonts)
+            completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts)
         {
             CompactLook = () => configuration.CompactLook,
         };
@@ -123,6 +115,15 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public Action ToggleSnooper { get; set; } = () => { };
 
+    /// <summary>Die Flüstergespräche; ihre Fenster öffnet <see cref="WhisperWindows"/>.</summary>
+    public ConversationList Conversations => conversations;
+
+    /// <summary>Hier warten Entwürfe von Gesprächen, die gerade kein Fenster haben.</summary>
+    public ChatInputBar Input => inputBar;
+
+    /// <summary>Die Eingabe des Flüsterfensters, in dem man gerade ist; setzt das Plugin.</summary>
+    public Func<ChatInputBar?> FocusedWhisper { get; set; } = () => null;
+
     public bool WantsToReplaceNativeChat => IsOpen && configuration.ReplaceNativeChat;
 
     public bool CanTakeEnter
@@ -137,7 +138,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
     }
 
-    public void FocusInput() => inputBar.Focus();
+    public void FocusInput() => (FocusedWhisper() ?? inputBar).Focus();
 
     /// <summary>Beim Ausloggen: Eingaben und Gespräche vergessen.</summary>
     public void ResetSession()
@@ -154,8 +155,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public void InsertText(string text)
     {
-        // Den Empfänger übernimmt schon der Gesprächs-Tab.
-        if (requestedWhisper is null || !SendChannels.IsTell(text))
+        if (!SendChannels.IsTell(text))
+            (FocusedWhisper() ?? inputBar).Insert(text);
+        else if (configuration.Messenger && SendChannels.TellTarget(text) is { } target)
+            OpenWhisper(target.Name, target.World);
+        // Sonst hat den Empfänger schon der Gesprächs-Tab übernommen.
+        else if (requestedWhisper is null)
             inputBar.Insert(text);
     }
 
@@ -230,9 +235,15 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             lastTypingTick = lastDrawTick;
 
         configuration.EnsureTabs();
-        var tabs = configuration.Tabs;
         var entries = chatLog.GetEntries();
-        conversations.Update(entries);
+        if (messenger != configuration.Messenger)
+            SwitchMessenger();
+
+        conversations.Update(entries, messenger);
+        if (messenger)
+            conversations.PopUp(configuration.MessengerWaitsInCombat && isBusy());
+
+        var tabs = messenger ? ChatTab.WithoutTells(configuration.Tabs) : configuration.Tabs;
 
         if (requestedWhisper is { } request)
         {
@@ -240,7 +251,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             Whisper(request.Name, request.World, entries);
         }
 
-        if (tabs.All(tab => tab.Id != activeTabId) && ConversationOf(activeTabId) is null)
+        if (tabs.All(tab => tab.Id != activeTabId) && TabConversation(activeTabId) is null)
             activeTabId = tabs.Any(tab => tab.Id == lastRegularTabId) ? lastRegularTabId : tabs[0].Id;
 
         mask.Enabled = configuration.HideNames;
@@ -263,8 +274,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             ImGui.SetCursorPosY(ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - ChatTabStrip.Height);
 
         var strip = ChatTabStrip.Draw(
-            tabs, activeTabId, tab => UnreadIn(tab, entries), whispers, scene, mask.Enabled, SnooperOpen(),
-            configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
+            tabs, activeTabId, tab => UnreadIn(tab, entries), messenger ? [] : whispers, messenger ? whispers : null,
+            scene, mask.Enabled, SnooperOpen(), configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
         activeTabId = strip.ActiveId;
         if (Theme.GameLook)
             ImGui.SetCursorPos(top);
@@ -273,7 +284,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         // Tastenkürzel nur, solange hier oder im Schreibfenster gearbeitet wird.
         var step = TabStep();
         if (step != 0 && (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || Editor.IsFocused))
-            SwitchTab(step, tabs, whispers);
+            SwitchTab(step, tabs, messenger ? [] : whispers);
         if (strip.SceneToggled)
             scene.OnlyScene = !scene.OnlyScene;
 
@@ -283,21 +294,16 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (strip.SnooperToggled)
             ToggleSnooper();
 
+        ConversationOf(strip.OpenId)?.OpenWindow(focus: true);
         if (ConversationOf(strip.CloseId) is { } closed)
             Close(closed);
 
-        var conversation = ConversationOf(activeTabId);
+        var conversation = TabConversation(activeTabId);
         var activeTab = conversation?.Tab ?? tabs.First(tab => tab.Id == activeTabId);
         if (conversation is null)
             lastRegularTabId = activeTabId;
         else
-        {
-            // Schrift und RP-Farben wie im Tab, der sonst das Geflüsterte zeigt.
-            var tellTab = tabs.FirstOrDefault(tab => tab.Preset == TabPreset.Tell) ?? tabs[0];
-            conversation.Tab.FontSize = tellTab.FontSize;
-            conversation.Tab.RpColors = tellTab.RpColors;
-            conversation.Tab.MessageGap = tellTab.MessageGap;
-        }
+            conversation.StyleLike(tabs);
 
         if (strip.SettingsRequested)
             settings.Open(SettingsWindow.Page.Chat);
@@ -320,13 +326,15 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         inputBar.Select(activeTab);
         inputBar.ShowPreview = configuration.ShowInputPreview;
         Func<ChatEntry, bool> shows = conversation is null
-            ? entry => activeTab.Shows(entry.Type)
+            ? entry => ShowsIn(activeTab, entry)
             : conversation.Shows;
         var footer = inputBar.HeightFor(activeTab);
         if (Theme.GameLook)
             footer += ChatTabStrip.Height + TabGap;
 
-        DrawMessages(activeTab, shows, entries, footer);
+        var state = StateOf(activeTab, entries);
+        history.Draw(activeTab, state, shows, entries, footer);
+        state.SeenId = history.LatestId(entries);
         FrameTiming.Mark("Verlauf");
         inputBar.HidePreview = Editor.IsOpen;
         inputBar.UseWindow = configuration.UseWritingWindow;
@@ -378,6 +386,16 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             inputBar.Focus();
     }
 
+    /// <summary>Spiel-Look: Der Griff oben rechts liegt im Verlauf, sonst bekäme er die Maus nicht.</summary>
+    private void DrawGrip()
+    {
+        if (Theme.GameLook && !configuration.LockWindow
+            && grip.Draw(DrawnPosition, DrawnSize, new Vector2(320, 200) * ImGuiHelpers.GlobalScale) is { } wanted)
+        {
+            resize = wanted;
+        }
+    }
+
     private void ToggleNames()
     {
         configuration.HideNames = !configuration.HideNames;
@@ -404,7 +422,34 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private Conversation? ConversationOf(Guid tabId) =>
         conversations.Open.FirstOrDefault(conversation => conversation.Tab.Id == tabId);
 
-    private void Close(Conversation conversation)
+    /// <summary>Das Gespräch zu diesem Tab; mit dem Messenger gibt es dafür keine Tabs.</summary>
+    private Conversation? TabConversation(Guid tabId) => messenger ? null : ConversationOf(tabId);
+
+    /// <summary>Mit dem Messenger steht Geflüstertes nur dort und nicht mehr im Chat.</summary>
+    private bool ShowsIn(ChatTab tab, ChatEntry entry) =>
+        tab.Shows(entry.Type)
+        && !(messenger && entry.Type is XivChatType.TellIncoming or XivChatType.TellOutgoing);
+
+    /// <summary>
+    /// Der Messenger wurde ein- oder ausgeschaltet: Laufende Gespräche ziehen um und behalten,
+    /// was schon gelesen ist. Nur das gerade offene bekommt gleich ein Fenster.
+    /// </summary>
+    private void SwitchMessenger()
+    {
+        messenger = configuration.Messenger;
+        foreach (var conversation in conversations.Open)
+        {
+            if (tabStates.Remove(conversation.Tab.Id, out var state))
+                conversation.SeenId = state.SeenId;
+
+            if (messenger && conversation.Tab.Id == activeTabId)
+                conversation.OpenWindow(focus: false);
+            else
+                conversation.Minimize();
+        }
+    }
+
+    public void Close(Conversation conversation)
     {
         conversations.Close(conversation);
         tabStates.Remove(conversation.Tab.Id);
@@ -416,12 +461,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             activeTabId = configuration.Tabs[0].Id;
     }
 
-    private TabState StateOf(ChatTab tab, IReadOnlyList<ChatEntry> entries)
+    private HistoryState StateOf(ChatTab tab, IReadOnlyList<ChatEntry> entries)
     {
         if (!tabStates.TryGetValue(tab.Id, out var state))
         {
             // Ein neuer Tab beginnt ohne ungelesene Nachrichten.
-            state = new TabState { SeenId = LatestId(entries) };
+            state = new HistoryState { SeenId = history.LatestId(entries) };
             tabStates[tab.Id] = state;
         }
 
@@ -434,8 +479,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         return tab.ShowUnread && tab.Id != activeTabId
             ? state.CountUnread(
                 entries,
-                (tab.Channels.Count, scene.Version, RangeFilter),
-                entry => tab.Shows(entry.Type) && !entry.IsDivider && !Hides(entry))
+                (messenger ? -tab.Channels.Count : tab.Channels.Count, scene.Version, history.RangeFilter),
+                entry => ShowsIn(tab, entry) && !entry.IsDivider && !history.Hides(entry))
             : 0;
     }
 
@@ -444,9 +489,13 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (!tabStates.TryGetValue(conversation.Tab.Id, out var state))
         {
             // Anders als bei normalen Tabs zählt die Nachricht, die ihn geöffnet hat.
-            state = new TabState { SeenId = conversation.SeenId };
+            state = new HistoryState { SeenId = conversation.SeenId };
             tabStates[conversation.Tab.Id] = state;
         }
+
+        // Was im Messenger gelesen ist, merkt sich das Gespräch selbst.
+        if (messenger)
+            state.SeenId = conversation.SeenId;
 
         return conversation.Tab.Id != activeTabId
             ? state.CountUnread(
@@ -469,305 +518,17 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Theme.DrawGameBackground(configuration.GameBackgroundOpacity(), fieldTop - ImGui.GetTextLineHeight() / 2);
     }
 
-    private void DrawMessages(
-        ChatTab tab,
-        Func<ChatEntry, bool> shows,
-        IReadOnlyList<ChatEntry> entries,
-        float footerHeight)
-    {
-        // Im Spiel-Look stehen die Nachrichten wie dort so dicht wie die Zeilen in ihnen.
-        using var dense = ImRaii.PushStyle(
-            ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = 0 }, Theme.GameLook);
-
-        var state = StateOf(tab, entries);
-        using (PushMessageGap(tab))
-        {
-            if (state.Following)
-                StayAtEnd(tab, state, shows, entries);
-            else
-                KeepPlace(state, shows, entries);
-        }
-
-        // Von der Bildlaufleiste des Spiel-Looks gewünscht.
-        if (state.ScrollTo is { } target)
-        {
-            ImGuiP.SetNextWindowScroll(new Vector2(-1, target));
-            state.ScrollTo = null;
-        }
-
-        // Im Spiel-Look steht links davon die Bildlaufleiste, wie dort.
-        var gameLook = Theme.GameLook;
-        if (gameLook)
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + GameChrome.Gutter);
-
-        // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
-        using (var child = ImRaii.Child(
-            $"##messages{tab.Id}",
-            new Vector2(0, -footerHeight),
-            true,
-            gameLook ? ImGuiWindowFlags.NoScrollbar : ImGuiWindowFlags.None))
-        {
-            if (child.Success)
-            {
-                using var gap = PushMessageGap(tab);
-                DrawHistory(tab, state, shows, entries);
-            }
-        }
-
-        if (gameLook)
-            DrawScrollbar(state);
-    }
-
-    /// <summary>
-    /// Der im Tab eingestellte Abstand kommt zu dem zwischen den Nachrichten hinzu. Jede Nachricht
-    /// ist eine Zeile für sich, deshalb trennt er Beitrag von Beitrag. Nur für den Verlauf und
-    /// alles, was seine Höhe ausrechnet: Unter ihm soll die Eingabe nicht weiter rutschen.
-    /// </summary>
-    private static IDisposable PushMessageGap(ChatTab tab)
-    {
-        var gap = tab.ValidMessageGap() * ImGuiHelpers.GlobalScale;
-        var spacing = ImGui.GetStyle().ItemSpacing;
-        return ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, spacing with { Y = spacing.Y + gap }, gap > 0);
-    }
-
-    /// <summary>Spiel-Look: die Leiste links neben dem Verlauf, eingestellt auf dessen Stand.</summary>
-    private void DrawScrollbar(TabState state)
-    {
-        if (state.View is not { } view)
-            return;
-
-        var bottom = view.Position.Y + view.Height;
-        var target = scrollbar.Draw(
-            "##scrollbar", view.Position.X - GameChrome.Gutter / 2, view.Position.Y, bottom, view.Scroll, view.MaxScroll, view.Height);
-        if (target is not { } wanted)
-            return;
-
-        state.ScrollTo = wanted;
-        state.Following = wanted >= view.MaxScroll - 1f;
-    }
-
-    private void DrawHistory(ChatTab tab, TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
-    {
-        // Der Griff oben rechts liegt im Verlauf, sonst bekäme er die Maus nicht.
-        if (Theme.GameLook && !configuration.LockWindow
-            && grip.Draw(DrawnPosition, DrawnSize, new Vector2(320, 200) * ImGuiHelpers.GlobalScale) is { } wanted)
-        {
-            resize = wanted;
-        }
-
-        // Wer hochgescrollt hat, soll dort bleiben, alle anderen folgen dem Ende. Nur
-        // eine Bewegung nach oben löst davon: Bricht der Text neu um (Tab zum ersten Mal
-        // offen, Fenstergröße geändert), wächst bloß der Verlauf unter einem.
-        var scroll = ImGui.GetScrollY();
-        if (scroll >= ImGui.GetScrollMaxY() - 1f)
-            state.Following = true;
-        else if (scroll < state.LastScroll - 1f)
-            state.Following = false;
-
-        state.LastScroll = scroll;
-        state.ScrollY = state.Following ? 0 : scroll;
-        state.Drawn = entries;
-        state.View = new HistoryView(ImGui.GetWindowPos(), ImGui.GetWindowHeight(), scroll, ImGui.GetScrollMaxY());
-
-        // Die Schriftgröße gilt nur für den Verlauf dieses Tabs.
-        using var font = fonts.Push(tab.FontSize);
-
-        ChatLink? hoveredLink = null;
-        ChatEntry? hoveredEntry = null;
-
-        var width = ImGui.GetContentRegionAvail().X;
-        var shape = new LineShape(
-            width,
-            ImGui.GetFont(),
-            ImGui.GetFontSize(),
-            configuration.ShowTimestamps,
-            configuration.ShowWorldNames,
-            mask.Enabled,
-            tab.RpColors ? MarkerShape() : 0,
-            Theme.GameLook);
-        state.Shape = shape;
-
-        // 0 = Umbruch am rechten Fensterrand.
-        ImGui.PushTextWrapPos(0f);
-        var budget = MeasuresPerFrame;
-        foreach (var entry in entries)
-        {
-            if (!shows(entry) || Hides(entry))
-                continue;
-
-            // Noch nicht in dieser Form gemessen (andere Breite, Schrift, Zeitstempel): Bis
-            // dahin gilt die alte Höhe, sonst eine Zeile.
-            var exact = lineHeights.TryGet(entry, shape, out var height);
-            if (!exact)
-                height = lineHeights.Previous(entry) ?? ImGui.GetTextLineHeight();
-
-            // Außerhalb des Sichtbaren genügt es, den Platz zu belegen. Ungemessenes kommt
-            // nach und nach dran, Sichtbares immer sofort.
-            if (!ImGui.IsRectVisible(new Vector2(width, height)) && (exact || budget-- <= 0))
-            {
-                ImGui.Dummy(new Vector2(width, height));
-                continue;
-            }
-
-            var top = ImGui.GetCursorScreenPos().Y;
-            var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, tab.RpColors);
-            MarkLine(entry, top);
-            lineHeights.Set(entry, shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
-            if (hit.Hovered || hit.Link is not null)
-            {
-                hoveredEntry = entry;
-                hoveredLink = hit.Link;
-            }
-        }
-
-        ImGui.PopTextWrapPos();
-
-        if (hoveredLink is ItemLink item)
-            itemTooltip.Draw(item.ItemId, item.IsHq);
-
-        clicks.Handle(hoveredEntry, hoveredLink, player => Whisper(player.Name, player.World, entries));
-
-        if (state.Following)
-            ImGui.SetScrollHereY(1f);
-
-        state.SeenId = LatestId(entries);
-    }
-
-    private int MarkerShape()
-    {
-        var shape = 0;
-        foreach (var mark in configuration.HiddenMarkers)
-            shape |= 1 << (int)mark;
-
-        // Ohne eigene Farbe erkennt das Plugin Rede nur in Emotes und lässt sie sonst stehen.
-        return shape != 0 && ChatColors.QuotesEverywhere ? shape | 1 : shape;
-    }
-
-    /// <summary>
-    /// Kommt etwas Neues, während die Ansicht am Ende steht, wird es vorab gemessen und
-    /// gleich ans neue Ende gescrollt. Sonst stünde der Text für ein Bild falsch: Fällt bei
-    /// vollem Verlauf oben eine lange Nachricht weg, klaffte unten kurz eine Lücke. Vor dem
-    /// Öffnen des Scrollbereichs aufrufen.
-    /// </summary>
-    private void StayAtEnd(ChatTab tab, TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
-    {
-        // Wer gerade am Mausrad dreht, scrollt selbst.
-        if (state.Drawn.Count == 0 || ReferenceEquals(state.Drawn, entries) || ImGui.GetIO().MouseWheel != 0)
-            return;
-
-        var shown = entries.Where(entry => shows(entry) && !Hides(entry)).ToList();
-        var fresh = shown.Where(entry => lineHeights.Previous(entry) is null).Take(MeasuresPerFrame).ToList();
-        if (fresh.Count > 0)
-        {
-            using var font = fonts.Push(tab.FontSize);
-            HiddenLayout.Run(state.Shape.Width, () =>
-            {
-                ImGui.PushTextWrapPos(0f);
-                foreach (var entry in fresh)
-                {
-                    var top = ImGui.GetCursorScreenPos().Y;
-                    ChatMessageRenderer.Draw(
-                        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, tab.RpColors);
-                    lineHeights.Set(
-                        entry, state.Shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
-                }
-
-                ImGui.PopTextWrapPos();
-            });
-        }
-
-        // Dieselben Höhen wie gleich beim Zeichnen; ImGui begrenzt den Scrollstand aufs Ende.
-        var spacing = ImGui.GetStyle().ItemSpacing.Y;
-        var total = shown.Sum(entry => (lineHeights.Previous(entry) ?? state.Shape.FontSize) + spacing) - spacing;
-        if (total <= 0)
-            return;
-
-        ImGui.SetNextWindowContentSize(new Vector2(0, total));
-        ImGuiP.SetNextWindowScroll(new Vector2(-1, total));
-    }
-
-    /// <summary>
-    /// Fallen oben alte Nachrichten weg, rückt die Ansicht mit. Vor dem Öffnen des
-    /// Scrollbereichs aufrufen, sonst springt der Text für ein Bild.
-    /// </summary>
-    private void KeepPlace(TabState state, Func<ChatEntry, bool> shows, IReadOnlyList<ChatEntry> entries)
-    {
-        // Am Ende (0) folgt die Ansicht ohnehin den neuen Nachrichten.
-        if (state.ScrollY <= 0 || ReferenceEquals(state.Drawn, entries))
-            return;
-
-        var spacing = ImGui.GetStyle().ItemSpacing.Y;
-        var removed = ScrollAnchor.RemovedAbove(
-            state.Drawn,
-            entries,
-            entry => shows(entry) && !Hides(entry) && lineHeights.TryGet(entry, state.Shape, out var height)
-                ? height + spacing
-                : 0,
-            state.ScrollY);
-
-        if (removed > 0)
-            ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
-    }
-
-    /// <summary>
-    /// Die Szene oder die Reichweite blendet die Nachricht aus. Personen der Szene hört man
-    /// auch von weiter weg: Mit ihnen spielt man gerade.
-    /// </summary>
-    private bool Hides(ChatEntry entry) =>
-        scene.Hides(entry)
-        || (configuration.LimitChatRange && ChatRange.IsBeyond(entry, configuration.ChatRangeYalms)
-            && !scene.IsMember(entry));
-
-    /// <summary>Ändert sich, sobald die Reichweite anders entscheidet; 0 ohne Reichweite.</summary>
-    private int RangeFilter => configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : 0;
-
-    /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
-    private void MarkLine(ChatEntry entry, float top)
-    {
-        var mention = entry.IsMention && configuration.HighlightMentions;
-        if (!mention && !scene.IsMember(entry))
-            return;
-
-        var scale = ImGuiHelpers.GlobalScale;
-        var (inset, thickness) = Theme.Compact ? (scale, 2 * scale) : (2 * scale, 3 * scale);
-        var left = ImGui.GetWindowPos().X + inset;
-        var bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
-        var color = mention ? Theme.Gold : Theme.Accent;
-        var draw = ImGui.GetWindowDrawList();
-
-        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + thickness, bottom), ImGui.GetColorU32(color));
-
-        if (mention)
-        {
-            var right = ImGui.GetWindowPos().X + ImGui.GetWindowSize().X;
-            draw.AddRectFilled(
-                new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(color with { W = 0.12f }));
-        }
-    }
-
-    private Vector4? ColorOf(ChatLink link) => link switch
-    {
-        ItemLink item => itemTooltip.ColorOf(item.ItemId, item.IsHq),
-        UrlLink => new Vector4(0.55f, 0.75f, 1f, 1f),
-        MapLink or PartyLink => Theme.Gold,
-        // Namen behalten die Farbe ihrer Zeile.
-        _ => null,
-    };
-
     private void Whisper(string name, string? world, IReadOnlyList<ChatEntry> entries)
     {
-        activeTabId = conversations.OpenWith(name, world, LatestId(entries)).Tab.Id;
+        var conversation = conversations.OpenWith(name, world, history.LatestId(entries));
+        if (messenger)
+        {
+            conversation.OpenWindow(focus: true);
+            return;
+        }
+
+        activeTabId = conversation.Tab.Id;
         inputBar.Focus();
-    }
-
-    // Ein weiter oben stehender Block kann den neuesten Teil enthalten.
-    private long LatestId(IReadOnlyList<ChatEntry> entries)
-    {
-        if (!ReferenceEquals(latest.Entries, entries))
-            latest = (entries, entries.Count > 0 ? entries.Max(entry => entry.LastId) : 0);
-
-        return latest.Id;
     }
 
     private void DrawOptions()
@@ -793,6 +554,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         // Geöffnet wird außerhalb dieses Menüs, sonst hinge das neue daran und schlösse mit ihm.
         if (ImGui.Selectable(L.ChatRangeMenu))
             rangeRequested = true;
+
+        if (ImGui.Selectable(configuration.Messenger ? L.MessengerOff : L.MessengerOn))
+        {
+            configuration.Messenger = !configuration.Messenger;
+            saveConfiguration();
+        }
 
         if (ImGui.Selectable(configuration.HideNames ? L.ShowNames : L.HideNamesShort))
             ToggleNames();
@@ -822,56 +589,4 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         range.Draw();
         range.ShowCircle();
     }
-
-    /// <summary>Nicht gespeicherter Zustand je Tab.</summary>
-    private sealed class TabState
-    {
-        /// <summary>Neueste Nachricht, als der Tab zuletzt sichtbar war.</summary>
-        public long SeenId { get; set; }
-
-        /// <summary>Die Ansicht bleibt bei der neuesten Nachricht.</summary>
-        public bool Following { get; set; } = true;
-
-        /// <summary>Scrollstand im vorigen Bild, um ein Hochscrollen zu bemerken.</summary>
-        public float LastScroll { get; set; }
-
-        /// <summary>Scrollstand beim letzten Zeichnen, 0 wenn am Ende.</summary>
-        public float ScrollY { get; set; }
-
-        /// <summary>Lage und Scrollstand des Verlaufs in diesem Bild, für die Bildlaufleiste.</summary>
-        public HistoryView? View { get; set; }
-
-        /// <summary>Scrollstand, den die Bildlaufleiste fürs nächste Bild verlangt.</summary>
-        public float? ScrollTo { get; set; }
-
-        /// <summary>Die damals gezeichneten Nachrichten und womit ihre Höhe gemessen wurde.</summary>
-        public IReadOnlyList<ChatEntry> Drawn { get; set; } = [];
-
-        public LineShape Shape { get; set; }
-
-        // Das letzte Ergebnis von CountUnread und wofür es gilt.
-        private IReadOnlyList<ChatEntry>? countedEntries;
-        private (long SeenId, (int, int, int) Filter) countedFor;
-        private int unread;
-
-        /// <summary>
-        /// Zählt Ungelesenes nur neu, wenn sich etwas geändert hat, statt in jedem Bild den
-        /// ganzen Verlauf durchzugehen.
-        /// </summary>
-        /// <param name="filter">Ändert sich, sobald <paramref name="counts"/> anders entscheidet.</param>
-        public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int, int) filter, Func<ChatEntry, bool> counts)
-        {
-            if (!ReferenceEquals(countedEntries, entries) || countedFor != (SeenId, filter))
-            {
-                countedEntries = entries;
-                countedFor = (SeenId, filter);
-                unread = entries.Count(entry => entry.LastId > SeenId && counts(entry));
-            }
-
-            return unread;
-        }
-    }
 }
-
-/// <summary>Wo der Verlauf steht und wie weit er gescrollt ist.</summary>
-public readonly record struct HistoryView(Vector2 Position, float Height, float Scroll, float MaxScroll);

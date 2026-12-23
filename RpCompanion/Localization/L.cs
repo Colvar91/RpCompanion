@@ -61,6 +61,57 @@ public static class L
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 
+    public static string MessengerTitle => T("Messenger", "Messenger", "Messagerie", "メッセンジャー");
+
+    public static string AboutMessengerPage => T(
+        "Geflüstertes in eigenen Fenstern statt im Chat.",
+        "Tells in their own windows instead of the chat.",
+        "Les messages privés dans leurs propres fenêtres, hors du chat.",
+        "Tellをチャットではなく専用ウィンドウに表示します。");
+
+    public static string UseMessenger => T(
+        "Messenger benutzen", "Use the messenger", "Utiliser la messagerie", "メッセンジャーを使う");
+
+    public static string UseMessengerHint => T(
+        "Jede Person, mit der du flüsterst, bekommt ein eigenes Fenster mit Verlauf und Antwortzeile. Im Chatfenster steht Geflüstertes dann nicht mehr.",
+        "Everyone you exchange tells with gets a window of their own with history and a reply line. Tells no longer show in the chat window.",
+        "Chaque personne avec qui vous échangez des messages privés a sa propre fenêtre, avec historique et ligne de réponse. Ils n'apparaissent plus dans la fenêtre de chat.",
+        "Tellの相手ごとに、履歴と返信欄のある専用ウィンドウが開きます。Tellはチャットウィンドウに表示されなくなります。");
+
+    public static string MessengerWaits => T(
+        "Im Kampf und in Inhalten nicht aufklappen", "Don't pop up in combat or duties",
+        "Ne pas s'ouvrir en combat ni en mission", "戦闘中とコンテンツ中は自動で開かない");
+
+    public static string MessengerWaitsHint => T(
+        "Neue Gespräche zählt dann nur der Knopf im Chat. Die Fenster gehen danach auf.",
+        "New conversations then only show as a number on the button in the chat. Their windows open afterwards.",
+        "Les nouvelles conversations sont alors seulement comptées sur le bouton du chat. Leurs fenêtres s'ouvrent ensuite.",
+        "新しい会話はチャットのボタンに件数だけ表示され、終わった後にウィンドウが開きます。");
+
+    public static string MessengerNote => T(
+        "Der Knopf mit den Sprechblasen in der Tab-Leiste zeigt alle Gespräche. Der Strich oben im Fenster klappt es zu, das Kreuz beendet das Gespräch.",
+        "The button with the speech bubbles in the tab bar lists all conversations. The dash at the top of a window minimizes it, the cross ends the conversation.",
+        "Le bouton aux bulles dans la barre d'onglets affiche toutes les conversations. Le tiret en haut d'une fenêtre la réduit, la croix ferme la conversation.",
+        "タブバーの吹き出しボタンですべての会話を表示します。ウィンドウ上部の横線で最小化、×で会話を閉じます。");
+
+    public static string MessengerOn => T(
+        "Messenger einschalten", "Turn on the messenger", "Activer la messagerie", "メッセンジャーをオンにする");
+
+    public static string MessengerOff => T(
+        "Messenger ausschalten", "Turn off the messenger", "Désactiver la messagerie", "メッセンジャーをオフにする");
+
+    public static string NoConversations => T(
+        "Noch keine Gespräche. Rechtsklick auf einen Namen im Chat, dann „Flüstern“.",
+        "No conversations yet. Right-click a name in the chat, then \"Tell\".",
+        "Aucune conversation. Clic droit sur un nom dans le chat, puis « Privé ».",
+        "会話はまだありません。チャットの名前を右クリックして「Tell」を選んでください。");
+
+    public static string You => T("Du", "You", "Vous", "自分");
+
+    public static string PersonActions => T("Aktionen", "Actions", "Actions", "操作");
+
+    public static string MinimizeConversation => T("Zuklappen", "Minimize", "Réduire", "最小化");
+
     public static string KeepInputFocus => T(
         "Nach dem Senden im Eingabefeld bleiben", "Stay in the input field after sending",
         "Rester dans le champ de saisie après l'envoi", "送信後も入力欄にとどまる");

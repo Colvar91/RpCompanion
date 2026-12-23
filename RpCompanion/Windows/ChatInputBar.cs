@@ -10,8 +10,12 @@ using RpCompanion.Services;
 
 namespace RpCompanion.Windows;
 
-/// <summary>Die Eingabezeile: Kanalwahl, mitfärbendes Textfeld und Byte-Zähler.</summary>
-public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration, InputCompletion completion)
+/// <summary>
+/// Die Eingabezeile: Kanalwahl, mitfärbendes Textfeld und Byte-Zähler. Jedes Fenster hat
+/// seine eigene; durch Gesendetes blättert man in allen gemeinsam.
+/// </summary>
+public sealed class ChatInputBar(
+    ChatSender chatSender, Action saveConfiguration, InputCompletion completion, InputHistory history)
 {
     // In Bytes: reicht für 10000 Zeichen auch mit Umlauten und Sonderzeichen.
     private const int InputBufferSize = MessageSplitter.MaxInputChars * 4;
@@ -31,7 +35,6 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     // Ob der Text breiter als das Eingabefeld ist (Stand des letzten Frames).
     private bool overflows;
 
-    private readonly InputHistory history = new();
     private readonly SuggestionKeys suggestionKeys = new(completion);
 
     // Nach einem Klick in die Liste ist das Feld kurz verlassen; so viele Bilder bleibt sie offen.
@@ -62,9 +65,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
         return ImGui.GetFrameHeightWithSpacing()
-            + (Theme.GameLook ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
+            + (Theme.GameLook && ShowChannel ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
             + ErrorHeight()
-            + (chatSender.IsSending ? ImGui.GetFrameHeightWithSpacing() : 0)
+            + (chatSender.IsSendingFor(this) ? ImGui.GetFrameHeightWithSpacing() : 0)
             + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
     }
 
@@ -118,6 +121,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     /// <summary>Die Vorschau über der Eingabe ist in den Einstellungen eingeschaltet.</summary>
     public bool ShowPreview { get; set; } = true;
+
+    /// <summary>Der Knopf mit dem Kanal; ein Flüsterfenster zeigt schon oben, an wen es geht.</summary>
+    public bool ShowChannel { get; init; } = true;
 
     /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
     public bool UseWindow { get; set; }
@@ -176,7 +182,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     /// <summary>Holt den Entwurf, der zum Tab gehört. Vor dem Zeichnen aufrufen.</summary>
     public void Select(ChatTab tab)
     {
-        var key = SendChannels.IsTell(tab.SendCommand) ? tab.SendCommand : string.Empty;
+        var key = KeyOf(tab);
 
         // Wird die Welt erst später bekannt, ändert sich der Befehl: den Entwurf mitnehmen.
         if (keyOfTab.TryGetValue(tab.Id, out var previous) && previous != key
@@ -194,6 +200,37 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         parkedDrafts.Remove(key);
         draftKey = key;
         error = null;
+    }
+
+    private static string KeyOf(ChatTab tab) =>
+        SendChannels.IsTell(tab.SendCommand) ? tab.SendCommand : string.Empty;
+
+    /// <summary>
+    /// Ein Gespräch wechselt das Fenster: Der Entwurf zieht mit um, ebenso was von einem noch
+    /// laufenden Versand zurückkommt.
+    /// </summary>
+    public void HandOver(ChatTab tab, ChatInputBar other)
+    {
+        HandleSendResult();
+        var key = keyOfTab.GetValueOrDefault(tab.Id, KeyOf(tab));
+        keyOfTab.Remove(tab.Id);
+        other.keyOfTab[tab.Id] = key;
+
+        var draft = DraftOf(key);
+        SetDraft(key, string.Empty);
+        if (other.DraftOf(key).Length == 0)
+            other.SetDraft(key, draft);
+        else
+            history.Add(draft);
+
+        if (sentFrom == key && chatSender.Reassign(this, other))
+            other.sentFrom = key;
+
+        if (pendingSend is { } pending && pending.Draft == key && other.pendingSend is null)
+            (pendingSend, other.pendingSend) = (null, pending);
+
+        if (key == draftKey)
+            error = null;
     }
 
     private void Rekey(string from, string to)
@@ -237,7 +274,8 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
             Theme.Wrapped(error);
         }
 
-        DrawChannelButton(tab);
+        if (ShowChannel)
+            DrawChannelButton(tab);
 
         var split = SplitFor(tab);
         var counter = CounterFor(tab);
@@ -245,7 +283,9 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt.
         var showCounter = input.Length >= 200 || split.Parts.Count > 1;
 
-        ImGui.SameLine();
+        if (ShowChannel)
+            ImGui.SameLine();
+
         ImGui.SetNextItemWidth(
             showCounter ? -(ImGui.CalcTextSize(counter).X + ImGui.GetStyle().ItemSpacing.X) : -1f);
 
@@ -374,7 +414,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     private void DrawProgress()
     {
-        if (!chatSender.IsSending)
+        if (!chatSender.IsSendingFor(this))
             return;
 
         if (ImGui.Button(L.Cancel))
@@ -694,8 +734,11 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         // Geflüstertes samt Empfänger merken, damit es beim Zurückblättern privat bleibt.
         history.Add(SendChannels.IsTell(tab.SendCommand) ? message : input);
 
-        sentFrom = draftKey;
-        pendingSend = (input, draftKey, chatSender.SendAsync(message));
+        // Läuft noch ein Versand, wird dieser hier abgelehnt; ein Abbruch gehört dann zum alten.
+        if (!chatSender.IsSendingFor(this))
+            sentFrom = draftKey;
+
+        pendingSend = (input, draftKey, chatSender.SendAsync(message, this));
         input = string.Empty;
 
         // Erst nach dem Loslassen von Enter, siehe IsEnterHeld.
@@ -707,7 +750,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
 
     private void HandleSendResult()
     {
-        if (chatSender.TakeAbort() is { } abort)
+        if (chatSender.TakeAbort(this) is { } abort)
         {
             error = abort.Reason;
 

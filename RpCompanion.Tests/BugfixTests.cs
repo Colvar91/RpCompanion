@@ -140,7 +140,7 @@ public static class BugfixTests
 
     private static void WhisperDraftSurvivesWorld()
     {
-        var bar = new ChatInputBar(null!, () => { }, CompletionTests.Create());
+        var bar = new ChatInputBar(null!, () => { }, CompletionTests.Create(), new InputHistory());
         var say = new ChatTab();
         var conversation = new Conversation("Aria Wind", null, 0);
 

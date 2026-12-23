@@ -17,6 +17,9 @@ public static class ChatMessageRenderer
     /// <summary>Diese RP-Zeichen im Verlauf weglassen; dieselbe Sammlung wie in den Einstellungen.</summary>
     public static IReadOnlySet<RpMark> HiddenMarkers { get; set; } = new HashSet<RpMark>();
 
+    /// <param name="speaker">
+    /// Im Messenger der kurze Name vor der Nachricht; Eigenes bekommt dort einen helleren Ton.
+    /// </param>
     /// <returns>Ob die Maus auf der Zeile steht und dabei auf welchem Link.</returns>
     public static LineHit Draw(
         ChatEntry entry,
@@ -24,7 +27,8 @@ public static class ChatMessageRenderer
         bool showWorld,
         Func<ChatLink, Vector4?> linkColor,
         NameMask? mask = null,
-        bool rpColors = true)
+        bool rpColors = true,
+        string? speaker = null)
     {
         if (entry.IsDivider)
             return new LineHit(DrawDivider(entry, showTimestamp), null);
@@ -32,12 +36,16 @@ public static class ChatMessageRenderer
         var original = entry;
         entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
 
+        var baseColor = ChatColors.Of(entry.Type);
+        if (speaker is not null && entry.Type == XivChatType.TellOutgoing)
+            baseColor = Vector4.Lerp(baseColor, Vector4.One, 0.65f);
+
         // Der Zeitstempel steht für sich: Umbrochene Zeilen rücken bündig unter den Text.
         if (showTimestamp)
-            DrawTimestamp(entry, ChatColors.Of(entry.Type));
+            DrawTimestamp(entry, baseColor);
 
-        var line = ChatLine.Format(entry, showWorld);
-        var links = ChatLinks.ForLine(entry, line);
+        var line = speaker is null ? ChatLine.Format(entry, showWorld) : ChatLine.Dialog(entry, speaker);
+        var links = ChatLinks.ForLine(entry, line, speaker);
         var (segments, highlightColor) = rpColors ? Highlights(entry) : ([], default);
         var highlighted = segments.Any(segment => segment.IsHighlighted);
 
@@ -45,7 +53,7 @@ public static class ChatMessageRenderer
         if (links.Count == 0 && !Theme.GameLook
             && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
         {
-            using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Of(entry.Type));
+            using var color = ImRaii.PushColor(ImGuiCol.Text, baseColor);
 
             // TextUnformatted: Spielertext darf nie als Format-String gelesen werden.
             var draw = ImGui.GetWindowDrawList();
@@ -71,7 +79,7 @@ public static class ChatMessageRenderer
 
         var hovered = DrawColored(
             marked,
-            ChatColors.Of(entry.Type),
+            baseColor,
             highlightColor,
             number => linkColor(links[number - 1]));
 

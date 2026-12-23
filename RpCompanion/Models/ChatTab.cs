@@ -44,6 +44,16 @@ public sealed class ChatTab
         Preset = TabPreset.None;
     }
 
+    /// <summary>
+    /// Mit dem Messenger steht Geflüstertes nicht mehr im Chat: ohne die Tabs, die sonst nichts
+    /// zeigen. Bliebe gar keiner übrig, stehen alle da.
+    /// </summary>
+    public static IReadOnlyList<ChatTab> WithoutTells(IReadOnlyList<ChatTab> tabs)
+    {
+        var rest = tabs.Where(tab => tab.Channels.Count == 0 || tab.Channels.Any(kind => kind != ChatChannelKind.Tell)).ToList();
+        return rest.Count > 0 ? rest : tabs;
+    }
+
     // Leer initialisiert: Der JSON-Leser ergänzt vorhandene Sammlungen, statt sie zu ersetzen.
     public HashSet<ChatChannelKind> Channels { get; set; } = [];
 

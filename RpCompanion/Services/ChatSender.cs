@@ -10,7 +10,8 @@ using RpCompanion.Models;
 namespace RpCompanion.Services;
 
 /// <summary>Ein abgebrochener Versand samt dem noch nicht gesendeten Text.</summary>
-public sealed record SendAbort(string Reason, string Unsent);
+/// <param name="Owner">Die Eingabe, aus der er kam; nur sie bekommt ihn zurück.</param>
+public sealed record SendAbort(string Reason, string Unsent, object? Owner);
 
 /// <summary>
 /// Übergibt Eingaben an das Spiel, genau so, als wären sie ins Chatfeld getippt
@@ -35,6 +36,9 @@ public sealed unsafe class ChatSender : IDisposable
     private string queueChannel = string.Empty;
     private readonly PartPacing pacing = new(PartPacing.PauseOf(PartPacing.Default), Patience);
     private OutgoingPart? lastSent;
+
+    // Die Eingabe, deren langer Text gerade rausgeht.
+    private object? owner;
     private bool echo;
 
     // Während auf den Teil gewartet wurde, kam eine Fehlermeldung. Ob sie ihm galt, zeigt
@@ -90,7 +94,28 @@ public sealed unsafe class ChatSender : IDisposable
     public bool IsSending => TotalParts > 0;
 
     /// <summary>Liefert einmalig den Abbruch eines laufenden Versands, sonst null.</summary>
-    public SendAbort? TakeAbort() => Interlocked.Exchange(ref pendingAbort, null);
+    public SendAbort? TakeAbort(object asking) =>
+        pendingAbort?.Owner == asking ? Interlocked.Exchange(ref pendingAbort, null) : null;
+
+    /// <summary>Ob gerade ein langer Text aus dieser Eingabe rausgeht.</summary>
+    public bool IsSendingFor(object asking) => IsSending && owner == asking;
+
+    /// <summary>Was aus der einen Eingabe rausgeht, soll bei Problemen in die andere zurück.</summary>
+    /// <returns>Falsch, wenn von dort gerade nichts unterwegs ist.</returns>
+    public bool Reassign(object from, object to)
+    {
+        if (pendingAbort is { } abort && abort.Owner == from)
+        {
+            pendingAbort = abort with { Owner = to };
+            return true;
+        }
+
+        if (!IsSendingFor(from))
+            return false;
+
+        owner = to;
+        return true;
+    }
 
     /// <summary>Liefert einmalig, warum ein Befehl aus einem Menü nicht rauskonnte, sonst null.</summary>
     public string? TakeNotice() => Interlocked.Exchange(ref pendingNotice, null);
@@ -105,14 +130,15 @@ public sealed unsafe class ChatSender : IDisposable
             pendingNotice = problem;
     });
 
+    /// <param name="sender">Die Eingabe, die einen Abbruch später zurückbekommt.</param>
     /// <returns>null bei Erfolg, sonst eine Fehlermeldung für den Nutzer.</returns>
-    public Task<string?> SendAsync(string text)
+    public Task<string?> SendAsync(string text, object sender)
     {
         // "/me" ist aus anderen Spielen gewohnt, FFXIV nennt den Befehl "/em".
         if (text.StartsWith("/me ", StringComparison.OrdinalIgnoreCase))
             text = "/em " + text[4..];
 
-        return framework.RunOnFrameworkThread(() => Send(text));
+        return framework.RunOnFrameworkThread(() => Send(text, sender));
     }
 
     public Task CancelAsync() => framework.RunOnFrameworkThread(() => Stop(L.SendingCancelled));
@@ -133,7 +159,7 @@ public sealed unsafe class ChatSender : IDisposable
         queue.Clear();
     }
 
-    private string? Send(string text)
+    private string? Send(string text, object? sender = null)
     {
         if (string.IsNullOrWhiteSpace(text))
             return L.EmptyMessage;
@@ -157,6 +183,7 @@ public sealed unsafe class ChatSender : IDisposable
         foreach (var part in split.Parts.Skip(1))
             queue.Enqueue(part);
 
+        owner = sender;
         TotalParts = split.Parts.Count;
         SentParts = 1;
         queueCommand = split.Command;
@@ -224,7 +251,7 @@ public sealed unsafe class ChatSender : IDisposable
             ? queueCommand + MessageSplitter.Rejoin(queue.Select(part => part.Source))
             : string.Empty;
 
-        pendingAbort = new SendAbort(L.SentSoFar(reason, SentParts, TotalParts), unsent);
+        pendingAbort = new SendAbort(L.SentSoFar(reason, SentParts, TotalParts), unsent, owner);
         Finish();
     }
 
@@ -233,6 +260,7 @@ public sealed unsafe class ChatSender : IDisposable
         queue.Clear();
         TotalParts = 0;
         SentParts = 0;
+        owner = null;
         lastSent = null;
         errorSeen = false;
         pacing.Reset();
@@ -294,7 +322,7 @@ public sealed unsafe class ChatSender : IDisposable
     {
         var rest = (lastSent is null ? queue : queue.Prepend(lastSent)).Select(part => part.Source);
         pendingAbort = new SendAbort(
-            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + MessageSplitter.Rejoin(rest));
+            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + MessageSplitter.Rejoin(rest), owner);
         Finish();
     }
 

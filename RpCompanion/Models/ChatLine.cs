@@ -24,6 +24,9 @@ public static class ChatLine
         };
     }
 
+    /// <summary>Im Messenger: Wer gemeint ist, steht schon über dem Gespräch, vorn reicht ein kurzer Name.</summary>
+    public static string Dialog(ChatEntry entry, string speaker) => $"{speaker}: {entry.Text}";
+
     /// <summary>
     /// Die Textdatei eines Tages. Überall gleich benannt; nach dem Kalender des Rechners stünde
     /// dort etwa auf Thailändisch das Jahr 2569.

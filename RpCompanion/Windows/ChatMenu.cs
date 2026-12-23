@@ -28,11 +28,20 @@ public sealed class ChatMenu(
         ImGui.OpenPopup(PopupId);
     }
 
-    /// <param name="whisper">Öffnet das Flüstergespräch mit dieser Person.</param>
-    public void Draw(Action<PlayerLink> whisper)
+    /// <summary>Nur die Aktionen zu dieser Person, ohne eine Nachricht von ihr.</summary>
+    public void OpenPerson(PlayerLink player)
+    {
+        link = player;
+        entry = null;
+        reach = actions.ReachOf(player);
+        ImGui.OpenPopup(PopupId);
+    }
+
+    /// <param name="whisper">Öffnet das Flüstergespräch mit dieser Person; null, wenn man schon darin ist.</param>
+    public void Draw(Action<PlayerLink>? whisper)
     {
         using var popup = ImRaii.Popup(PopupId);
-        if (!popup.Success || entry is null)
+        if (!popup.Success)
             return;
 
         switch (link)
@@ -61,6 +70,9 @@ public sealed class ChatMenu(
                 break;
         }
 
+        if (entry is null)
+            return;
+
         if (link is not null)
             ImGui.Separator();
 
@@ -68,7 +80,7 @@ public sealed class ChatMenu(
             ImGui.SetClipboardText(mask.TextToCopy(entry, configuration.ShowWorldNames));
     }
 
-    private void DrawPlayer(PlayerLink player, Action<PlayerLink> whisper)
+    private void DrawPlayer(PlayerLink player, Action<PlayerLink>? whisper)
     {
         var fullName = player.World is { Length: > 0 } world ? $"{player.Name}@{world}" : player.Name;
 
@@ -81,7 +93,7 @@ public sealed class ChatMenu(
         // Ausgegraut statt weggelassen, damit niemand die Funktion vermisst.
         if (possible.IsSelf)
             ImGui.TextDisabled(L.TellNotToSelf);
-        else if (ImGui.Selectable(L.PresetName(TabPreset.Tell)))
+        else if (whisper is not null && ImGui.Selectable(L.PresetName(TabPreset.Tell)))
             whisper(player);
 
         if (possible.CanInvite && !possible.IsSelf && ImGui.Selectable(L.InviteToParty))

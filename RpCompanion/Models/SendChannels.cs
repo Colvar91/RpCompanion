@@ -31,6 +31,25 @@ public static class SendChannels
     /// <summary>Ein Befehl, der an eine bestimmte Person flüstert.</summary>
     public static bool IsTell(string command) => command.StartsWith("/tell ", StringComparison.Ordinal);
 
+    /// <summary>
+    /// An wen ein begonnenes Flüstern geht, etwa "/tell Aria Wind@Shiva " nach dem Antworten im
+    /// Spiel. Null, wenn schon eine Nachricht dahinter steht oder der Name nicht vollständig ist.
+    /// </summary>
+    public static (string Name, string? World)? TellTarget(string text)
+    {
+        if (!IsTell(text))
+            return null;
+
+        var target = text["/tell ".Length..].Trim();
+        var parts = target.Split('@');
+        var name = parts[0];
+        if (parts.Length > 2 || name.Split(' ') is not [{ Length: > 0 }, { Length: > 0 }])
+            return null;
+
+        var world = parts.Length == 2 ? parts[1] : null;
+        return world is null || (world.Length > 0 && !world.Contains(' ')) ? (name, world) : null;
+    }
+
     public static string LabelFor(string command) => command switch
     {
         _ when IsTell(command) => L.PresetName(TabPreset.Tell),

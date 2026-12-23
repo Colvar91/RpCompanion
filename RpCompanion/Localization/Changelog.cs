@@ -22,6 +22,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.24.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Neu: Messenger. Jede Person, mit der du flüsterst, bekommt ein eigenes Fenster mit Verlauf und Antwortzeile; im Chatfenster steht Geflüstertes dann nicht mehr. Einschalten unter Einstellungen, Messenger.",
+                "New: messenger. Everyone you exchange tells with gets a window of their own with history and a reply line; tells then no longer show in the chat window. Turn it on in the settings under Messenger.",
+                "Nouveau : messagerie. Chaque personne avec qui vous échangez des messages privés a sa propre fenêtre, avec historique et ligne de réponse ; ils n'apparaissent alors plus dans la fenêtre de chat. À activer dans les réglages, page Messagerie.",
+                "新機能：メッセンジャー。Tellの相手ごとに、履歴と返信欄のある専用ウィンドウが開き、Tellはチャットウィンドウに表示されなくなります。設定の「メッセンジャー」でオンにできます。"),
+            new Change(
+                "Neu: Ein Knopf in der Tab-Leiste zeigt mit dem Messenger alle Gespräche und wie viel ungelesen ist. Im Kampf und in Inhalten klappt kein Fenster von selbst auf, das lässt sich abschalten.",
+                "New: with the messenger, a button in the tab bar lists all conversations and how much is unread. No window pops up in combat or duties, which you can turn off.",
+                "Nouveau : avec la messagerie, un bouton de la barre d'onglets affiche toutes les conversations et le nombre de messages non lus. Aucune fenêtre ne s'ouvre d'elle-même en combat ni en mission ; c'est désactivable.",
+                "新機能：メッセンジャー使用時は、タブバーのボタンですべての会話と未読数を確認できます。戦闘中とコンテンツ中はウィンドウが自動で開きません（変更可能）。")),
         new("0.5.23.1", new DateOnly(2026, 12, 23),
             new Change(
                 "Behoben: Bei verborgenen Namen blieb der Genitiv lesbar („Arias Hut“), ebenso Namen direkt neben japanischer Schrift.",

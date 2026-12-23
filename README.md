@@ -39,6 +39,7 @@
 
 **Chat**
 - Your own tabs and channels, with an optional sound when someone mentions you.
+- Prefer a messenger? Turn it on and every tell gets a window of its own, out of the chat.
 - Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land here.
 - Hover a linked item to see what it is.
 - Pick a chat font: several easy-to-read ones are [included](RpCompanion/fonts).

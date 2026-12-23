@@ -61,6 +61,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Ton bei Ansprache und Flüstern: 1 bis 16 wie &lt;se.1&gt;, 0 = keiner.</summary>
     public int NotificationSound { get; set; }
 
+    /// <summary>Geflüstertes nicht im Chat zeigen, sondern je Person in einem eigenen Fenster.</summary>
+    public bool Messenger { get; set; }
+
+    /// <summary>Im Kampf und in Inhalten klappt kein Fenster des Messengers von selbst auf.</summary>
+    public bool MessengerWaitsInCombat { get; set; } = true;
+
     /// <summary>Maximale Anzahl Nachrichten, die im Speicher gehalten werden.</summary>
     public int MaxChatMessages { get; set; } = 500;
 
