@@ -58,9 +58,6 @@ public sealed class TabsPage
 
     private Guid selectedId;
 
-    // Während man am Regler zieht; gilt erst beim Loslassen.
-    private int? draggedSize;
-
     // Der Tab, den man gerade in der Liste verschiebt.
     private Guid? dragged;
 
@@ -264,20 +261,10 @@ public sealed class TabsPage
 
     private void DrawFontSize(SettingsUi ui, ChatTab tab)
     {
-        var size = draggedSize ?? (tab.FontSize == 0 ? fonts.DefaultSize : tab.FontSize);
-        if (ui.Slider(L.FontSize, ref size, ChatFonts.MinSize, ChatFonts.MaxSize, "%d px"))
-            draggedSize = size;
-
         // Erst beim Loslassen: Jede Größe wird eigens geladen.
-        if (draggedSize is { } chosen && !ImGui.IsAnyItemActive())
-        {
-            draggedSize = null;
-            if (chosen != tab.FontSize)
-            {
-                tab.FontSize = chosen;
-                save();
-            }
-        }
+        ui.SliderOnRelease(
+            L.FontSize, tab.FontSize == 0 ? fonts.DefaultSize : tab.FontSize, ChatFonts.MinSize, ChatFonts.MaxSize, "%d px",
+            v => tab.FontSize = v);
 
         using var more = ui.BeginReveal("size", tab.FontSize != 0);
         if (!more.Visible)

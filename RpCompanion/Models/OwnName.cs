@@ -14,4 +14,9 @@ public static class OwnName
             pair.First == pair.Second
             || (pair.First.Length == 2 && pair.First[1] == '.' && pair.First[0] == pair.Second[0]));
     }
+
+    /// <summary>Derselbe Charakter: gleicher Name auf derselben Welt, soweit beide Welten bekannt sind.</summary>
+    public static bool IsSame(string name, string? world, string ownName, string? ownWorld) =>
+        name == ownName
+        && (string.IsNullOrEmpty(world) || string.IsNullOrEmpty(ownWorld) || world == ownWorld);
 }

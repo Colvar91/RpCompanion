@@ -12,10 +12,20 @@ public static class BugfixTests
     {
         CombatDoesNotPushOutChat();
         AbbreviatedOwnName();
+        SameNameOnOtherWorld();
         WhisperDraftSurvivesWorld();
         ChangelogMatchesVersion();
         JapanesePartsMerge();
         ScrolledPlaceSurvivesTrimming();
+    }
+
+    private static void SameNameOnOtherWorld()
+    {
+        Check.True("Eigener Name: gleiche Welt", OwnName.IsSame("Aria Wind", "Shiva", "Aria Wind", "Shiva"));
+        Check.True("Eigener Name: andere Welt ist jemand anderes", !OwnName.IsSame("Aria Wind", "Phoenix", "Aria Wind", "Shiva"));
+        Check.True("Eigener Name: Welt unbekannt", OwnName.IsSame("Aria Wind", null, "Aria Wind", "Shiva")
+            && OwnName.IsSame("Aria Wind", "Shiva", "Aria Wind", string.Empty));
+        Check.True("Eigener Name: anderer Name", !OwnName.IsSame("Bo Stone", "Shiva", "Aria Wind", "Shiva"));
     }
 
     private static void JapanesePartsMerge()

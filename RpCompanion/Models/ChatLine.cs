@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dalamud.Game.Text;
 
 namespace RpCompanion.Models;
@@ -23,15 +24,23 @@ public static class ChatLine
         };
     }
 
+    /// <summary>
+    /// Die Textdatei eines Tages. Überall gleich benannt; nach dem Kalender des Rechners stünde
+    /// dort etwa auf Thailändisch das Jahr 2569.
+    /// </summary>
+    public static string ArchiveFile(DateTime day) =>
+        day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".txt";
+
     /// <summary>Eine Zeile für die Textdatei, mit Uhrzeit und Kanal.</summary>
     public static string ForArchive(ChatEntry entry)
     {
+        var time = entry.Time.ToString("HH:mm", CultureInfo.InvariantCulture);
         if (entry.IsDivider)
-            return $"[{entry.Time:HH:mm}] ---- {entry.Text} ----";
+            return $"[{time}] ---- {entry.Text} ----";
 
         var readable = ChatLinks.WithWorldNames(entry, show: true);
         var channel = ChatChannels.LabelOf(ChatChannels.KindOf(entry.Type));
-        return $"[{entry.Time:HH:mm}] [{channel}] {Format(readable, showWorld: true)}";
+        return $"[{time}] [{channel}] {Format(readable, showWorld: true)}";
     }
 
     /// <summary>Was Menschen geschrieben haben; Kampf- und Systemmeldungen gehören nicht in die Datei.</summary>

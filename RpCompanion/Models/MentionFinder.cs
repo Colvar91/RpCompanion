@@ -19,7 +19,7 @@ public static class MentionFinder
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>Als ganzes Wort, auch mit Genitiv-s ("Arias" oder "Aria's").</summary>
+    /// <summary>Als ganzes Wort, siehe <see cref="NameInText"/>.</summary>
     public static bool Mentions(string text, IReadOnlyList<string> names)
     {
         foreach (var name in names)
@@ -28,19 +28,11 @@ public static class MentionFinder
                  at >= 0;
                  at = text.IndexOf(name, at + 1, StringComparison.OrdinalIgnoreCase))
             {
-                var end = at + name.Length;
-                if (!IsWordCharacter(text, at - 1)
-                    && (!IsWordCharacter(text, end)
-                        || (char.ToLowerInvariant(text[end]) == 's' && !IsWordCharacter(text, end + 1))))
-                {
+                if (NameInText.Match(text, at, name.Length) is not null)
                     return true;
-                }
             }
         }
 
         return false;
     }
-
-    private static bool IsWordCharacter(string text, int index) =>
-        index >= 0 && index < text.Length && char.IsLetterOrDigit(text[index]);
 }

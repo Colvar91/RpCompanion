@@ -23,7 +23,7 @@ public sealed class ChatArchive(string directory, IPluginLog log)
             var folder = Path.Combine(directory, SafeName(character));
             Directory.CreateDirectory(folder);
             File.AppendAllText(
-                Path.Combine(folder, $"{entry.Time:yyyy-MM-dd}.txt"),
+                Path.Combine(folder, ChatLine.ArchiveFile(entry.Time)),
                 ChatLine.ForArchive(entry) + Environment.NewLine);
             failureReported = false;
         }

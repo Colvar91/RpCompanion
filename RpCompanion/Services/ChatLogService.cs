@@ -94,6 +94,9 @@ public sealed class ChatLogService : IDisposable
             archive.Write(divider, $"{me.Name} {me.World}");
     }
 
+    /// <summary>Ob diese Echo-Zeile ein Teil des eigenen Texts ist, der gerade mit /echo rausgeht.</summary>
+    public Func<ChatEntry, bool> IsOwnEcho { get; set; } = _ => false;
+
     /// <summary>Jede angekommene Nachricht, bevor sie im Verlauf landet; im Framework-Thread.</summary>
     public event Action<ChatEntry>? Received;
 
@@ -137,7 +140,7 @@ public sealed class ChatLogService : IDisposable
 
             if (character() is { } me)
             {
-                entry = Recognize(entry, me.Name, hasPlayerLink: player is not null);
+                entry = Recognize(entry, me.Name, me.World, hasPlayerLink: player is not null);
 
                 // Beim Empfang, denn später kann die Person längst woanders stehen.
                 entry = entry with { Distance = distanceOf(entry) };
@@ -158,11 +161,14 @@ public sealed class ChatLogService : IDisposable
     }
 
     /// <summary>Merkt sich, ob die Nachricht von einem selbst ist oder einen anspricht.</summary>
-    private ChatEntry Recognize(ChatEntry entry, string ownName, bool hasPlayerLink)
+    private ChatEntry Recognize(ChatEntry entry, string ownName, string ownWorld, bool hasPlayerLink)
     {
-        // Der eigene Name kommt ohne Link und je nach Spieleinstellung abgekürzt.
-        var isOwn = entry.Type == XivChatType.TellOutgoing || entry.SenderName == ownName
-            || (!hasPlayerLink && OwnName.Matches(entry.SenderName, ownName));
+        // Der eigene Name kommt ohne Link und je nach Spieleinstellung abgekürzt. Mit Link kann
+        // es auch jemand sein, der auf einer anderen Welt genauso heißt.
+        var isOwn = entry.Type == XivChatType.TellOutgoing || IsOwnEcho(entry)
+            || (hasPlayerLink
+                ? OwnName.IsSame(entry.SenderName, entry.SenderWorld, ownName, ownWorld)
+                : OwnName.Matches(entry.SenderName, ownName));
         var isMention = !isOwn && ChatLinks.SenderOf(entry) is not null
             && MentionFinder.Mentions(entry.Text, MentionFinder.NamesFor(ownName, configuration.MentionWords));
 

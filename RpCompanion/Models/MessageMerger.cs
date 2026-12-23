@@ -65,6 +65,11 @@ public static class MessageMerger
         if (next.Type == XivChatType.StandardEmote || ChatChannels.IsGameMessage(next.Type))
             return -1;
 
+        // Echo hat keinen Absender: Zusammen gehört nur, was man selbst mit /echo geschickt hat,
+        // nicht die Zeilen verschiedener Plugins.
+        if (next is { Type: XivChatType.Echo, IsOwn: false })
+            return -1;
+
         for (var i = entries.Count - 1; i >= 0 && i >= entries.Count - SearchDepth; i--)
         {
             var candidate = entries[i];
@@ -75,7 +80,8 @@ public static class MessageMerger
 
             if (candidate.Type != next.Type
                 || candidate.SenderName != next.SenderName
-                || candidate.SenderWorld != next.SenderWorld)
+                || candidate.SenderWorld != next.SenderWorld
+                || candidate.IsOwn != next.IsOwn)
             {
                 continue;
             }

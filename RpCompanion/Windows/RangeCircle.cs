@@ -34,7 +34,6 @@ public sealed class RangeCircle(IObjectTable objects, IGameGui gameGui, Configur
             return;
 
         var radius = (float)ChatRange.Clamp(configuration.ChatRangeYalms);
-        var origin = ImGui.GetMainViewport().Pos;
         var allInFront = true;
         var label = -1;
 
@@ -43,9 +42,9 @@ public sealed class RangeCircle(IObjectTable objects, IGameGui gameGui, Configur
             var angle = MathF.Tau * i / Segments;
             var world = me.Position + new Vector3(MathF.Cos(angle) * radius, 0, MathF.Sin(angle) * radius);
 
-            // Liegt ein Punkt hinter der Kamera, stimmt seine Lage auf dem Bildschirm nicht.
-            inFront[i] = gameGui.WorldToScreen(world, out var screen, out _);
-            points[i] = origin + screen;
+            // Liegt ein Punkt hinter der Kamera, stimmt seine Lage auf dem Bildschirm nicht. Wo
+            // das Spielfenster liegt, hat Dalamud schon eingerechnet.
+            inFront[i] = gameGui.WorldToScreen(world, out points[i], out _);
             allInFront &= inFront[i];
 
             // Die Beschriftung kommt an den Rand, der der Kamera am nächsten ist.

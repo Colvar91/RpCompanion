@@ -257,9 +257,10 @@ public sealed class SettingsPages(
 
         using (ui.BeginCard(FontAwesomeIcon.History, L.HistoryHeading))
         {
-            var limit = configuration.MaxChatMessages;
-            if (ui.Slider(L.MessagesInMemory, ref limit, 100, 2000, "%d"))
-                configuration.MaxChatMessages = limit;
+            // Schon ein kurzer kleiner Wert beim Ziehen würfe sonst ältere Nachrichten weg.
+            ui.SliderOnRelease(
+                L.MessagesInMemory, configuration.MaxChatMessages, 100, 2000, "%d",
+                v => configuration.MaxChatMessages = v);
 
             ui.Toggle(L.SaveHistory, configuration.SaveHistory, v => configuration.SaveHistory = v, L.SaveHistoryHint);
             if (ui.Shows(L.OpenFolder))

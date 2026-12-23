@@ -73,16 +73,7 @@ public sealed class NameMask
 
         learnedFrom = entries;
         foreach (var entry in entries)
-        {
-            if (ChatLinks.SenderOf(entry) is { } sender)
-                Know(sender.Name);
-
-            foreach (var link in entry.Links)
-            {
-                if (link is PlayerLink player)
-                    Know(player.Name);
-            }
-        }
+            Know(entry);
     }
 
     /// <summary>Wie der Name angezeigt wird.</summary>
@@ -96,8 +87,11 @@ public sealed class NameMask
         return pseudonyms.TryGetValue(name, out var pseudonym) ? pseudonym : name;
     }
 
-    /// <summary>Text zum Kopieren: Mit verborgenen Namen gehen auch hier nur die Decknamen raus.</summary>
-    public string TextToCopy(ChatEntry entry) => enabled ? Apply(entry, showWorld: false).Text : entry.Text;
+    /// <summary>
+    /// Text zum Kopieren, genau wie er angezeigt wird: Mit verborgenen Namen gehen auch hier
+    /// nur die Decknamen raus.
+    /// </summary>
+    public string TextToCopy(ChatEntry entry, bool showWorld) => Apply(entry, showWorld).Text;
 
     /// <summary>
     /// Die Nachricht, wie sie angezeigt wird, samt aufbereiteten Weltnamen. Bei Decknamen
@@ -111,6 +105,10 @@ public sealed class NameMask
         if (cache.TryGetValue(entry, out var known) && known.Version == version && known.ShowWorld == showWorld)
             return known.Entry;
 
+        // Alle Beteiligten kennen, bevor ersetzt wird: Wer seinen Namen selbst schreibt, stünde
+        // sonst beim ersten Mal lesbar da.
+        Know(entry);
+
         // Erst die Welten an die Links hängen, damit sie mit dem Namen verschwinden.
         var masked = Mask(ChatLinks.WithWorldNames(entry, showWorld));
         cache.AddOrUpdate(entry, new Masked(version, showWorld, masked));
@@ -120,6 +118,15 @@ public sealed class NameMask
     /// <summary>Der eigene Name, auch abgekürzt angezeigt ("A. Wind").</summary>
     private bool IsOwn(string name) =>
         ownName is not null && (name == ownName || RpCompanion.Models.OwnName.Matches(name, ownName));
+
+    private void Know(ChatEntry entry)
+    {
+        foreach (var player in entry.Links.OfType<PlayerLink>())
+            Know(player.Name);
+
+        if (ChatLinks.SenderOf(entry) is { } sender)
+            Know(sender.Name);
+    }
 
     private void Know(string name)
     {
@@ -172,14 +179,17 @@ public sealed class NameMask
         {
             for (var at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
             {
-                var end = at + name.Length;
+                if (NameInText.Match(text, at, name.Length) is not { } length)
+                    continue;
+
                 // Nicht mitten in Gegenstands- oder Webadressen-Links, sonst gingen sie verloren.
-                if (IsWord(text, at - 1) || IsWord(text, end)
-                    || cuts.Any(cut => at < cut.Start + cut.Length && end > cut.Start)
+                var end = at + length;
+                if (cuts.Any(cut => at < cut.Start + cut.Length && end > cut.Start)
                     || entry.Links.Any(link => link is not PlayerLink && at < link.End && end > link.Start))
                     continue;
 
-                cuts.Add((at, name.Length, pseudonyms[owner!]));
+                // "Arias Hut" wird zu "Person A's Hut"; ein bloßes s läse sich dort falsch.
+                cuts.Add((at, length, length > name.Length ? $"{pseudonyms[owner!]}'s" : pseudonyms[owner!]));
             }
         }
 
@@ -247,9 +257,6 @@ public sealed class NameMask
             Links = links,
         };
     }
-
-    private static bool IsWord(string text, int index) =>
-        index >= 0 && index < text.Length && char.IsLetterOrDigit(text[index]);
 
     private sealed record Masked(int Version, bool ShowWorld, ChatEntry Entry);
 }

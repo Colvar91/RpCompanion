@@ -22,6 +22,47 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.23.1", new DateOnly(2026, 12, 23),
+            new Change(
+                "Behoben: Bei verborgenen Namen blieb der Genitiv lesbar („Arias Hut“), ebenso Namen direkt neben japanischer Schrift.",
+                "Fixed: with names hidden, German genitives (\"Arias Hut\") and names right next to Japanese text stayed readable.",
+                "Corrigé : avec les noms masqués, le génitif allemand (« Arias Hut ») et les noms collés à du texte japonais restaient lisibles.",
+                "修正：名前を隠していても、日本語に直接続く名前（「Ariaさん」など）やドイツ語の所有格が読めてしまう問題を直しました。"),
+            new Change(
+                "Behoben: Dein Name wird auch erkannt, wenn japanische Schrift direkt daran anschließt („Ariaさん“). Hervorhebung und Ton fehlten dort, und mit Chat-Reichweite verschwand die Nachricht.",
+                "Fixed: your name is now also recognised right next to Japanese text (\"Ariaさん\"). The highlight and sound were missing there, and with a chat range set the message disappeared.",
+                "Corrigé : votre nom est maintenant reconnu même collé à du texte japonais (« Ariaさん »). La mise en évidence et le son manquaient, et avec une portée du chat le message disparaissait.",
+                "修正：「Ariaさん」のように日本語が直接続く場合も、自分の名前が認識されるようになりました。これまではハイライトと通知音がなく、チャットの範囲を設定しているとメッセージが消えていました。"),
+            new Change(
+                "Behoben: Wer auf einer anderen Welt genauso heißt wie du, gilt nicht mehr als du selbst.",
+                "Fixed: someone from another world with the same name as you is no longer treated as you.",
+                "Corrigé : une personne d'un autre Monde portant le même nom que vous n'est plus prise pour vous.",
+                "修正：他のワールドの同名キャラクターが自分として扱われないようになりました。"),
+            new Change(
+                "Behoben: Lange Echo-Zeilen von Makros und Plugins wachsen nicht mehr zu einer Nachricht zusammen.",
+                "Fixed: long echo lines from macros and plugins no longer merge into one message.",
+                "Corrigé : les longues lignes d'écho des macros et des plugins ne fusionnent plus en un seul message.",
+                "修正：マクロやプラグインの長いエコーが、一つのメッセージにまとめられないようになりました。"),
+            new Change(
+                "Behoben: Der Kreis der Chat-Reichweite sitzt auch dann richtig, wenn das Spiel im Fenster läuft und Dalamud-Fenster es verlassen dürfen.",
+                "Fixed: the chat range circle is now in the right place when the game runs in a window and Dalamud windows may leave it.",
+                "Corrigé : le cercle de portée du chat est bien placé quand le jeu est en mode fenêtré et que les fenêtres de Dalamud peuvent en sortir.",
+                "修正：ゲームをウィンドウモードで動かし、Dalamudのウィンドウをゲームの外に出せる設定でも、チャット範囲の円が正しい位置に表示されます。"),
+            new Change(
+                "Behoben: Kopierte Spiel-Emotes enthalten den Namen so, wie er im Chat steht, ohne angeklebte Welt.",
+                "Fixed: copied game emotes now contain the name as shown in the chat, without the world glued to it.",
+                "Corrigé : les emotes du jeu copiées contiennent le nom tel qu'affiché dans le chat, sans le Monde collé derrière.",
+                "修正：ゲーム内エモートをコピーすると、名前にワールド名がくっつかず、チャットの表示どおりになります。"),
+            new Change(
+                "Behoben: Ziehst du am Regler „Nachrichten im Speicher“, gehen dabei keine älteren Nachrichten mehr verloren; er gilt erst beim Loslassen.",
+                "Fixed: dragging the message history slider no longer discards older messages; it only applies when you let go.",
+                "Corrigé : déplacer le curseur de l'historique ne supprime plus d'anciens messages ; il ne s'applique qu'au relâchement.",
+                "修正：メッセージ保存数のスライダーを動かしている間に、古いメッセージが消えないようになりました。離したときに初めて適用されます。"),
+            new Change(
+                "Behoben: Webadressen direkt neben japanischer Schrift sind anklickbar, und Verlaufsdateien tragen in jeder Sprache das richtige Datum.",
+                "Fixed: web addresses right next to Japanese text are clickable, and history files carry the correct date in every language.",
+                "Corrigé : les adresses web collées à du texte japonais sont cliquables, et les fichiers d'historique portent la bonne date dans toutes les langues.",
+                "修正：日本語に直接続くURLもクリックできるようになり、履歴ファイルの日付がどの言語の環境でも正しくなりました。")),
         new("0.5.23.0", new DateOnly(2026, 12, 23),
             new Change(
                 "Die Pfeile um übersetzte Begriffe sind jetzt farbig wie im Spiel: links grün, rechts rot. Das gilt im Chat, in der Eingabezeile und im Schreibfenster.",

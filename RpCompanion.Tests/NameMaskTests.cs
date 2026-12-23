@@ -22,11 +22,19 @@ public static class NameMaskTests
     {
         var mask = Mask();
         var entry = Say("Bo Stone", "Hallo Aria, Bo Stone ist da.");
-        mask.Apply(entry, true);
-        Check.Equal("Kopieren: Decknamen statt echter Namen", mask.TextToCopy(entry), "Hallo Aria, Person A ist da.");
+        Check.Equal("Maske: eigener Name im ersten Beitrag", mask.Apply(entry, true).Text, "Hallo Aria, Person A ist da.");
+        Check.Equal("Kopieren: Decknamen statt echter Namen", mask.TextToCopy(entry, true), "Hallo Aria, Person A ist da.");
 
         mask.Enabled = false;
-        Check.Equal("Kopieren: ohne Maske unverändert", mask.TextToCopy(entry), "Hallo Aria, Bo Stone ist da.");
+        Check.Equal("Kopieren: ohne Maske unverändert", mask.TextToCopy(entry, true), "Hallo Aria, Bo Stone ist da.");
+
+        // Das Spiel klebt die Welt an den Namen; kopiert wird, was dasteht.
+        var emote = new ChatEntry(3, DateTime.Now, XivChatType.StandardEmote, "Bo Stone", "Odin", "Bo StoneOdin winkt.")
+        {
+            Links = [new PlayerLink(0, 8, "Bo Stone", "Odin", 66)],
+        };
+        Check.Equal("Kopieren: Welt in Klammern", mask.TextToCopy(emote, true), "Bo Stone (Odin) winkt.");
+        Check.Equal("Kopieren: ohne Welten", mask.TextToCopy(emote, false), "Bo Stone winkt.");
 
         // Ein Name, der gerade erst als der eigene erkannt wird, bekommt keinen Decknamen.
         var late = new NameMask(() => "Person") { Enabled = true };
@@ -106,13 +114,24 @@ public static class NameMaskTests
     {
         var mask = Mask();
         mask.Apply(Say("Bob Stone", "o/"), true);
-        var masked = mask.Apply(Say("Cem Hart", "Bobby und Bobs Hut, Bob!"), true);
-        Check.Equal("Maske: nur ganze Wörter", masked.Text, "Bobby und Bobs Hut, Person A!");
+        var masked = mask.Apply(Say("Cem Hart", "Bobby und Bobs Hut, Bob's Stab, Bob!"), true);
+        Check.Equal("Maske: nur ganze Wörter, auch im Genitiv", masked.Text, "Bobby und Person A's Hut, Person A's Stab, Person A!");
 
         // Zwei Personen mit gleichem Vornamen: der Vorname allein ist nicht eindeutig.
         mask.Apply(Say("Bob Hill", "hey"), true);
         var ambiguous = mask.Apply(Say("Cem Hart", "Bob, Stone, Hill!"), true);
         Check.Equal("Maske: mehrdeutiger Vorname bleibt", ambiguous.Text, "Bob, Person A, Person C!");
+
+        // Kurze Namen dürfen keine normalen Wörter treffen.
+        mask.Apply(Say("Al Frost", "hm"), true);
+        Check.Equal(
+            "Maske: kurzer Name im Genitiv", mask.Apply(Say("Cem Hart", "Als Al kam, lag dort Frosts Hut."), true).Text,
+            "Als Person D kam, lag dort Person D's Hut.");
+
+        // Japanisch kommt ohne Leerzeichen aus.
+        Check.Equal(
+            "Maske: direkt neben Japanisch", mask.Apply(Say("Cem Hart", "Al Frostさん、こんばんは。隣はStoneさん"), true).Text,
+            "Person Dさん、こんばんは。隣はPerson Aさん");
     }
 
     private static void ManyPeople()

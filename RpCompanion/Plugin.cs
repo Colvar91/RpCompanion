@@ -94,6 +94,7 @@ public sealed class Plugin : IDalamudPlugin
             Framework, ClientState, Log, () => completionData.Phrases,
             () => configuration.ContinuationMark, () => configuration.PartPauseSeconds);
         chatLog.Received += chatSender.OnReceived;
+        chatLog.IsOwnEcho = chatSender.IsOwnEcho;
         var fontFiles = new FontFiles(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts"));
         fonts = new ChatFonts(
             PluginInterface.UiBuilder,
@@ -129,7 +130,7 @@ public sealed class Plugin : IDalamudPlugin
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
         var scene = new Scene();
         nameMask = new NameMask(() => L.PseudonymWord);
-        var chatMenu = new ChatMenu(chatActions, items, scene, nameMask);
+        var chatMenu = new ChatMenu(chatActions, items, scene, nameMask, configuration);
 
         var chatAreas = new ChatScreenAreas();
         tooltipMover = new TooltipMover(AddonLifecycle, GameConfig, chatAreas);
@@ -149,7 +150,7 @@ public sealed class Plugin : IDalamudPlugin
         snooperWindow = new SnooperWindow(
             chatWindow, chatLog, configuration, SaveConfiguration, snooper, nameMask, fonts, itemTooltip,
             TargetedPlayer, chatAreas,
-            new MessageClicks(new ChatMenu(chatActions, items, scene, nameMask), chatActions));
+            new MessageClicks(new ChatMenu(chatActions, items, scene, nameMask, configuration), chatActions));
         windowSystem.AddWindow(snooperWindow);
         chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();

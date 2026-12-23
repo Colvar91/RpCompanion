@@ -40,6 +40,9 @@ public sealed class SettingsUi(Motion motion, Action save)
     private Action? heading;
     private uint typing;
 
+    // Der Regler, an dem man gerade zieht und dessen Wert noch nicht gilt.
+    private (uint Id, int Value)? dragged;
+
     public Motion Motion => motion;
 
     public string Search { get; set; } = string.Empty;
@@ -390,6 +393,29 @@ public sealed class SettingsUi(Motion motion, Action save)
             id => ImGui.SliderInt(id, ref current, min, max, format, ImGuiSliderFlags.AlwaysClamp));
         value = current;
         return changed;
+    }
+
+    /// <summary>
+    /// Ein Regler, dessen Wert erst beim Loslassen gilt: für alles, was beim Ziehen schon
+    /// Schaden anrichtete oder zu lange dauerte.
+    /// </summary>
+    public void SliderOnRelease(
+        string label, int value, int min, int max, string format, Action<int> apply, string? hint = null)
+    {
+        var id = ImGui.GetID(label);
+        var current = dragged is { } drag && drag.Id == id ? drag.Value : value;
+        if (Slider(label, ref current, min, max, format, hint))
+            dragged = (id, current);
+
+        if (dragged?.Id != id || ImGui.IsAnyItemActive())
+            return;
+
+        dragged = null;
+        if (current == value)
+            return;
+
+        apply(current);
+        save();
     }
 
     public bool Slider(string label, ref float value, float min, float max, string format, string? hint = null)

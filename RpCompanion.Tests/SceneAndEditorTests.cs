@@ -50,6 +50,14 @@ public static class SceneAndEditorTests
         Check.True("Ansprache: Genitiv", MentionFinder.Mentions("Arias Hut und Aria's Stab", names));
         Check.True("Ansprache: eigener Zusatzname", MentionFinder.Mentions("*winkt Sturmkind zu*", names));
         Check.True("Ansprache: nicht im Wort", !MentionFinder.Mentions("Eine Arie im Windkanal, Marianne", names));
+        Check.True("Ansprache: kurzer Name steckt nicht in \"Als\"", !MentionFinder.Mentions("Als es dunkel wurde", names));
+
+        // Japanisch kommt ohne Leerzeichen aus; der Name kann auch in Kana eingetragen sein.
+        var kana = MentionFinder.NamesFor("Aria Wind", "アリア, さくら");
+        foreach (var text in new[] { "Ariaさん、こんばんは", "こんばんはAria", "隣のWindさんへ", "アリアさん、元気？", "やあ、さくらさん" })
+            Check.True($"Ansprache: {text}", MentionFinder.Mentions(text, kana));
+
+        Check.True("Ansprache: nicht mitten in Katakana", !MentionFinder.Mentions("マリアリアが来た", kana));
     }
 
     private static void SceneFilter()
@@ -81,6 +89,15 @@ public static class SceneAndEditorTests
 
         var entry = new ChatEntry(1, new DateTime(2026, 1, 2, 13, 5, 0), XivChatType.Say, "Aria Wind", "Shiva", "hallo");
         Check.Equal("Textdatei: Zeile", ChatLine.ForArchive(entry), "[13:05] [Sagen] Aria Wind (Shiva): hallo");
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        foreach (var name in new[] { "th-TH", "ar-SA", "fa-IR", "da-DK" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(name);
+            Check.Equal($"Textdatei: Name auf {name}", ChatLine.ArchiveFile(entry.Time), "2026-01-02.txt");
+            Check.Equal($"Textdatei: Zeile auf {name}", ChatLine.ForArchive(entry), "[13:05] [Sagen] Aria Wind (Shiva): hallo");
+        }
+
+        System.Globalization.CultureInfo.CurrentCulture = culture;
         Check.True("Textdatei: Chat ja", ChatLine.BelongsInArchive(XivChatType.CustomEmote));
         Check.True("Textdatei: Kampflog nein", !ChatLine.BelongsInArchive((XivChatType)41));
         Check.True("Kanäle haben Namen",

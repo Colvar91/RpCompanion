@@ -16,9 +16,9 @@ public static class MessageMergerTests
 
         public List<ChatEntry> Entries { get; } = [];
 
-        public Log Receive(XivChatType type, string sender, string text, double second)
+        public Log Receive(XivChatType type, string sender, string text, double second, bool own = false)
         {
-            var next = new ChatEntry(++lastId, Start.AddSeconds(second), type, sender, null, text);
+            var next = new ChatEntry(++lastId, Start.AddSeconds(second), type, sender, null, text) { IsOwn = own };
             var continued = MessageMerger.FindContinued(Entries, next);
             if (continued >= 0)
                 Entries[continued] = MessageMerger.Merge(Entries[continued], next);
@@ -70,9 +70,16 @@ public static class MessageMergerTests
         Check.Equal("Block: nach kurzem Rest beginnt Neues", afterRest.Entries.Count, 2);
 
         var echo = new Log()
-            .Receive(XivChatType.Echo, "", FullPart, 0)
-            .Receive(XivChatType.Echo, "", "ende", 1);
-        Check.Equal("Block: auch bei /echo", echo.Entries.Count, 1);
+            .Receive(XivChatType.Echo, "", FullPart, 0, own: true)
+            .Receive(XivChatType.Echo, "", "[Plugin] Fertig.", 0.5)
+            .Receive(XivChatType.Echo, "", "ende", 1, own: true);
+        Check.Equal("Block: auch beim eigenen /echo", echo.Entries.Count, 2);
+        Check.Equal("Block: und ohne fremde Zeilen darin", echo.Entries[0].Text, FullPart + " ende");
+
+        var plugins = new Log()
+            .Receive(XivChatType.Echo, "", "[Plugin A] " + FullPart, 0)
+            .Receive(XivChatType.Echo, "", "[Plugin B] Etwas anderes.", 1);
+        Check.Equal("Block: Echo verschiedener Plugins bleibt getrennt", plugins.Entries.Count, 2);
 
         var combatLog = new Log()
             .Receive((XivChatType)41, "", FullPart, 0)

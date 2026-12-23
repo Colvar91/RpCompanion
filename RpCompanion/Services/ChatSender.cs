@@ -239,6 +239,14 @@ public sealed unsafe class ChatSender : IDisposable
     }
 
     /// <summary>
+    /// Ob diese Echo-Zeile der eigene Teil ist, der gerade mit /echo rausging. Alles andere im
+    /// Echo stammt von Makros und Plugins.
+    /// </summary>
+    public bool IsOwnEcho(ChatEntry entry) =>
+        echo && IsSending && pacing.Waiting && entry.Type == XivChatType.Echo
+        && lastSent is not null && PartEcho.Matches(entry.Text, lastSent.Shown);
+
+    /// <summary>
     /// Jede Nachricht, die im Chat ankommt. Erscheint der eigene Teil, ist er durch; meldet
     /// das Spiel vorher einen Fehler, wurde er abgelehnt.
     /// </summary>

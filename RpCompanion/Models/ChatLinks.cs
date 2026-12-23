@@ -210,9 +210,17 @@ public static partial class ChatLinks
         return marked;
     }
 
+    // Japanische Schrift und Satzzeichen dazu. Ohne Leerzeichen geschrieben, grenzen sie direkt
+    // an eine Adresse.
+    private const string Japanese = @"\u3005-\u3007\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF66-\uFF9F";
+    private const string JapaneseMarks = @"\u3000-\u3004\u3008-\u303F\uFF00-\uFF65";
+
+    // Japanisch gehört nur dazu, wenn ein Abschnitt der Adresse damit beginnt (".../wiki/エオルゼア").
+    private const string UrlPart = $@"(?:[^\s<>""{Japanese}{JapaneseMarks}]|(?<=[/=#_(\-{Japanese}])[{Japanese}])";
+
     // Mit Protokoll alles, sonst nur Namen mit gängiger Endung (z. B. name.carrd.co).
     [GeneratedRegex(
-        @"(?<![\w@./])(https?://[^\s<>""]+|([a-z0-9-]+\.)+(com|net|org|co|gg|io|me|de|fr|jp|uk|info|xyz|tv|app)(?![a-z0-9-])(/[^\s<>""]*)?)",
+        $@"(?<![\w@./-[{Japanese}]])(https?://{UrlPart}+|([a-z0-9-]+\.)+(com|net|org|co|gg|io|me|de|fr|jp|uk|info|xyz|tv|app)(?![a-z0-9-])(/{UrlPart}*)?)",
         RegexOptions.IgnoreCase)]
     private static partial Regex Url();
 }
