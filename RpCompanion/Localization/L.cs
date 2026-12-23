@@ -574,8 +574,6 @@ public static class L
 
     public static string FontName(ChatFont font) => font switch
     {
-        ChatFont.ArialNarrow => T(
-            "Arial Narrow (wie in WoW)", "Arial Narrow (as in WoW)", "Arial Narrow (style WoW)", "Arial Narrow（WoW風）"),
         ChatFont.Dalamud => T("Schrift aus Dalamud", "Font from Dalamud", "Police de Dalamud", "Dalamudのフォント"),
         ChatFont.AtkinsonHyperlegible => "Atkinson Hyperlegible",
         ChatFont.OpenSans => "Open Sans",
@@ -587,11 +585,6 @@ public static class L
 
     public static string FontHint(ChatFont font) => font switch
     {
-        ChatFont.ArialNarrow => T(
-            "Schmal und in jeder Größe scharf, so passt mehr Text in eine Zeile.",
-            "Narrow and sharp at every size, so more text fits on a line.",
-            "Étroite et nette à toutes les tailles, pour faire tenir plus de texte sur une ligne.",
-            "幅が狭く、どの文字サイズでも鮮明です。1行により多くの文字が入ります。"),
         ChatFont.AtkinsonHyperlegible => T(
             "Vom Braille Institute für gute Lesbarkeit entworfen: Ähnliche Zeichen wie I, l und 1 lassen sich leicht unterscheiden.",
             "Designed by the Braille Institute for legibility: similar characters such as I, l and 1 are easy to tell apart.",
@@ -608,10 +601,10 @@ public static class L
             "Un peu plus marquée, lisible même en petit.",
             "やや力強く、小さいサイズでも読みやすい書体です。"),
         ChatFont.RobotoCondensed => T(
-            "Schmal, aber nicht so eng wie Arial Narrow.",
-            "Narrow, but not as tight as Arial Narrow.",
-            "Étroite, mais moins serrée qu'Arial Narrow.",
-            "幅は狭めですが、Arial Narrowほど詰まっていません。"),
+            "Schmal, so passt mehr Text in eine Zeile.",
+            "Narrow, so more text fits on a line.",
+            "Étroite, pour faire tenir plus de texte sur une ligne.",
+            "幅が狭く、1行により多くの文字が入ります。"),
         ChatFont.Gelasio => T(
             "Mit Serifen, wie in einem Buch.",
             "With serifs, like in a book.",
@@ -628,12 +621,6 @@ public static class L
             "Nette à toutes les tailles. Si vous avez choisi votre propre police dans Dalamud, c'est elle qui est utilisée.",
             "どの文字サイズでも鮮明です。Dalamudで独自のフォントを選んでいる場合は、そちらが使われます。"),
     };
-
-    public static string FontSubstituteHint => T(
-        "Arial Narrow ist auf diesem PC nicht installiert. Zu sehen ist deshalb TeX Gyre Heros, eine freie Schrift, die fast genauso aussieht.",
-        "Arial Narrow is not installed on this PC. You are seeing TeX Gyre Heros instead, a free font that looks almost the same.",
-        "Arial Narrow n'est pas installée sur ce PC. Vous voyez donc TeX Gyre Heros, une police libre presque identique.",
-        "このPCにはArial Narrowがインストールされていません。代わりに、よく似たフリーフォントのTeX Gyre Herosを表示しています。");
 
     public static string ColorsHeading => T("Farben", "Colours", "Couleurs", "色");
 

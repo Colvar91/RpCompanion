@@ -9,9 +9,7 @@ public enum ChatFont
     /// <summary>Die Schrift, die in Dalamud eingestellt ist.</summary>
     Dalamud = 1,
 
-    /// <summary>Schmal wie im Chat von WoW, kommt vom PC; siehe <see cref="Services.FontFiles"/>.</summary>
-    ArialNarrow = 2,
-
+    // 2 war in der Beta 0.5.21.0 eine andere Schrift und bleibt frei.
     AtkinsonHyperlegible = 3,
     OpenSans = 4,
     FiraSans = 5,

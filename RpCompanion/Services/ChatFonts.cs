@@ -56,9 +56,6 @@ public sealed class ChatFonts(
     /// <summary>Zeit in Millisekunden; nur Tests stellen sie selbst.</summary>
     public Func<long> Clock { get; init; } = () => Environment.TickCount64;
 
-    /// <summary>Statt Arial Narrow ist der Ersatz zu sehen, weil sie auf diesem PC fehlt.</summary>
-    public bool ShowsSubstitute { get; private set; }
-
     /// <summary>Die Größe, die 0 bedeutet.</summary>
     public int DefaultSize => (int)MathF.Round(uiBuilder.FontDefaultSizePx);
 
@@ -145,38 +142,33 @@ public sealed class ChatFonts(
 
     private bool TryAddFile(IFontAtlasBuildToolkitPreBuild toolkit, float size, ChatFont choice)
     {
-        foreach (var path in files.Candidates(choice))
+        if (files.PathOf(choice) is not { } path)
+            return false;
+
+        ImFontPtr font;
+        FontFile file;
+        try
         {
-            ImFontPtr font;
-            FontFile file;
-            try
-            {
-                file = new FontFile(File.ReadAllBytes(path));
-                var sizePx = size * Lowercase / file.LowercaseHeight * file.LineHeight;
-                font = toolkit.AddFontFromFile(
-                    path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
-            }
-            catch (Exception ex)
-            {
-                log.Warning(ex, $"{Path.GetFileName(path)} konnte nicht geladen werden.");
-                continue;
-            }
-
-            // Was ihr fehlt, vor allem Japanisch. Nur das: Sonst gälten auch für ihre eigenen
-            // Buchstaben die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
-            var missing = Glyphs().Where(c => !file.Characters.Contains(c)).ToGlyphRange();
-            toolkit.AddDalamudAssetFont(
-                DalamudAsset.NotoSansCjkRegular,
-                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = missing, MergeFont = font });
-
-            if (choice == ChatFont.ArialNarrow)
-                ShowsSubstitute = FontFiles.IsSubstitute(path);
-
-            Complete(toolkit, font, size, Path.GetFileName(path));
-            return true;
+            file = new FontFile(File.ReadAllBytes(path));
+            var sizePx = size * Lowercase / file.LowercaseHeight * file.LineHeight;
+            font = toolkit.AddFontFromFile(
+                path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
+        }
+        catch (Exception ex)
+        {
+            log.Warning(ex, $"{Path.GetFileName(path)} konnte nicht geladen werden, der Chat nimmt Noto Sans.");
+            return false;
         }
 
-        return false;
+        // Was ihr fehlt, vor allem Japanisch. Nur das: Sonst gälten auch für ihre eigenen
+        // Buchstaben die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
+        var missing = Glyphs().Where(c => !file.Characters.Contains(c)).ToGlyphRange();
+        toolkit.AddDalamudAssetFont(
+            DalamudAsset.NotoSansCjkRegular,
+            new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = missing, MergeFont = font });
+
+        Complete(toolkit, font, size, Path.GetFileName(path));
+        return true;
     }
 
     private bool TryAddSharp(IFontAtlasBuildToolkitPreBuild toolkit, float size)

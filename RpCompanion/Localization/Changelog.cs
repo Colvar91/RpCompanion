@@ -22,19 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
-        new("0.5.21.0", new DateOnly(2026, 12, 23),
+        new("0.5.21.1", new DateOnly(2026, 12, 23),
             new Change(
-                "Neu: fünf weitere gut lesbare Schriften für den Chat: Atkinson Hyperlegible, Open Sans, Fira Sans, das schmale Roboto Condensed und Gelasio mit Serifen wie im Buch. Alle liegen bei und sind in jeder Größe scharf.",
-                "New: five more easy-to-read chat fonts: Atkinson Hyperlegible, Open Sans, Fira Sans, the narrow Roboto Condensed and Gelasio with serifs like in a book. All are included and sharp at every size.",
-                "Nouveau : cinq autres polices bien lisibles pour le chat : Atkinson Hyperlegible, Open Sans, Fira Sans, l'étroite Roboto Condensed et Gelasio, avec empattements comme dans un livre. Toutes sont incluses et nettes à toutes les tailles.",
-                "新機能：読みやすいチャット用フォントを5種類追加しました。Atkinson Hyperlegible、Open Sans、Fira Sans、幅の狭いRoboto Condensed、本のようなセリフ体のGelasioです。すべて同梱され、どの文字サイズでも鮮明です。")),
-
-        new("0.5.20.0", new DateOnly(2026, 12, 23),
-            new Change(
-                "Neu: Unter Darstellung lässt sich die Schrift im Chat wählen, auch Arial Narrow wie im Chat von WoW. Sie ist schmal, in jeder Größe scharf und bringt mehr Text in eine Zeile. Ist sie auf deinem PC nicht installiert, springt eine fast gleiche freie Schrift ein.",
-                "New: under Display you can choose the chat font, including Arial Narrow as in WoW's chat. It is narrow, sharp at every size and fits more text on a line. If it is not installed on your PC, a nearly identical free font steps in.",
-                "Nouveau : dans Affichage, vous pouvez choisir la police du chat, y compris Arial Narrow comme dans le chat de WoW. Elle est étroite, nette à toutes les tailles et fait tenir plus de texte sur une ligne. Si elle n'est pas installée sur votre PC, une police libre presque identique la remplace.",
-                "新機能：「表示」でチャットのフォントを選べるようになりました。WoWのチャットと同じArial Narrowも選べます。幅が狭く、どの文字サイズでも鮮明で、1行により多くの文字が入ります。PCにインストールされていない場合は、よく似たフリーフォントを使います。")),
+                "Neu: Unter Darstellung lässt sich die Schrift im Chat wählen. Zu Noto Sans kommen Atkinson Hyperlegible, Open Sans, Fira Sans, das schmale Roboto Condensed und Gelasio mit Serifen wie im Buch. Alle liegen bei und sind in jeder Größe scharf.",
+                "New: under Display you can choose the chat font. Besides Noto Sans there are Atkinson Hyperlegible, Open Sans, Fira Sans, the narrow Roboto Condensed and Gelasio with serifs like in a book. All are included and sharp at every size.",
+                "Nouveau : dans Affichage, vous pouvez choisir la police du chat. En plus de Noto Sans : Atkinson Hyperlegible, Open Sans, Fira Sans, l'étroite Roboto Condensed et Gelasio, avec empattements comme dans un livre. Toutes sont incluses et nettes à toutes les tailles.",
+                "新機能：「表示」でチャットのフォントを選べるようになりました。Noto Sansに加えて、Atkinson Hyperlegible、Open Sans、Fira Sans、幅の狭いRoboto Condensed、本のようなセリフ体のGelasioがあります。すべて同梱され、どの文字サイズでも鮮明です。")),
 
         new("0.5.19.1", new DateOnly(2026, 12, 23),
             new Change(

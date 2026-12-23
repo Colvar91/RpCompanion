@@ -86,8 +86,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Die gewählte Schrift; ohne eigene Wahl gilt <see cref="SharpFont"/>.</summary>
     public ChatFont? Font { get; set; }
 
-    /// <summary>Womit der Chat geschrieben ist. Eine Methode, damit sie nicht mitgespeichert wird.</summary>
-    public ChatFont ChosenFont() => Font ?? (SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud);
+    /// <summary>
+    /// Womit der Chat geschrieben ist; eine Schrift, die es nicht mehr gibt, zählt nicht. Eine
+    /// Methode, damit sie nicht mitgespeichert wird.
+    /// </summary>
+    public ChatFont ChosenFont() =>
+        Font is { } font && Enum.IsDefined(font) ? font : SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud;
 
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;

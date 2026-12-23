@@ -24,7 +24,6 @@ public static class ChatFontsTests
         OwnFont();
         Choosing();
         Files();
-        ArialNarrow();
     }
 
     private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<ChatFont>? font = null)
@@ -122,9 +121,9 @@ public static class ChatFontsTests
         spec = new SingleFontSpec { FontId = new DalamudAssetFontAndFamilyId(Dalamud.DalamudAsset.NotoSansCjkMedium), SizePx = 17 };
         Check.True("Schrift: eigene aus Dalamud bleibt", Frame(own, 0) is null && loads == 0);
 
-        var (narrow, _) = Create(() => [0, 20], () => ChatFont.ArialNarrow);
+        var (gelasio, _) = Create(() => [0, 20], () => ChatFont.Gelasio);
         spec = new SingleFontSpec { FontId = new DalamudAssetFontAndFamilyId(Dalamud.DalamudAsset.NotoSansCjkMedium), SizePx = 17 };
-        Check.True("Schrift: Arial Narrow gilt auch dann, wenn dort eine eigene gewählt ist", Frame(narrow, 0) is not null);
+        Check.True("Schrift: Gelasio gilt auch dann, wenn dort eine eigene gewählt ist", Frame(gelasio, 0) is not null);
     }
 
     private static void Choosing()
@@ -132,7 +131,7 @@ public static class ChatFontsTests
         var font = ChatFont.NotoSans;
         var (fonts, wait) = Create(() => [0, 20], () => font);
         var before = Frame(fonts, 20);
-        font = ChatFont.ArialNarrow;
+        font = ChatFont.Gelasio;
         wait(16);
         Check.True("Schrift: Umstellen lädt die andere", Frame(fonts, 20) != before && loads == 4);
 
@@ -145,19 +144,24 @@ public static class ChatFontsTests
         Check.Equal("Schrift: früher abgeschaltet bleibt so", new Configuration { SharpFont = false }.ChosenFont(), ChatFont.Dalamud);
         Check.Equal(
             "Schrift: eigene Wahl geht vor",
-            new Configuration { SharpFont = false, Font = ChatFont.ArialNarrow }.ChosenFont(),
-            ChatFont.ArialNarrow);
+            new Configuration { SharpFont = false, Font = ChatFont.Gelasio }.ChosenFont(),
+            ChatFont.Gelasio);
+        Check.Equal(
+            "Schrift: eine entfernte zählt nicht", new Configuration { Font = (ChatFont)2 }.ChosenFont(), ChatFont.NotoSans);
     }
 
     private static void Files()
     {
         var bundled = Path.Combine(AppContext.BaseDirectory, "fonts");
-        var files = new FontFiles(bundled, []);
-        foreach (var font in Enum.GetValues<ChatFont>().Where(font => files.Candidates(font).Any()))
+        var files = new FontFiles(bundled);
+        var paths = Enum.GetValues<ChatFont>()
+            .Where(font => files.PathOf(font) is not null)
+            .ToDictionary(font => font, font => files.PathOf(font)!);
+        foreach (var (font, path) in paths)
         {
-            var path = files.Candidates(font).Single();
             var file = new FontFile(File.ReadAllBytes(path));
-            Check.True($"{font}: Kleinbuchstaben und Zeile plausibel",
+            Check.True(
+                $"{font}: Kleinbuchstaben und Zeile plausibel",
                 file.LowercaseHeight is > 0.4f and < 0.6f && file.LineHeight is > 1f and < 1.6f);
             Check.Equal(
                 $"{font}: hat, was Deutsch und Französisch brauchen",
@@ -167,45 +171,24 @@ public static class ChatFontsTests
 
             // Weitergeben dürfen wir sie nur mit Lizenz.
             var family = Path.GetFileName(path).Split('-')[0];
-            Check.True(
-                $"{font}: Lizenz liegt bei",
-                Directory.GetFiles(bundled, "*.txt").Any(text => FontFiles.IsSubstitute(path)
-                    ? Path.GetFileName(text) == "GUST-FONT-LICENSE.txt"
-                    : Path.GetFileName(text).StartsWith(family, StringComparison.Ordinal)));
+            Check.Equal($"{font}: Lizenz liegt bei", Directory.GetFiles(bundled, $"{family}-*.txt").Length, 1);
         }
 
-        Check.Equal("Schriftdateien: jede wählbare liegt bei", Directory.GetFiles(bundled, "*.?tf").Length, 6);
-        Check.True("Schriftdateien: Noto Sans und Dalamud brauchen keine",
-            !files.Candidates(ChatFont.NotoSans).Concat(files.Candidates(ChatFont.Dalamud)).Any());
+        Check.True(
+            "Schriftdateien: genau die wählbaren liegen bei",
+            Directory.GetFiles(bundled, "*.?tf").Order().SequenceEqual(paths.Values.Order()));
+        Check.True(
+            "Schriftdateien: Noto Sans und Dalamud brauchen keine",
+            files.PathOf(ChatFont.NotoSans) is null && files.PathOf(ChatFont.Dalamud) is null);
 
         // Wie in der Datei: ō fehlt Atkinson, die übrigen haben es.
-        FontFile Read(ChatFont font) => new(File.ReadAllBytes(files.Candidates(font).Single()));
+        FontFile Read(ChatFont font) => new(File.ReadAllBytes(paths[font]));
         Check.True("Schriftdateien: fehlende Zeichen erkannt", !Read(ChatFont.AtkinsonHyperlegible).Characters.Contains('ō'));
         Check.True("Schriftdateien: vorhandene auch", Read(ChatFont.Gelasio).Characters.Contains('ō'));
-        Check.Equal("Schriftdateien: Zeilenhöhe", MathF.Round(Read(ChatFont.ArialNarrow).LineHeight, 3), 1.371f);
+        Check.Equal("Schriftdateien: Zeilenhöhe", MathF.Round(Read(ChatFont.FiraSans).LineHeight, 3), 1.2f);
         Check.Equal("Schriftdateien: Kleinbuchstaben", MathF.Round(Read(ChatFont.FiraSans).LowercaseHeight, 3), 0.527f);
-    }
 
-    private static void ArialNarrow()
-    {
-        var folder = Directory.CreateTempSubdirectory("rpc-fonts");
-        try
-        {
-            string Found(params string[] folders) => string.Join(
-                ",", new FontFiles("fonts", folders).Candidates(ChatFont.ArialNarrow).Select(path => Path.GetFileName(path)));
-
-            const string substitute = "texgyreheroscn-regular.otf";
-            Check.Equal("Arial Narrow: fehlt sie, kommt der Ersatz", Found(string.Empty, folder.FullName), substitute);
-            File.WriteAllText(Path.Combine(folder.FullName, "ARIALN.TTF"), "kaputt");
-            Check.Equal(
-                "Arial Narrow: installiert geht vor, Ersatz bleibt in Reserve", Found(folder.FullName), $"ARIALN.TTF,{substitute}");
-        }
-        finally
-        {
-            folder.Delete(true);
-        }
-
-        var whole = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fonts", "texgyreheroscn-regular.otf"));
+        var whole = File.ReadAllBytes(paths[ChatFont.FiraSans]);
         foreach (var broken in new[] { [], "kaputt"u8.ToArray(), new byte[400], whole[..200], whole[..2000] })
         {
             var refused = false;

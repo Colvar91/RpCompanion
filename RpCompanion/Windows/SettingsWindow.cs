@@ -34,7 +34,7 @@ public sealed class SettingsWindow : ThemedWindow
         (Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout),
     ];
 
-    // Erst die breiten, dann die schmalen, dann die mit Serifen.
+    // Erst die breiten, dann die schmale, dann die mit Serifen.
     private static readonly ChatFont[] ChatFontOrder =
     [
         ChatFont.NotoSans,
@@ -42,7 +42,6 @@ public sealed class SettingsWindow : ThemedWindow
         ChatFont.OpenSans,
         ChatFont.FiraSans,
         ChatFont.RobotoCondensed,
-        ChatFont.ArialNarrow,
         ChatFont.Gelasio,
         ChatFont.Dalamud,
     ];
@@ -53,7 +52,6 @@ public sealed class SettingsWindow : ThemedWindow
     private readonly ITextureProvider textures;
     private readonly string imageDirectory;
     private readonly TabsPage tabsPage;
-    private readonly ChatFonts fonts;
     private readonly CharacterSettingsStore characterSettings;
     private readonly Func<string?> characterName;
     private readonly ChatRangeControls range;
@@ -79,7 +77,6 @@ public sealed class SettingsWindow : ThemedWindow
         this.archive = archive;
         this.textures = textures;
         this.imageDirectory = imageDirectory;
-        this.fonts = fonts;
         tabsPage = new TabsPage(configuration, saveConfiguration, fonts);
         this.characterSettings = characterSettings;
         this.characterName = characterName;
@@ -410,8 +407,6 @@ public sealed class SettingsWindow : ThemedWindow
         }
 
         Hint(L.FontHint(chosen));
-        if (chosen == ChatFont.ArialNarrow && fonts.ShowsSubstitute)
-            Hint(L.FontSubstituteHint);
     }
 
     private void DrawLanguage()

@@ -98,8 +98,7 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder,
             DataManager,
             Log,
-            new FontFiles(
-                Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts"), FontFiles.WindowsFolders),
+            new FontFiles(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts")),
             configuration.ChosenFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 

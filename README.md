@@ -41,7 +41,7 @@
 - Your own tabs and channels, with an optional sound when someone mentions you.
 - Takes over from the game's chat: Enter, `/` and "Tell" from the game's menus land here.
 - Hover a linked item to see what it is.
-- Pick a chat font: several easy-to-read ones are [included](RpCompanion/fonts), plus Arial Narrow as in WoW if it is on your PC.
+- Pick a chat font: several easy-to-read ones are [included](RpCompanion/fonts).
 
 **People**
 - The snooper includes earlier messages. Pin it to stay with one person.

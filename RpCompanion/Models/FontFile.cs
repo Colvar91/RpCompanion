@@ -5,9 +5,6 @@ namespace RpCompanion.Models;
 /// <summary>Was wir von einer Schriftdatei (TrueType oder OpenType) wissen müssen, um sie passend zu laden.</summary>
 public sealed class FontFile
 {
-    // Nur wenn die Datei es nicht verrät; so hoch sind die Kleinbuchstaben üblicher Schriften.
-    private const float UsualLowercase = 0.52f;
-
     /// <summary>Höhe einer Zeile, gemessen an der Schriftgröße. Danach bestellt ImGui.</summary>
     public float LineHeight { get; }
 
@@ -23,15 +20,12 @@ public sealed class FontFile
         var lines = Table(data, "hhea"u8);
         var ascent = Int16(lines, 4);
         var descent = Int16(lines, 6);
-        if (unitsPerEm == 0 || ascent <= descent)
-            throw new InvalidDataException("Die Schriftdatei nennt keine brauchbare Zeilenhöhe.");
+        var lowercase = Int16(Table(data, "OS/2"u8), 86);
+        if (unitsPerEm == 0 || ascent <= descent || lowercase <= 0)
+            throw new InvalidDataException("Die Schriftdatei nennt keine brauchbaren Maße.");
 
         LineHeight = (ascent - descent) / (float)unitsPerEm;
-
-        // Erst ab Version 2 steht die Höhe der Kleinbuchstaben dabei.
-        var style = Table(data, "OS/2"u8);
-        var lowercase = UInt16(style, 0) >= 2 ? Int16(style, 86) / (float)unitsPerEm : 0f;
-        LowercaseHeight = lowercase is > 0.3f and < 0.8f ? lowercase : UsualLowercase;
+        LowercaseHeight = lowercase / (float)unitsPerEm;
         Characters = ReadCharacters(Table(data, "cmap"u8));
     }
 
