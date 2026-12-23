@@ -34,6 +34,19 @@ public sealed class SettingsWindow : ThemedWindow
         (Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout),
     ];
 
+    // Erst die breiten, dann die schmalen, dann die mit Serifen.
+    private static readonly ChatFont[] ChatFontOrder =
+    [
+        ChatFont.NotoSans,
+        ChatFont.AtkinsonHyperlegible,
+        ChatFont.OpenSans,
+        ChatFont.FiraSans,
+        ChatFont.RobotoCondensed,
+        ChatFont.ArialNarrow,
+        ChatFont.Gelasio,
+        ChatFont.Dalamud,
+    ];
+
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
     private readonly ChatArchive archive;
@@ -377,13 +390,21 @@ public sealed class SettingsWindow : ThemedWindow
         {
             if (combo.Success)
             {
-                foreach (var font in new[] { ChatFont.NotoSans, ChatFont.ArialNarrow, ChatFont.Dalamud })
+                foreach (var font in ChatFontOrder)
                 {
-                    if (!ImGui.Selectable(L.FontName(font), font == chosen))
+                    if (ImGui.Selectable(L.FontName(font), font == chosen))
+                    {
+                        configuration.Font = font;
+                        saveConfiguration();
+                    }
+
+                    if (!ImGui.IsItemHovered())
                         continue;
 
-                    configuration.Font = font;
-                    saveConfiguration();
+                    using var hint = ImRaii.Tooltip();
+                    ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
+                    ImGui.TextUnformatted(L.FontHint(font));
+                    ImGui.PopTextWrapPos();
                 }
             }
         }

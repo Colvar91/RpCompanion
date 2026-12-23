@@ -15,14 +15,14 @@ namespace RpCompanion.Services;
 /// fertigen Bildern in fünf Größen, alles dazwischen wird gestreckt und wirkt verwaschen. Noto
 /// Sans, das Dalamud mitbringt, wird dagegen für jede Größe eigens gezeichnet.
 /// </summary>
-/// <param name="narrow">Wo Arial Narrow oder ihr Ersatz liegt.</param>
+/// <param name="files">Wo die Schriften liegen, die nicht von Dalamud kommen.</param>
 /// <param name="chosen">Welche Schrift eingestellt ist.</param>
 /// <param name="tabSizes">Die Größen aller Tabs; sie bleiben geladen, auch wenn der Tab gerade nicht zu sehen ist.</param>
 public sealed class ChatFonts(
     IUiBuilder uiBuilder,
     IDataManager data,
     IPluginLog log,
-    NarrowFont narrow,
+    FontFiles files,
     Func<ChatFont> chosen,
     Func<IEnumerable<int>> tabSizes) : IDisposable
 {
@@ -33,8 +33,9 @@ public sealed class ChatFonts(
     // So viel größer angefordert, ist Noto Sans so hoch und breit wie die Spielschrift.
     private const float Enlarge = 1.2f;
 
-    // So groß sind die Kleinbuchstaben von Arial Narrow so hoch wie die von Noto Sans.
-    private const float NarrowSize = 0.86f;
+    // So hoch sind Kleinbuchstaben dann, gemessen an der Zeile. Alle Schriften richten sich danach,
+    // sonst wirkte dieselbe Größe je nach Schrift größer oder kleiner.
+    private const float Lowercase = 0.45f;
 
     // Wo in der Zeile die Buchstaben stehen, wie bei der Spielschrift.
     private const float Baseline = 0.8f;
@@ -43,10 +44,7 @@ public sealed class ChatFonts(
     private const long KeepUnusedMs = 500;
 
     private readonly Dictionary<(int Size, ChatFont Font), LoadedFont> loaded = [];
-    private Ranges? ranges;
-
-    // Other: was neben einer lateinischen Schrift noch fehlt.
-    private sealed record Ranges(ushort[] All, ushort[] Other);
+    private HashSet<char>? glyphs;
 
     private sealed class LoadedFont(IFontHandle handle)
     {
@@ -141,28 +139,22 @@ public sealed class ChatFonts(
     private IFontHandle Load(int size, ChatFont choice) =>
         uiBuilder.FontAtlas.NewDelegateFontHandle(build => build.OnPreBuild(toolkit =>
         {
-            var added = choice switch
-            {
-                ChatFont.ArialNarrow => TryAddNarrow(toolkit, size) || TryAddSharp(toolkit, size),
-                ChatFont.NotoSans => TryAddSharp(toolkit, size),
-                _ => false,
-            };
-
-            if (!added)
+            if (choice == ChatFont.Dalamud || !(TryAddFile(toolkit, size, choice) || TryAddSharp(toolkit, size)))
                 toolkit.AddDalamudDefaultFont(size);
         }));
 
-    private bool TryAddNarrow(IFontAtlasBuildToolkitPreBuild toolkit, float size)
+    private bool TryAddFile(IFontAtlasBuildToolkitPreBuild toolkit, float size, ChatFont choice)
     {
-        foreach (var path in narrow.Candidates())
+        foreach (var path in files.Candidates(choice))
         {
             ImFontPtr font;
+            FontFile file;
             try
             {
-                var lineHeight = NarrowFont.LineHeight(File.ReadAllBytes(path));
+                file = new FontFile(File.ReadAllBytes(path));
+                var sizePx = size * Lowercase / file.LowercaseHeight * file.LineHeight;
                 font = toolkit.AddFontFromFile(
-                    path,
-                    new SafeFontConfig { SizePx = size * NarrowSize * lineHeight, GlyphRanges = Glyphs().All });
+                    path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
             }
             catch (Exception ex)
             {
@@ -170,13 +162,16 @@ public sealed class ChatFonts(
                 continue;
             }
 
-            // Was ihr fehlt, vor allem Japanisch. Ohne die lateinischen Buchstaben, sonst gälten
-            // für sie auch die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
+            // Was ihr fehlt, vor allem Japanisch. Nur das: Sonst gälten auch für ihre eigenen
+            // Buchstaben die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
+            var missing = Glyphs().Where(c => !file.Characters.Contains(c)).ToGlyphRange();
             toolkit.AddDalamudAssetFont(
                 DalamudAsset.NotoSansCjkRegular,
-                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().Other, MergeFont = font });
+                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = missing, MergeFont = font });
 
-            ShowsSubstitute = narrow.IsSubstitute(path);
+            if (choice == ChatFont.ArialNarrow)
+                ShowsSubstitute = FontFiles.IsSubstitute(path);
+
             Complete(toolkit, font, size, Path.GetFileName(path));
             return true;
         }
@@ -191,7 +186,7 @@ public sealed class ChatFonts(
         {
             font = toolkit.AddDalamudAssetFont(
                 DalamudAsset.NotoSansCjkRegular,
-                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().All });
+                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().ToGlyphRange() });
         }
         catch (Exception ex)
         {
@@ -241,18 +236,15 @@ public sealed class ChatFonts(
         font.Descent = font.FontSize - baseline;
     }
 
-    // Diese Buchstaben haben beide schmalen Schriften selbst.
-    private static bool IsLatin(char c) => c <= '\u017E';
-
     private static bool IsGameSymbol(char c) => c is >= '\uE000' and <= '\uF8FF';
 
-    private Ranges Glyphs() => ranges ??= ReadGlyphs();
+    private HashSet<char> Glyphs() => glyphs ??= ReadGlyphs();
 
     /// <summary>
     /// Was in den Chat des Spiels passt, steht in dessen Schrift; dazu Buchstaben und Symbole,
     /// die Plugins schreiben könnten. Alle Zeichen von Noto Sans wären ein Vielfaches davon.
     /// </summary>
-    private Ranges ReadGlyphs()
+    private HashSet<char> ReadGlyphs()
     {
         (int First, int Last)[] always =
             [(0x20, 0x52F), (0x1E00, 0x1EFF), (0x2000, 0x2BFF), (0x3000, 0x30FF), (0xFF00, 0xFFEF)];
@@ -265,7 +257,7 @@ public sealed class ChatFonts(
             characters.UnionWith(new FdtReader(file.Data).Glyphs.Select(glyph => glyph.Char).Where(c => c >= ' '));
 
         characters.RemoveWhere(IsGameSymbol);
-        return new Ranges(characters.ToGlyphRange(), characters.Where(c => !IsLatin(c)).ToGlyphRange());
+        return characters;
     }
 
     public void Dispose()

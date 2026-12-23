@@ -577,6 +577,11 @@ public static class L
         ChatFont.ArialNarrow => T(
             "Arial Narrow (wie in WoW)", "Arial Narrow (as in WoW)", "Arial Narrow (style WoW)", "Arial Narrow（WoW風）"),
         ChatFont.Dalamud => T("Schrift aus Dalamud", "Font from Dalamud", "Police de Dalamud", "Dalamudのフォント"),
+        ChatFont.AtkinsonHyperlegible => "Atkinson Hyperlegible",
+        ChatFont.OpenSans => "Open Sans",
+        ChatFont.FiraSans => "Fira Sans",
+        ChatFont.RobotoCondensed => "Roboto Condensed",
+        ChatFont.Gelasio => "Gelasio",
         _ => "Noto Sans",
     };
 
@@ -587,6 +592,31 @@ public static class L
             "Narrow and sharp at every size, so more text fits on a line.",
             "Étroite et nette à toutes les tailles, pour faire tenir plus de texte sur une ligne.",
             "幅が狭く、どの文字サイズでも鮮明です。1行により多くの文字が入ります。"),
+        ChatFont.AtkinsonHyperlegible => T(
+            "Vom Braille Institute für gute Lesbarkeit entworfen: Ähnliche Zeichen wie I, l und 1 lassen sich leicht unterscheiden.",
+            "Designed by the Braille Institute for legibility: similar characters such as I, l and 1 are easy to tell apart.",
+            "Conçue par le Braille Institute pour la lisibilité : les caractères proches comme I, l et 1 se distinguent facilement.",
+            "Braille Instituteが読みやすさを重視して設計したフォントです。I、l、1のような似た文字も見分けやすくなっています。"),
+        ChatFont.OpenSans => T(
+            "Schlicht und offen, angenehm bei langen Texten.",
+            "Plain and open, comfortable for long texts.",
+            "Simple et ouverte, agréable pour les longs textes.",
+            "シンプルでゆったりした書体です。長い文章に向いています。"),
+        ChatFont.FiraSans => T(
+            "Etwas kräftiger, auch klein gut zu lesen.",
+            "A little stronger, easy to read even when small.",
+            "Un peu plus marquée, lisible même en petit.",
+            "やや力強く、小さいサイズでも読みやすい書体です。"),
+        ChatFont.RobotoCondensed => T(
+            "Schmal, aber nicht so eng wie Arial Narrow.",
+            "Narrow, but not as tight as Arial Narrow.",
+            "Étroite, mais moins serrée qu'Arial Narrow.",
+            "幅は狭めですが、Arial Narrowほど詰まっていません。"),
+        ChatFont.Gelasio => T(
+            "Mit Serifen, wie in einem Buch.",
+            "With serifs, like in a book.",
+            "Avec empattements, comme dans un livre.",
+            "本のようなセリフ体（明朝風）です。"),
         ChatFont.Dalamud => T(
             "Die Schrift, die du in Dalamud eingestellt hast. Die Spielschrift gibt es nur in wenigen Größen, dazwischen wirkt sie verwaschen.",
             "The font you set in Dalamud. The game's font only exists in a few sizes and looks blurry in between.",

@@ -23,7 +23,8 @@ public static class ChatFontsTests
         Waiting();
         OwnFont();
         Choosing();
-        Narrow();
+        Files();
+        ArialNarrow();
     }
 
     private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<ChatFont>? font = null)
@@ -148,41 +149,76 @@ public static class ChatFontsTests
             ChatFont.ArialNarrow);
     }
 
-    private static void Narrow()
+    private static void Files()
     {
-        var substitute = Path.Combine(AppContext.BaseDirectory, "fonts", "texgyreheroscn-regular.otf");
-        Check.True("Arial Narrow: Ersatz liegt bei", File.Exists(substitute));
-        Check.True("Arial Narrow: Ersatz mit Lizenz", File.Exists(Path.Combine(Path.GetDirectoryName(substitute)!, "GUST-FONT-LICENSE.txt")));
-        Check.Equal("Arial Narrow: Zeilenhöhe des Ersatzes", MathF.Round(NarrowFont.LineHeight(File.ReadAllBytes(substitute)), 3), 1.371f);
+        var bundled = Path.Combine(AppContext.BaseDirectory, "fonts");
+        var files = new FontFiles(bundled, []);
+        foreach (var font in Enum.GetValues<ChatFont>().Where(font => files.Candidates(font).Any()))
+        {
+            var path = files.Candidates(font).Single();
+            var file = new FontFile(File.ReadAllBytes(path));
+            Check.True($"{font}: Kleinbuchstaben und Zeile plausibel",
+                file.LowercaseHeight is > 0.4f and < 0.6f && file.LineHeight is > 1f and < 1.6f);
+            Check.Equal(
+                $"{font}: hat, was Deutsch und Französisch brauchen",
+                string.Concat("AZaz09ÄÖÜäöüßàâçéèêëîïôùûœŒ«»„“”‚‘’–—…!?*()".Where(c => !file.Characters.Contains(c))),
+                string.Empty);
+            Check.True($"{font}: kein Japanisch, das kommt aus Noto Sans", !file.Characters.Contains('あ'));
 
+            // Weitergeben dürfen wir sie nur mit Lizenz.
+            var family = Path.GetFileName(path).Split('-')[0];
+            Check.True(
+                $"{font}: Lizenz liegt bei",
+                Directory.GetFiles(bundled, "*.txt").Any(text => FontFiles.IsSubstitute(path)
+                    ? Path.GetFileName(text) == "GUST-FONT-LICENSE.txt"
+                    : Path.GetFileName(text).StartsWith(family, StringComparison.Ordinal)));
+        }
+
+        Check.Equal("Schriftdateien: jede wählbare liegt bei", Directory.GetFiles(bundled, "*.?tf").Length, 6);
+        Check.True("Schriftdateien: Noto Sans und Dalamud brauchen keine",
+            !files.Candidates(ChatFont.NotoSans).Concat(files.Candidates(ChatFont.Dalamud)).Any());
+
+        // Wie in der Datei: ō fehlt Atkinson, die übrigen haben es.
+        FontFile Read(ChatFont font) => new(File.ReadAllBytes(files.Candidates(font).Single()));
+        Check.True("Schriftdateien: fehlende Zeichen erkannt", !Read(ChatFont.AtkinsonHyperlegible).Characters.Contains('ō'));
+        Check.True("Schriftdateien: vorhandene auch", Read(ChatFont.Gelasio).Characters.Contains('ō'));
+        Check.Equal("Schriftdateien: Zeilenhöhe", MathF.Round(Read(ChatFont.ArialNarrow).LineHeight, 3), 1.371f);
+        Check.Equal("Schriftdateien: Kleinbuchstaben", MathF.Round(Read(ChatFont.FiraSans).LowercaseHeight, 3), 0.527f);
+    }
+
+    private static void ArialNarrow()
+    {
         var folder = Directory.CreateTempSubdirectory("rpc-fonts");
         try
         {
-            string Found(params string[] folders) =>
-                string.Join(",", new NarrowFont("ersatz", folders).Candidates().Select(path => Path.GetFileName(path)));
+            string Found(params string[] folders) => string.Join(
+                ",", new FontFiles("fonts", folders).Candidates(ChatFont.ArialNarrow).Select(path => Path.GetFileName(path)));
 
-            Check.Equal("Arial Narrow: fehlt sie, kommt der Ersatz", Found(string.Empty, folder.FullName), "ersatz");
+            const string substitute = "texgyreheroscn-regular.otf";
+            Check.Equal("Arial Narrow: fehlt sie, kommt der Ersatz", Found(string.Empty, folder.FullName), substitute);
             File.WriteAllText(Path.Combine(folder.FullName, "ARIALN.TTF"), "kaputt");
-            Check.Equal("Arial Narrow: installiert geht vor, Ersatz bleibt in Reserve", Found(folder.FullName), "ARIALN.TTF,ersatz");
+            Check.Equal(
+                "Arial Narrow: installiert geht vor, Ersatz bleibt in Reserve", Found(folder.FullName), $"ARIALN.TTF,{substitute}");
         }
         finally
         {
             folder.Delete(true);
         }
 
-        foreach (var broken in new[] { [], "kaputt"u8.ToArray(), new byte[400], File.ReadAllBytes(substitute)[..200] })
+        var whole = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fonts", "texgyreheroscn-regular.otf"));
+        foreach (var broken in new[] { [], "kaputt"u8.ToArray(), new byte[400], whole[..200], whole[..2000] })
         {
             var refused = false;
             try
             {
-                NarrowFont.LineHeight(broken);
+                _ = new FontFile(broken);
             }
             catch (Exception ex) when (ex is InvalidDataException or ArgumentOutOfRangeException)
             {
                 refused = true;
             }
 
-            Check.True($"Arial Narrow: beschädigte Datei mit {broken.Length} Bytes wird abgelehnt", refused);
+            Check.True($"Schriftdateien: beschädigte mit {broken.Length} Bytes wird abgelehnt", refused);
         }
     }
 

@@ -98,9 +98,8 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder,
             DataManager,
             Log,
-            new NarrowFont(
-                Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts", "texgyreheroscn-regular.otf"),
-                NarrowFont.WindowsFolders),
+            new FontFiles(
+                Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts"), FontFiles.WindowsFolders),
             configuration.ChosenFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 

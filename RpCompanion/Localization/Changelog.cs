@@ -22,6 +22,13 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.21.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Neu: fünf weitere gut lesbare Schriften für den Chat: Atkinson Hyperlegible, Open Sans, Fira Sans, das schmale Roboto Condensed und Gelasio mit Serifen wie im Buch. Alle liegen bei und sind in jeder Größe scharf.",
+                "New: five more easy-to-read chat fonts: Atkinson Hyperlegible, Open Sans, Fira Sans, the narrow Roboto Condensed and Gelasio with serifs like in a book. All are included and sharp at every size.",
+                "Nouveau : cinq autres polices bien lisibles pour le chat : Atkinson Hyperlegible, Open Sans, Fira Sans, l'étroite Roboto Condensed et Gelasio, avec empattements comme dans un livre. Toutes sont incluses et nettes à toutes les tailles.",
+                "新機能：読みやすいチャット用フォントを5種類追加しました。Atkinson Hyperlegible、Open Sans、Fira Sans、幅の狭いRoboto Condensed、本のようなセリフ体のGelasioです。すべて同梱され、どの文字サイズでも鮮明です。")),
+
         new("0.5.20.0", new DateOnly(2026, 12, 23),
             new Change(
                 "Neu: Unter Darstellung lässt sich die Schrift im Chat wählen, auch Arial Narrow wie im Chat von WoW. Sie ist schmal, in jeder Größe scharf und bringt mehr Text in eine Zeile. Ist sie auf deinem PC nicht installiert, springt eine fast gleiche freie Schrift ein.",
