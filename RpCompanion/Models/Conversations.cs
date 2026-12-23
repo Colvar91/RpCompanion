@@ -68,11 +68,14 @@ public sealed class Conversation
     /// <summary>
     /// Die kurzen Namen vor den Nachrichten im Messenger: Vornamen, außer beide heißen gleich.
     /// </summary>
-    /// <param name="shorten">Falsch für Decknamen wie "Person A".</param>
+    /// <param name="shorten">Falsch für Decknamen wie "Person B".</param>
     public static (string Me, string Other) Speakers(string me, string other, bool shorten)
     {
+        if (!shorten)
+            return (me, other);
+
         var myFirst = me.Split(' ')[0];
-        var otherFirst = shorten ? other.Split(' ')[0] : other;
+        var otherFirst = other.Split(' ')[0];
         return myFirst == otherFirst ? (me, other) : (myFirst, otherFirst);
     }
 

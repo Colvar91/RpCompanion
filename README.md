@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme-hero-1.webp" alt="RP Companion – Your story, your voice" width="820">
+  <img src="docs/readme-hero-2.webp" alt="RP Companion – Your story, your voice" width="820">
 </p>
 
 <p align="center">
@@ -8,20 +8,20 @@
 </p>
 
 <p align="center">
-  <a href="#installation"><img src="docs/readme-button-install-1.webp" alt="Install" width="190"></a>&nbsp;
-  <a href="https://discord.gg/qP6JB7nsZZ"><img src="docs/readme-button-discord-1.webp" alt="Discord" width="190"></a>&nbsp;
-  <a href="https://ko-fi.com/colvar"><img src="docs/readme-button-kofi-1.webp" alt="Support on Ko-fi" width="190"></a>
+  <a href="#installation"><img src="docs/readme-button-install-2.webp" alt="Install" width="190"></a>&nbsp;
+  <a href="https://discord.gg/qP6JB7nsZZ"><img src="docs/readme-button-discord-2.webp" alt="Discord" width="190"></a>&nbsp;
+  <a href="https://ko-fi.com/colvar"><img src="docs/readme-button-kofi-2.webp" alt="Support on Ko-fi" width="190"></a>
 </p>
 
 ## Features
 
 <p align="center">
-  <img src="docs/readme-write-1.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
-  <img src="docs/readme-tells-1.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
-  <img src="docs/readme-snooper-1.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
-  <img src="docs/readme-range-1.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
-  <img src="docs/readme-names-1.webp" alt="Ready for screenshots: every other name becomes a stand-in such as Person A, also inside the text" width="408">
-  <img src="docs/readme-look-1.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="820">
+  <img src="docs/readme-write-2.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
+  <img src="docs/readme-tells-2.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
+  <img src="docs/readme-snooper-2.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
+  <img src="docs/readme-range-2.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
+  <img src="docs/readme-names-2.webp" alt="Ready for screenshots: every name, your own included, becomes a stand-in such as Person A, also inside the text" width="408">
+  <img src="docs/readme-look-2.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="820">
 </p>
 
 <p align="center"><sub>Illustrated previews with fictional characters</sub></p>
@@ -45,7 +45,7 @@
 **People**
 - The snooper includes earlier messages. Pin it to stay with one person.
 - The chat range covers say, yell, shout and emotes.
-- Your own name stays when you hide names.
+- Hidden names include your own: you are always Person A.
 
 **Combat**
 - Damage, healing, buffs and more, each colour adjustable.

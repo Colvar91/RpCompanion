@@ -130,7 +130,7 @@ public static class MessengerTests
     {
         Check.Equal("Gespräch: Vornamen", Conversation.Speakers("Aria Wind", "Bo Stone", shorten: true), ("Aria", "Bo"));
         Check.Equal("Gespräch: gleiche Vornamen", Conversation.Speakers("Aria Wind", "Aria Stein", shorten: true), ("Aria Wind", "Aria Stein"));
-        Check.Equal("Gespräch: Deckname bleibt ganz", Conversation.Speakers("Aria Wind", "Person A", shorten: false), ("Aria", "Person A"));
+        Check.Equal("Gespräch: Decknamen bleiben ganz", Conversation.Speakers("Person A", "Person B", shorten: false), ("Person A", "Person B"));
 
         var link = new UrlLink(5, 11, "https://example.org");
         var theirs = Tell(1, "Bo Stone") with { Text = "Sieh example.org", Links = [link] };

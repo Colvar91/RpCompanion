@@ -53,7 +53,9 @@ class Timeline {
 
 // --- Text ---------------------------------------------------------------------
 
-const PSEUDONYMS = { "Bo Berg": "Person A", "Bo": "Person A", "Cira Moss": "Person B", "Cira": "Person B" };
+const PSEUDONYMS = {
+  "Aria Wind": "Person A", "Aria": "Person A", "Bo Berg": "Person B", "Bo": "Person B", "Cira Moss": "Person C", "Cira": "Person C",
+};
 
 /** Namen stehen in @Klammeraffen@; auf Wunsch erscheinen die Ersatznamen. */
 const names = (text, hidden) => text.replace(/@([^@]+)@/g, (_, name) =>

@@ -133,8 +133,8 @@ public static class L
     public static string PseudonymWord => T("Person", "Person", "Personne", "人物");
 
     public static string HideNames => T(
-        "Namen anderer verbergen (für Screenshots)", "Hide other people's names (for screenshots)",
-        "Masquer le nom des autres (captures d'écran)", "他の人の名前を隠す（スクリーンショット用）");
+        "Namen verbergen (für Screenshots)", "Hide names (for screenshots)",
+        "Masquer les noms (pour les captures d'écran)", "名前を隠す（スクリーンショット用）");
 
     public static string HideNamesShort => T(
         "Namen verbergen (Screenshot)", "Hide names (screenshot)", "Masquer les noms (capture)", "名前を隠す（スクショ用）");
@@ -142,10 +142,10 @@ public static class L
     public static string ShowNames => T("Namen wieder zeigen", "Show names again", "Réafficher les noms", "名前を表示する");
 
     public static string HideNamesHint => T(
-        "Jede Person heißt dann \"Person A\", \"Person B\" und so weiter, auch wenn ihr Name im Text steht. Dein eigener Name bleibt. Nur die Anzeige ändert sich.",
-        "Everyone becomes \"Person A\", \"Person B\" and so on, also where their name appears in the text. Your own name stays. Only the display changes.",
-        "Chacun devient « Personne A », « Personne B », etc., même dans le texte. Votre nom reste. Seul l'affichage change.",
-        "全員が「人物 A」「人物 B」…と表示され、本文中の名前も置き換わります。自分の名前はそのままです。表示だけが変わります。");
+        "Jede Person heißt dann \"Person A\", \"Person B\" und so weiter, auch wenn ihr Name im Text steht. Du selbst bist immer \"Person A\". Nur die Anzeige ändert sich.",
+        "Everyone becomes \"Person A\", \"Person B\" and so on, also where their name appears in the text. You are always \"Person A\". Only the display changes.",
+        "Chacun devient « Personne A », « Personne B », etc., même dans le texte. Vous êtes toujours « Personne A ». Seul l'affichage change.",
+        "全員が「人物 A」「人物 B」…と表示され、本文中の名前も置き換わります。自分は常に「人物 A」です。表示だけが変わります。");
 
     public static string NamesHidden => T(
         "Namen sind verborgen. Klicken, um sie wieder zu zeigen.", "Names are hidden. Click to show them again.",

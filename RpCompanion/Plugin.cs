@@ -271,7 +271,6 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnFrameworkUpdate(IFramework framework)
     {
-        // Der eigene Name bleibt auch mit verborgenen Namen sichtbar.
         nameMask.OwnName = OwnCharacter()?.Name;
 
         if (ClientState.IsLoggedIn && PlayerState.IsLoaded

@@ -20,7 +20,9 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
     private static readonly Vector4 DuskTop = new(0.17f, 0.15f, 0.31f, 1f);
     private static readonly Vector4 DuskBottom = new(0.66f, 0.36f, 0.27f, 1f);
 
-    private readonly NameMask mask = new(() => L.PseudonymWord);
+    private const string Me = "Aria Sturm";
+
+    private readonly NameMask mask = new(() => L.PseudonymWord) { OwnName = Me };
     private IReadOnlyList<ChatEntry> entries = [];
     private UiLanguage language;
     private (Look, ChatFont) shown;
@@ -127,9 +129,9 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
 
         return
         [
-            Line(1, XivChatType.CustomEmote, "Aria Sturm", L.SampleAction + L.SampleSpeech),
+            Line(1, XivChatType.CustomEmote, Me, L.SampleAction + L.SampleSpeech),
             Line(2, XivChatType.Say, "Kira Falkenau", L.SampleFarewell + L.SampleWave),
-            Line(3, XivChatType.Party, "Aria Sturm", L.SampleParty),
+            Line(3, XivChatType.Party, Me, L.SampleParty),
             Line(4, XivChatType.TellIncoming, "Kira Falkenau", L.SampleTell),
         ];
     }

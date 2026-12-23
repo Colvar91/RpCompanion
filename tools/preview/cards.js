@@ -401,7 +401,7 @@ function hiddenNames(stage, tl) {
   const { lines, log, tabs, strip, icons } = chat(stage, BOX);
   const content = hidden => [
     line("20:14", JUG, "say", { hidden }),
-    line("20:15", "@Cira Moss@: Aria, save me a seat! <waves>", "say", { hidden, mention: true }),
+    line("20:15", "@Cira Moss@: @Aria@, save me a seat! <waves>", "say", { hidden, mention: true }),
     line("20:16", '@Aria Wind@ pulls out a chair. "Come on, @Cira@, sit with us. @Bo@ is paying tonight."', "em", { hidden }),
   ];
   lines.append(...content(false));

@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.24.3", new DateOnly(2026, 12, 23),
+            new Change(
+                "\"Namen verbergen\" verbirgt jetzt auch deinen eigenen Namen, als Absender und im Text. Du bist immer \"Person A\", alle anderen heißen \"Person B\", \"Person C\" und so weiter.",
+                "\"Hide names\" now hides your own name too, as the sender and in the text. You are always \"Person A\", everyone else becomes \"Person B\", \"Person C\" and so on.",
+                "« Masquer les noms » masque désormais aussi votre propre nom, comme expéditeur et dans le texte. Vous êtes toujours « Personne A », les autres deviennent « Personne B », « Personne C », etc.",
+                "「名前を隠す」で、自分の名前も発言者名と本文の両方で隠れるようになりました。自分は常に「人物 A」、他の人は「人物 B」「人物 C」…と表示されます。")),
         new("0.5.24.2", new DateOnly(2026, 12, 23),
             new Change(
                 "Neu: In den Neulings-Chat und das PvP-Team kann man jetzt auch über die Kanalwahl und eigene Tabs schreiben. Bisher ging das nur mit dem Befehl.",

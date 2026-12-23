@@ -223,7 +223,7 @@ public sealed class WhisperWindow : ThemedWindow
             DrawHeader(conversation, unread);
 
         speakers = Conversation.Speakers(
-            mask.OwnName ?? L.You, mask.Enabled ? mask.Name(conversation.Name) : conversation.Name, shorten: !mask.Enabled);
+            mask.OwnName is { } me ? mask.Name(me) : L.You, mask.Name(conversation.Name), shorten: !mask.Enabled);
         history.Draw(tab, state, conversation.Shows, entries, Input.HeightFor(tab));
         Input.Draw(tab);
 

@@ -13,7 +13,7 @@ public static class NameMaskTests
         CarefulWithWords();
         ManyPeople();
         OffChangesNothing();
-        OwnAbbreviated();
+        OwnNameHidden();
         OtherLinksStay();
         CopyKeepsNamesHidden();
     }
@@ -22,8 +22,8 @@ public static class NameMaskTests
     {
         var mask = Mask();
         var entry = Say("Bo Stone", "Hallo Aria, Bo Stone ist da.");
-        Check.Equal("Maske: eigener Name im ersten Beitrag", mask.Apply(entry, true).Text, "Hallo Aria, Person A ist da.");
-        Check.Equal("Kopieren: Decknamen statt echter Namen", mask.TextToCopy(entry, true), "Hallo Aria, Person A ist da.");
+        Check.Equal("Maske: eigener Name im ersten Beitrag", mask.Apply(entry, true).Text, "Hallo Person A, Person B ist da.");
+        Check.Equal("Kopieren: Decknamen statt echter Namen", mask.TextToCopy(entry, true), "Hallo Person A, Person B ist da.");
 
         mask.Enabled = false;
         Check.Equal("Kopieren: ohne Maske unverändert", mask.TextToCopy(entry, true), "Hallo Aria, Bo Stone ist da.");
@@ -36,17 +36,45 @@ public static class NameMaskTests
         Check.Equal("Kopieren: Welt in Klammern", mask.TextToCopy(emote, true), "Bo Stone (Odin) winkt.");
         Check.Equal("Kopieren: ohne Welten", mask.TextToCopy(emote, false), "Bo Stone winkt.");
 
-        // Ein Name, der gerade erst als der eigene erkannt wird, bekommt keinen Decknamen.
-        var late = new NameMask(() => "Person") { Enabled = true };
-        late.OwnName = "Aria Wind";
-        Check.Equal("Maske: eigener Name ohne Decknamen", late.Name("Aria Wind"), "Aria Wind");
     }
 
-    private static void OwnAbbreviated()
+    private static void OwnNameHidden()
     {
         var mask = Mask();
-        Check.Equal("Maske: eigener Name abgekürzt bleibt", mask.Name("A. Wind"), "A. Wind");
-        Check.Equal("Maske: eigener Name abgekürzt im Absender", mask.Apply(Say("Aria W.", "hallo"), true).SenderName, "Aria W.");
+        Check.Equal("Maske: eigener Name", mask.Name("Aria Wind"), "Person A");
+        Check.Equal("Maske: eigener Name abgekürzt", mask.Name("A. Wind"), "Person A");
+        Check.Equal("Maske: eigener Name abgekürzt im Absender", mask.Apply(Say("Aria W.", "hallo"), true).SenderName, "Person A");
+        Check.Equal(
+            "Maske: eigener Name im Text",
+            mask.Apply(Say("Bo Stone", "Aria Wind! Arias Hut, Frau Wind? A. Wind und Ariana."), true).Text,
+            "Person A! Person A's Hut, Frau Person A? Person A und Ariana.");
+
+        // Das Spiel liefert den eigenen Namen ohne Welt und ohne Link.
+        var emote = new ChatEntry(4, DateTime.Now, XivChatType.CustomEmote, "Aria Wind", null, "winkt Bo zu.");
+        var shown = mask.Apply(emote, true);
+        Check.True("Maske: eigenes Emote", shown is { SenderName: "Person A", Text: "winkt Person B zu." });
+
+        // Teilt jemand den eigenen Nachnamen, ist offen, wer gemeint ist.
+        mask.Name("Cem Wind");
+        Check.Equal("Maske: geteilter Nachname", mask.Apply(Say("Bo Stone", "Wind, Aria, Cem!"), true).Text, "Person, Person A, Person C!");
+
+        // Steht man schon im Verlauf, bevor der eigene Name bekannt ist, bekommt man trotzdem das A.
+        var late = new NameMask(() => "Person") { Enabled = true };
+        var early = Say("Aria Wind", "hallo");
+        Check.Equal("Maske: noch unbekannt", late.Apply(early, true).SenderName, "Person B");
+        late.Name("A. Wind");
+        late.Name("Bo Stone");
+        late.OwnName = "Aria Wind";
+        Check.Equal("Maske: nachträglich erkannt", late.Apply(early, true).SenderName, "Person A");
+        Check.Equal("Maske: nachträglich auch abgekürzt", late.Name("A. Wind"), "Person A");
+        Check.Equal("Maske: andere behalten ihren Decknamen", late.Name("Bo Stone"), "Person D");
+
+        // Nach dem Ausloggen und mit einem anderen Charakter.
+        late.Clear();
+        Check.Equal("Maske: nach dem Leeren", late.Name("Aria Wind"), "Person A");
+        late.OwnName = "Elise Wind";
+        Check.Equal("Maske: neuer Charakter", late.Name("Elise Wind"), "Person A");
+        Check.Equal("Maske: der alte ist jetzt jemand anderes", late.Name("Aria Wind"), "Person B");
     }
 
     private static void OtherLinksStay()
@@ -59,7 +87,7 @@ public static class NameMaskTests
         var masked = mask.Apply(Say("Cem Hart", text) with { Links = [new ItemLink(7, 10, 1234, false)] }, true);
         var item = masked.Links.OfType<ItemLink>().Single();
         Check.Equal("Maske: Gegenstandslink unberührt", masked.Text.Substring(item.Start, item.Length), "Wood Spear");
-        Check.Equal("Maske: außerhalb trotzdem ersetzt", masked.Text, "Schau: Wood Spear. Person A kommt gleich.");
+        Check.Equal("Maske: außerhalb trotzdem ersetzt", masked.Text, "Schau: Wood Spear. Person B kommt gleich.");
     }
 
     private static NameMask Mask()
@@ -75,19 +103,19 @@ public static class NameMaskTests
     {
         var mask = Mask();
         var bo = mask.Apply(Say("Bo Stone", "Hallo Aria, wo ist Cem?"), showWorld: true);
-        Check.Equal("Maske: Absender", bo.SenderName, "Person A");
+        Check.Equal("Maske: Absender", bo.SenderName, "Person B");
         Check.True("Maske: Welt fällt weg", bo.SenderWorld is null);
-        Check.Equal("Maske: eigener Vorname bleibt", bo.Text, "Hallo Aria, wo ist Cem?");
+        Check.Equal("Maske: eigener Vorname im Text", bo.Text, "Hallo Person A, wo ist Cem?");
 
         mask.Apply(Say("Cem Hart", "Hier!"), showWorld: true);
         var again = mask.Apply(Say("Bo Stone", "Hallo Aria, wo ist Cem? Bo sucht dich."), showWorld: true);
-        Check.Equal("Maske: Namen im Text", again.Text, "Hallo Aria, wo ist Person B? Person A sucht dich.");
+        Check.Equal("Maske: Namen im Text", again.Text, "Hallo Person A, wo ist Person C? Person B sucht dich.");
 
         var mine = mask.Apply(Say("Aria Wind", "Ich bin's.", "Shiva"), showWorld: true);
-        Check.True("Maske: eigener Name samt Welt bleibt", mine.SenderName == "Aria Wind" && mine.SenderWorld == "Shiva");
+        Check.True("Maske: eigener Name samt Welt verborgen", mine.SenderName == "Person A" && mine.SenderWorld is null);
 
         var system = new ChatEntry(2, DateTime.Now, XivChatType.SystemMessage, "", null, "Bo Stone ist online.");
-        Check.Equal("Maske: auch in Systemmeldungen", mask.Apply(system, true).Text, "Person A ist online.");
+        Check.Equal("Maske: auch in Systemmeldungen", mask.Apply(system, true).Text, "Person B ist online.");
     }
 
     private static void LinksStayInPlace()
@@ -104,9 +132,9 @@ public static class NameMaskTests
         var item = masked.Links.OfType<ItemLink>().Single();
         var player = masked.Links.OfType<PlayerLink>().Single();
 
-        Check.Equal("Maske: Text mit Link", masked.Text, "Person A zeigt dir Eisenerz.");
+        Check.Equal("Maske: Text mit Link", masked.Text, "Person B zeigt dir Eisenerz.");
         Check.Equal("Maske: Gegenstand bleibt an seiner Stelle", masked.Text.Substring(item.Start, item.Length), "Eisenerz");
-        Check.Equal("Maske: Namenslink zeigt den Decknamen", masked.Text.Substring(player.Start, player.Length), "Person A");
+        Check.Equal("Maske: Namenslink zeigt den Decknamen", masked.Text.Substring(player.Start, player.Length), "Person B");
         Check.Equal("Maske: Link führt zur echten Person", player.Name, "Bo Hart");
     }
 
@@ -115,28 +143,28 @@ public static class NameMaskTests
         var mask = Mask();
         mask.Apply(Say("Bob Stone", "o/"), true);
         var masked = mask.Apply(Say("Cem Hart", "Bobby und Bobs Hut, Bob's Stab, Bob!"), true);
-        Check.Equal("Maske: nur ganze Wörter, auch im Genitiv", masked.Text, "Bobby und Person A's Hut, Person A's Stab, Person A!");
+        Check.Equal("Maske: nur ganze Wörter, auch im Genitiv", masked.Text, "Bobby und Person B's Hut, Person B's Stab, Person B!");
 
         // Zwei Personen mit gleichem Vornamen: Wer gemeint ist, bleibt offen, lesbar ist der Name nicht.
         mask.Apply(Say("Bob Hill", "hey"), true);
         var ambiguous = mask.Apply(Say("Cem Hart", "Bob, Stone, Hill!"), true);
-        Check.Equal("Maske: mehrdeutiger Vorname", ambiguous.Text, "Person, Person A, Person C!");
+        Check.Equal("Maske: mehrdeutiger Vorname", ambiguous.Text, "Person, Person B, Person D!");
         Check.Equal(
             "Maske: mehrdeutiger Vorname im Genitiv", mask.Apply(Say("Cem Hart", "Bobs Hut"), true).Text, "Person's Hut");
         Check.Equal(
             "Maske: voller Name bleibt eindeutig", mask.Apply(Say("Cem Hart", "Bob Hill und Bob Stone"), true).Text,
-            "Person C und Person A");
+            "Person D und Person B");
 
         // Kurze Namen dürfen keine normalen Wörter treffen.
         mask.Apply(Say("Al Frost", "hm"), true);
         Check.Equal(
             "Maske: kurzer Name im Genitiv", mask.Apply(Say("Cem Hart", "Als Al kam, lag dort Frosts Hut."), true).Text,
-            "Als Person D kam, lag dort Person D's Hut.");
+            "Als Person E kam, lag dort Person E's Hut.");
 
         // Japanisch kommt ohne Leerzeichen aus.
         Check.Equal(
             "Maske: direkt neben Japanisch", mask.Apply(Say("Cem Hart", "Al Frostさん、こんばんは。隣はStoneさん"), true).Text,
-            "Person Dさん、こんばんは。隣はPerson Aさん");
+            "Person Eさん、こんばんは。隣はPerson Bさん");
     }
 
     private static void ManyPeople()
@@ -145,8 +173,9 @@ public static class NameMaskTests
         for (var i = 0; i < 27; i++)
             mask.Name($"Name{i} Test");
 
-        Check.Equal("Maske: nach Z geht es mit AA weiter", mask.Name("Name26 Test"), "Person AA");
-        Check.Equal("Maske: immer derselbe Deckname", mask.Name("Name0 Test"), "Person A");
+        Check.Equal("Maske: bis Z", mask.Name("Name24 Test"), "Person Z");
+        Check.Equal("Maske: nach Z geht es mit AA weiter", mask.Name("Name25 Test"), "Person AA");
+        Check.Equal("Maske: immer derselbe Deckname", mask.Name("Name0 Test"), "Person B");
     }
 
     private static void OffChangesNothing()

@@ -4,10 +4,10 @@ using System.Text;
 namespace RpCompanion.Models;
 
 /// <summary>
-/// Macht Namen anderer Spieler für Screenshots unkenntlich. Jede Person bekommt für die
-/// Sitzung einen festen Decknamen ("Person A"), damit Gespräche lesbar bleiben. Ersetzt
-/// werden Absender, verlinkte Namen und Namen, die im Text stehen; der eigene Name bleibt.
-/// Nur die Anzeige ändert sich, Aktionen wie Flüstern gehen weiter an die echte Person.
+/// Macht Namen für Screenshots unkenntlich, auch den eigenen. Jede Person bekommt für die
+/// Sitzung einen festen Decknamen ("Person B"), damit Gespräche lesbar bleiben; "Person A"
+/// ist immer man selbst. Ersetzt werden Absender, verlinkte Namen und Namen im Text. Nur die
+/// Anzeige ändert sich, Aktionen wie Flüstern gehen weiter an die echte Person.
 /// </summary>
 public sealed class NameMask
 {
@@ -22,6 +22,7 @@ public sealed class NameMask
     private readonly Func<string> word;
 
     private string? ownName;
+    private int others;
     private object? learnedFrom;
     private int version;
     private bool enabled;
@@ -42,7 +43,7 @@ public sealed class NameMask
         }
     }
 
-    /// <summary>Der eigene Name bleibt sichtbar.</summary>
+    /// <summary>Der eigene Name; null, solange er unbekannt ist.</summary>
     public string? OwnName
     {
         get => ownName;
@@ -51,8 +52,14 @@ public sealed class NameMask
             if (ownName == value)
                 return;
 
+            var switched = ownName is not null;
             ownName = value;
-            version++;
+
+            // Mit einem anderen Charakter fängt alles neu an, sonst hießen beide "Person A".
+            if (switched)
+                Clear();
+            else
+                KnowOwn();
         }
     }
 
@@ -61,8 +68,9 @@ public sealed class NameMask
     {
         pseudonyms.Clear();
         parts.Clear();
+        others = 0;
         learnedFrom = null;
-        version++;
+        KnowOwn();
     }
 
     /// <summary>Lernt alle Personen aus dem Verlauf; nur nach Änderungen wirklich Arbeit.</summary>
@@ -79,12 +87,11 @@ public sealed class NameMask
     /// <summary>Wie der Name angezeigt wird.</summary>
     public string Name(string name)
     {
-        if (!enabled || name.Length == 0 || IsOwn(name))
+        if (!enabled || name.Length == 0)
             return name;
 
-        // Wird der eigene Name gerade erst bekannt, bekommt er keinen Decknamen.
         Know(name);
-        return pseudonyms.TryGetValue(name, out var pseudonym) ? pseudonym : name;
+        return pseudonyms[name];
     }
 
     /// <summary>
@@ -130,21 +137,47 @@ public sealed class NameMask
 
     private void Know(string name)
     {
-        if (name.Length == 0 || IsOwn(name) || pseudonyms.ContainsKey(name))
+        if (name.Length == 0 || pseudonyms.ContainsKey(name))
             return;
 
-        pseudonyms[name] = $"{word()} {Letters(pseudonyms.Count)}";
         version++;
+        if (IsOwn(name))
+        {
+            // Nur anders geschrieben, etwa "A. Wind"; die Teile sind längst bekannt.
+            pseudonyms[name] = OwnPseudonym;
+            return;
+        }
 
-        var own = ownName?.Split(' ') ?? [];
+        pseudonyms[name] = Pseudonym(++others);
+        KnowParts(name);
+    }
+
+    private void KnowOwn()
+    {
+        version++;
+        if (string.IsNullOrEmpty(ownName))
+            return;
+
+        // Vielleicht stand er schon im Verlauf, bevor klar war, wer man ist.
+        foreach (var known in pseudonyms.Keys.Where(IsOwn).ToList())
+            pseudonyms[known] = OwnPseudonym;
+
+        pseudonyms[ownName] = OwnPseudonym;
+        KnowParts(ownName);
+    }
+
+    private void KnowParts(string name)
+    {
         foreach (var part in name.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (part.Length < ShortestPart || own.Contains(part, StringComparer.Ordinal))
-                continue;
-
-            parts[part] = parts.TryGetValue(part, out var other) && other != name ? null : name;
+            if (part.Length >= ShortestPart)
+                parts[part] = parts.TryGetValue(part, out var other) && other != name ? null : name;
         }
     }
+
+    private string OwnPseudonym => Pseudonym(0);
+
+    private string Pseudonym(int index) => $"{word()} {Letters(index)}";
 
     /// <summary>A bis Z, danach AA, AB und so weiter.</summary>
     private static string Letters(int index)
@@ -164,7 +197,7 @@ public sealed class NameMask
         // Verlinkte Namen als Ganzes, samt angehängter Welt.
         foreach (var link in entry.Links)
         {
-            if (link is PlayerLink player && !IsOwn(player.Name) && player.End <= text.Length)
+            if (link is PlayerLink player && player.End <= text.Length)
                 cuts.Add((player.Start, player.Length, Name(player.Name)));
         }
 

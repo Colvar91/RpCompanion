@@ -32,7 +32,7 @@ from webp_animation import write_animation
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = Path(__file__).resolve().parent / "preview" / "index.html"
 OUTPUT = ROOT / "docs"
-VERSION = 1
+VERSION = 2
 
 CARDS = ["hero", "write", "tells", "snooper", "range", "names", "look",
          "button-install", "button-discord", "button-kofi"]
