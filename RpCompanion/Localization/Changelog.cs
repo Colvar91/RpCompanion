@@ -32,7 +32,17 @@ public static class Changelog
                 "Neu: Ein Knopf in der Tab-Leiste zeigt mit dem Messenger alle Gespräche und wie viel ungelesen ist. Im Kampf und in Inhalten klappt kein Fenster von selbst auf, das lässt sich abschalten.",
                 "New: with the messenger, a button in the tab bar lists all conversations and how much is unread. No window pops up in combat or duties, which you can turn off.",
                 "Nouveau : avec la messagerie, un bouton de la barre d'onglets affiche toutes les conversations et le nombre de messages non lus. Aucune fenêtre ne s'ouvre d'elle-même en combat ni en mission ; c'est désactivable.",
-                "新機能：メッセンジャー使用時は、タブバーのボタンですべての会話と未読数を確認できます。戦闘中とコンテンツ中はウィンドウが自動で開きません（変更可能）。")),
+                "新機能：メッセンジャー使用時は、タブバーのボタンですべての会話と未読数を確認できます。戦闘中とコンテンツ中はウィンドウが自動で開きません（変更可能）。"),
+            new Change(
+                "Neu: Im Spiel-Look sehen die Fenster des Messengers aus wie die Fenster des Spiels.",
+                "New: with the game look, messenger windows look like the game's own windows.",
+                "Nouveau : avec le style du jeu, les fenêtres de la messagerie ressemblent à celles du jeu.",
+                "新機能：ゲーム風スタイルでは、メッセンジャーのウィンドウもゲームのウィンドウのような見た目になります。"),
+            new Change(
+                "Behoben: Beim Flüstern langer Texte stand in der Vorschau über der Eingabe der volle Name der Person, auch bei verborgenen Namen.",
+                "Fixed: when writing a long tell, the preview above the input showed the person's full name, even with names hidden.",
+                "Corrigé : lors d'un long message privé, l'aperçu au-dessus de la saisie montrait le nom complet de la personne, même avec les noms masqués.",
+                "修正：長いTellを書くとき、名前を隠していても入力欄の上のプレビューに相手のフルネームが表示されていました。")),
         new("0.5.23.1", new DateOnly(2026, 12, 23),
             new Change(
                 "Behoben: Bei verborgenen Namen blieb der Genitiv lesbar („Arias Hut“), ebenso Namen direkt neben japanischer Schrift.",

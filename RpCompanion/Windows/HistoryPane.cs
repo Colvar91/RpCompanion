@@ -30,6 +30,12 @@ public sealed class HistoryPane(
     /// <summary>Öffnet das Flüstergespräch mit einer angeklickten Person.</summary>
     public Action<PlayerLink> Whisper { get; set; } = _ => { };
 
+    /// <summary>
+    /// Steht in einem Fenster des Messengers. Im Spiel-Look liegt der Verlauf dort wie die Listen
+    /// des Spiels in einer dunklen Fläche, mit der Bildlaufleiste rechts.
+    /// </summary>
+    public bool InWhisperWindow { get; init; }
+
     /// <summary>Im Messenger der kurze Name vor einer Nachricht; im Chat null, dort steht der volle.</summary>
     public Func<ChatEntry, string>? Speaker { get; set; }
 
@@ -45,8 +51,11 @@ public sealed class HistoryPane(
         float footerHeight)
     {
         // Im Spiel-Look stehen die Nachrichten wie dort so dicht wie die Zeilen in ihnen.
+        var scale = ImGuiHelpers.GlobalScale;
+        var gameLook = Theme.GameLook;
+        var panel = gameLook && InWhisperWindow;
         using var dense = ImRaii.PushStyle(
-            ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = 0 }, Theme.GameLook);
+            ImGuiStyleVar.ItemSpacing, ImGui.GetStyle().ItemSpacing with { Y = panel ? 3 * scale : 0 }, gameLook);
 
         using (PushMessageGap(tab))
         {
@@ -63,17 +72,25 @@ public sealed class HistoryPane(
             state.ScrollTo = null;
         }
 
-        // Im Spiel-Look steht links davon die Bildlaufleiste, wie dort.
-        var gameLook = Theme.GameLook;
-        if (gameLook)
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + GameChrome.Gutter);
+        // Im Spiel-Look steht links davon die Bildlaufleiste, wie dort, in einem Fenster rechts.
+        var gutter = panel ? 13 * scale : gameLook ? GameChrome.Gutter : 0;
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + ImGui.GetContentRegionAvail() - new Vector2(0, footerHeight);
+        if (panel)
+            GameChrome.DrawPanel(ImGui.GetWindowDrawList(), min, max);
+        else if (gameLook)
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + gutter);
 
         // Eigener Scrollbereich; negative Höhe lässt unten Platz für die Eingabe.
+        using (ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(8, 6) * scale, panel))
         using (var child = ImRaii.Child(
             $"##messages{tab.Id}",
-            new Vector2(0, -footerHeight),
+            new Vector2(panel ? -gutter : 0, -footerHeight),
             true,
-            gameLook ? ImGuiWindowFlags.NoScrollbar : ImGuiWindowFlags.None))
+            !gameLook ? ImGuiWindowFlags.None
+                // Ohne Rahmen ließe ImGui sonst den Innenabstand weg.
+                : panel ? ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.AlwaysUseWindowPadding
+                : ImGuiWindowFlags.NoScrollbar))
         {
             if (child.Success)
             {
@@ -82,8 +99,15 @@ public sealed class HistoryPane(
             }
         }
 
-        if (gameLook)
-            DrawScrollbar(state);
+        if (panel)
+        {
+            DrawScrollbar(state, max.X - gutter / 2, gutter, 5 * scale);
+
+            // Unter der Fläche gilt wieder der Abstand des Fensters, nicht der zwischen den Zeilen.
+            ImGui.SetCursorPosY(ImGui.GetCursorPosY() + 3 * scale);
+        }
+        else if (gameLook)
+            DrawScrollbar(state, min.X + gutter / 2, gutter, 0);
     }
 
     /// <summary>
@@ -98,15 +122,15 @@ public sealed class HistoryPane(
         return ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, spacing with { Y = spacing.Y + gap }, gap > 0);
     }
 
-    /// <summary>Spiel-Look: die Leiste links neben dem Verlauf, eingestellt auf dessen Stand.</summary>
-    private void DrawScrollbar(HistoryState state)
+    /// <summary>Spiel-Look: die Leiste neben dem Verlauf, eingestellt auf dessen Stand.</summary>
+    private void DrawScrollbar(HistoryState state, float x, float width, float inset)
     {
         if (state.View is not { } view)
             return;
 
-        var bottom = view.Position.Y + view.Height;
-        var target = scrollbar.Draw(
-            "##scrollbar", view.Position.X - GameChrome.Gutter / 2, view.Position.Y, bottom, view.Scroll, view.MaxScroll, view.Height);
+        var top = view.Position.Y + inset;
+        var bottom = view.Position.Y + view.Height - inset;
+        var target = scrollbar.Draw("##scrollbar", x, width, top, bottom, view.Scroll, view.MaxScroll, view.Height);
         if (target is not { } wanted)
             return;
 

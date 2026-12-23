@@ -340,7 +340,7 @@ public sealed class SnooperWindow : ThemedWindow
             return;
 
         var target = scrollbar.Draw(
-            "##scrollbar", shown.Position.X - gutter / 2, shown.Position.Y, shown.Position.Y + shown.Height,
+            "##scrollbar", shown.Position.X - gutter / 2, gutter, shown.Position.Y, shown.Position.Y + shown.Height,
             shown.Scroll, shown.MaxScroll, shown.Height);
         if (target is { } to)
         {

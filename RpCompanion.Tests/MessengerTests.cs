@@ -191,6 +191,10 @@ public static class MessengerTests
         chat.Select(say);
         Check.Equal("Umzug: der andere Entwurf bleibt", chat.Draft, "laut");
 
+        // Die Vorschau darf verborgene Namen nicht verraten.
+        Check.Equal("Vorschau: ohne den Empfänger", window.ShownDraft(bo.Tab), "leise");
+        Check.Equal("Vorschau: mit festem Kanal", chat.ShownDraft(new ChatTab { SendCommand = "/em" }), "/em laut");
+
         // Wird die Welt erst im Fenster bekannt, geht der Text trotzdem nicht verloren.
         var kim = new Conversation("Kim Lee", null, 0);
         window.Select(kim.Tab);

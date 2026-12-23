@@ -138,6 +138,129 @@ public static class GameChrome
         draw.PathStroke(edge, ImDrawFlags.None, scale);
     }
 
+    /// <summary>
+    /// Ein Fenster wie Charakter oder Freundesliste im Spiel: dunkelgrau und nach unten dunkler,
+    /// runde Ecken, eine feine helle Kante und ein Strich unter dem Titel. Füllt das ganze Fenster.
+    /// </summary>
+    /// <param name="header">So hoch ist die Titelzeile.</param>
+    /// <param name="focused">Das Fenster, in dem man gerade ist, hat wie im Spiel eine hellere Kante.</param>
+    public static void DrawWindow(ImDrawListPtr draw, Vector2 min, Vector2 max, float header, float opacity, bool focused)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        min = Floor(min);
+        max = Floor(max);
+        var rounding = 8 * scale;
+        var line = new Vector2(MathF.Max(1f, MathF.Round(scale)));
+
+        // Bis an den Fensterrand; ImGui spart sonst den Innenabstand aus.
+        draw.PushClipRect(min, max, false);
+
+        var start = draw.VtxBuffer.Size;
+        draw.AddRectFilled(min, max, Color(Vector4.One, 1f), rounding);
+        Shade(draw, start, min.Y, max.Y, Grey(0.215f, opacity), Grey(0.125f, opacity));
+
+        start = draw.VtxBuffer.Size;
+        draw.AddRectFilled(min, new Vector2(max.X, min.Y + header), Color(Vector4.One, 1f), rounding, ImDrawFlags.RoundCornersTop);
+        Shade(draw, start, min.Y, min.Y + header, Grey(1f, focused ? 0.13f : 0.08f), Grey(1f, 0f));
+
+        draw.AddRect(min, max, Color(Vector4.UnitW, 0.80f), rounding, ImDrawFlags.None, line.X);
+        start = draw.VtxBuffer.Size;
+        draw.AddRect(min + line, max - line, Color(Vector4.One, 1f), rounding - line.X, ImDrawFlags.None, line.X);
+        Shade(
+            draw, start, min.Y, max.Y,
+            focused ? GlowCore with { W = 0.80f } : Grey(0.80f, 0.45f),
+            focused ? GlowCore with { W = 0.34f } : Grey(0.80f, 0.18f));
+
+        DrawFadingLine(draw, min.X + 6 * scale, max.X - 6 * scale, min.Y + header, line.X);
+        draw.PopClipRect();
+    }
+
+    /// <summary>Eine vertiefte Fläche im Fenster, wie hinter den Listen im Spiel.</summary>
+    public static void DrawPanel(ImDrawListPtr draw, Vector2 min, Vector2 max)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        min = Floor(min);
+        max = Floor(max);
+        var rounding = 4 * scale;
+        draw.AddRectFilled(min, max, Color(Vector4.UnitW, 0.34f), rounding);
+
+        // Oben im Schatten, unten fällt Licht auf die Kante.
+        var start = draw.VtxBuffer.Size;
+        draw.AddRect(min, max, Color(Vector4.One, 1f), rounding, ImDrawFlags.None, scale);
+        Shade(draw, start, min.Y, max.Y, Grey(0f, 0.55f), Grey(0.80f, 0.20f));
+    }
+
+    /// <summary>Das Eingabefeld in einem Fenster: eine dunkle Vertiefung, beim Tippen mit goldenem Rand.</summary>
+    public static void DrawWindowField(ImDrawListPtr draw, Vector2 min, Vector2 max, bool active)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        min = Floor(min);
+        max = Floor(max);
+        var rounding = 5 * scale;
+        draw.AddRectFilled(min, max, Color(Vector4.UnitW, active ? 0.66f : 0.52f), rounding);
+        if (active)
+            draw.AddRect(min - new Vector2(scale), max + new Vector2(scale), Color(Glow, 0.28f), rounding + scale, ImDrawFlags.None, 2 * scale);
+
+        var start = draw.VtxBuffer.Size;
+        draw.AddRect(min, max, Color(Vector4.One, 1f), rounding, ImDrawFlags.None, scale);
+        Shade(
+            draw, start, min.Y, max.Y,
+            active ? Glow with { W = 0.75f } : Grey(0.55f, 0.45f),
+            active ? GlowCore with { W = 0.90f } : Grey(0.80f, 0.50f));
+    }
+
+    /// <summary>Eine waagerechte Linie, die an beiden Enden ausläuft, darunter ihr Schatten.</summary>
+    private static void DrawFadingLine(ImDrawListPtr draw, float left, float right, float y, float thickness)
+    {
+        var fade = (right - left) * 0.22f;
+        void Part(Vector4 color, float top)
+        {
+            var (solid, clear) = (Color(color, color.W), Color(color, 0f));
+            var bottom = top + thickness;
+            draw.AddRectFilledMultiColor(new Vector2(left, top), new Vector2(left + fade, bottom), clear, solid, solid, clear);
+            draw.AddRectFilled(new Vector2(left + fade, top), new Vector2(right - fade, bottom), solid);
+            draw.AddRectFilledMultiColor(new Vector2(right - fade, top), new Vector2(right, bottom), solid, clear, clear, solid);
+        }
+
+        Part(Grey(0.85f, 0.42f), MathF.Floor(y) - thickness);
+        Part(Grey(0f, 0.45f), MathF.Floor(y));
+    }
+
+    /// <summary>
+    /// Färbt eben Gezeichnetes von oben nach unten in einem Verlauf. An den Ecken einer Fläche
+    /// gesetzt, füllt die Grafikkarte sie dazwischen gleichmäßig, auch mit runden Ecken.
+    /// </summary>
+    /// <param name="start">Anzahl der Ecken in der Zeichenliste, bevor die Fläche dazukam.</param>
+    private static unsafe void Shade(ImDrawListPtr draw, int start, float top, float bottom, Vector4 from, Vector4 to)
+    {
+        var vertices = draw.VtxBuffer;
+        for (var i = start; i < vertices.Size; i++)
+        {
+            var vertex = vertices.Data + i;
+
+            // Die äußere Reihe ist durchsichtig, das glättet den Rand.
+            if (vertex->Col >> 24 == 0)
+                continue;
+
+            var at = Math.Clamp((vertex->Pos.Y - top) / Math.Max(1f, bottom - top), 0f, 1f);
+            vertex->Col = ImGui.GetColorU32(Vector4.Lerp(from, to, at));
+        }
+    }
+
+    private static Vector4 Grey(float grey, float alpha) => new(grey, grey, grey, alpha);
+
+    /// <summary>Drei schräge Striche unten rechts in einem Fenster, das dort größer gezogen wird.</summary>
+    public static void DrawResizeStripes(ImDrawListPtr draw, Vector2 corner, float size, bool hovered)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var color = Color(hovered ? GlowCore : new Vector4(0.80f, 0.80f, 0.80f, 1f), hovered ? 0.85f : 0.40f);
+        for (var i = 1; i <= 3; i++)
+        {
+            var reach = size * i / 3;
+            draw.AddLine(corner + new Vector2(-reach, 0), corner + new Vector2(0, -reach), color, scale);
+        }
+    }
+
     /// <summary>Drei schräge Striche oben rechts: Dort wird das Fenster größer gezogen.</summary>
     public static void DrawGripStripes(ImDrawListPtr draw, Vector2 corner, float size, bool hovered)
     {
@@ -162,13 +285,14 @@ public static class GameChrome
         private float? grab;
 
         /// <summary>Zeichnet die Leiste mittig bei <paramref name="x"/>; ändert den Cursor nicht.</summary>
+        /// <param name="width">So breit nimmt sie die Maus an.</param>
         /// <param name="scroll">Scrollstand und größter Scrollstand des Verlaufs.</param>
         /// <param name="view">Sichtbare Höhe des Verlaufs.</param>
         /// <returns>Der gewünschte Scrollstand, wenn gezogen, geklickt oder gerollt wurde.</returns>
-        public float? Draw(string id, float x, float top, float bottom, float scroll, float scrollMax, float view)
+        public float? Draw(
+            string id, float x, float width, float top, float bottom, float scroll, float scrollMax, float view)
         {
             var scale = ImGuiHelpers.GlobalScale;
-            var width = Gutter;
             var track = bottom - top;
             if (track < 4 * scale)
                 return null;

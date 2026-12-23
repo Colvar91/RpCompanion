@@ -65,7 +65,7 @@ public sealed class ChatInputBar(
     {
         previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
         return ImGui.GetFrameHeightWithSpacing()
-            + (Theme.GameLook && ShowChannel ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
+            + (Theme.GameLook && !InWhisperWindow ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
             + ErrorHeight()
             + (chatSender.IsSendingFor(this) ? ImGui.GetFrameHeightWithSpacing() : 0)
             + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
@@ -88,8 +88,9 @@ public sealed class ChatInputBar(
     private float MeasurePreview(ChatTab tab)
     {
         var style = ImGui.GetStyle();
-        var width = Math.Max(1f, ImGui.GetContentRegionAvail().X - 2 * style.WindowPadding.X - style.ScrollbarSize);
-        var text = SendChannels.Compose(input, tab.SendCommand);
+        var padding = PreviewPadding();
+        var width = Math.Max(1f, ImGui.GetContentRegionAvail().X - 2 * padding.X - style.ScrollbarSize);
+        var text = ShownDraft(tab);
         var font = ImGui.GetFont();
         if (cachedLines is not { } known || known.Text != text || known.Font != font || Math.Abs(known.Width - width) > 0.5f)
         {
@@ -104,8 +105,21 @@ public sealed class ChatInputBar(
         var line = ImGui.GetTextLineHeight();
         var room = (int)(ImGui.GetWindowHeight() / 3 / line);
         var shown = Math.Clamp(known.Lines, 1, Math.Clamp(room, 2, PreviewLines));
-        return shown * line + 2 * style.WindowPadding.Y;
+        return shown * line + 2 * padding.Y;
     }
+
+    // Im Spiel-Look steht die Vorschau in einem Fenster in einer eigenen Fläche wie der Verlauf.
+    private bool PreviewInPanel => Theme.GameLook && InWhisperWindow;
+
+    private Vector2 PreviewPadding() =>
+        PreviewInPanel ? new Vector2(8, 4) * ImGuiHelpers.GlobalScale : ImGui.GetStyle().WindowPadding;
+
+    /// <summary>
+    /// Der Entwurf, wie ihn die Vorschau zeigt. Beim Flüstern ohne den Befehl davor: An wen es
+    /// geht, steht schon da, und verborgene Namen wären dort zu lesen.
+    /// </summary>
+    public string ShownDraft(ChatTab tab) =>
+        SendChannels.IsTell(tab.SendCommand) ? input : SendChannels.Compose(input, tab.SendCommand);
 
     public void Focus() => focusRequested = true;
 
@@ -122,8 +136,11 @@ public sealed class ChatInputBar(
     /// <summary>Die Vorschau über der Eingabe ist in den Einstellungen eingeschaltet.</summary>
     public bool ShowPreview { get; set; } = true;
 
-    /// <summary>Der Knopf mit dem Kanal; ein Flüsterfenster zeigt schon oben, an wen es geht.</summary>
-    public bool ShowChannel { get; init; } = true;
+    /// <summary>
+    /// Steht in einem Fenster des Messengers: Der Knopf mit dem Kanal fehlt, an wen es geht,
+    /// steht schon oben. Im Spiel-Look sieht das Feld aus wie in den Fenstern des Spiels.
+    /// </summary>
+    public bool InWhisperWindow { get; init; }
 
     /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
     public bool UseWindow { get; set; }
@@ -274,7 +291,7 @@ public sealed class ChatInputBar(
             Theme.Wrapped(error);
         }
 
-        if (ShowChannel)
+        if (!InWhisperWindow)
             DrawChannelButton(tab);
 
         var split = SplitFor(tab);
@@ -283,7 +300,7 @@ public sealed class ChatInputBar(
         // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt.
         var showCounter = input.Length >= 200 || split.Parts.Count > 1;
 
-        if (ShowChannel)
+        if (!InWhisperWindow)
             ImGui.SameLine();
 
         ImGui.SetNextItemWidth(
@@ -390,7 +407,14 @@ public sealed class ChatInputBar(
     /// <summary>Der ganze Text umbrochen und gefärbt, als ein Block wie später im Verlauf.</summary>
     private void DrawPreview(ChatTab tab)
     {
-        using var child = ImRaii.Child("##preview", new Vector2(0, previewHeight), true);
+        var min = ImGui.GetCursorScreenPos();
+        if (PreviewInPanel)
+            GameChrome.DrawPanel(ImGui.GetWindowDrawList(), min, min + new Vector2(ImGui.GetContentRegionAvail().X, previewHeight));
+
+        using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, PreviewPadding());
+        using var child = ImRaii.Child(
+            "##preview", new Vector2(0, previewHeight), true,
+            PreviewInPanel ? ImGuiWindowFlags.AlwaysUseWindowPadding : ImGuiWindowFlags.None);
         if (!child.Success)
             return;
 
@@ -405,7 +429,7 @@ public sealed class ChatInputBar(
     public void DrawColoredDraft(ChatTab tab)
     {
         var (isEmote, segments) = HighlightSegmenter.Input(
-            SendChannels.Compose(input, tab.SendCommand), colors: tab.RpColors, quotes: ChatColors.QuotesEverywhere);
+            ShownDraft(tab), colors: tab.RpColors, quotes: ChatColors.QuotesEverywhere);
         ChatMessageRenderer.DrawColored(
             segments,
             isEmote ? ChatColors.Emote : ChatColors.Speech,
@@ -530,7 +554,10 @@ public sealed class ChatInputBar(
 
         var min = ImGui.GetCursorScreenPos();
         var size = new Vector2(ImGui.CalcItemWidth(), ImGui.GetFrameHeight());
-        GameChrome.DrawField(ImGui.GetWindowDrawList(), min, min + size, inputActive);
+        if (InWhisperWindow)
+            GameChrome.DrawWindowField(ImGui.GetWindowDrawList(), min, min + size, inputActive);
+        else
+            GameChrome.DrawField(ImGui.GetWindowDrawList(), min, min + size, inputActive);
 
         return ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, 3 * ImGuiHelpers.GlobalScale)
             .Push(ImGuiStyleVar.FrameBorderSize, 0f)
