@@ -37,6 +37,12 @@ public static class CompletionTests
         Repair();
         Help();
         Tabbing();
+        Choosing();
+        Typing();
+        Browsing();
+        SameText();
+        Scrolling();
+        Commanding();
         LocalCommands();
     }
 
@@ -160,8 +166,10 @@ public static class CompletionTests
         Check.Equal("Befehle: leere Erklärung", new CommandEntry(["/x"], string.Empty).Summary(), string.Empty);
     }
 
-    internal static InputCompletion Create(bool showCommands = true) => new(
-        query => [.. Book.Find(query, 10).Select(phrase => new Suggestion(PhraseBook.Mark(phrase.Text), phrase.Text, phrase.Category))],
+    internal static InputCompletion Create(bool showCommands = true) => Create(Book, showCommands);
+
+    private static InputCompletion Create(PhraseBook book, bool showCommands = true) => new(
+        () => book,
         prefix => [.. Commands.Find(prefix, 10).Select(match => new Suggestion(match.Name, match.Name, match.Entry.Summary(), match.Entry.Details()))],
         name => Commands.Exact(name) is { } entry ? new Suggestion(name, name, entry.Summary(), entry.Details()) : null,
         () => showCommands);
@@ -189,6 +197,38 @@ public static class CompletionTests
 
         public Field Tab(int direction = 1) => Apply(completion.Step(Text, Caret, direction));
 
+        public Field Enter()
+        {
+            completion.Accept();
+            return Apply(completion.TakeAccepted(Text));
+        }
+
+        public Field Escape()
+        {
+            completion.Back();
+            return Update();
+        }
+
+        public Field Down(int times = 1)
+        {
+            for (var i = 0; i < times; i++)
+                completion.Move(1);
+
+            return Update();
+        }
+
+        public Field Delete()
+        {
+            Text = Text.Remove(--Caret, 1);
+            return Update();
+        }
+
+        public Field Click(int index) => Apply(completion.Pick(Text, index));
+
+        /// <summary>Was in der Liste steht, der gewählte Eintrag in Klammern.</summary>
+        public string List => string.Join("|", completion.Items.Select(
+            (item, index) => index == completion.Selected ? $"[{item.Label}]" : item.Label));
+
         public Field Apply(TextEdit? change)
         {
             if (change is { } edit)
@@ -206,49 +246,179 @@ public static class CompletionTests
     private static void Tabbing()
     {
         var field = Start("*winkt* hal");
-        Check.True("Tab: Begriffe erst auf Tab", !field.Completion.IsOpen);
-        Check.Equal("Tab: erster Vorschlag", field.Tab().Text, $"*winkt* {Open}Hallo!{Close}");
-        Check.True("Tab: Liste offen", field.Completion is { IsOpen: true, Selected: 0, Items.Count: 2 });
-        Check.Equal("Tab: zweiter Vorschlag", field.Tab().Text, $"*winkt* {Open}Halle{Close}");
-        Check.Equal("Tab: zurück zum Getippten", field.Tab().Text, "*winkt* hal");
-        Check.Equal("Tab: und von vorn", field.Tab().Text, $"*winkt* {Open}Hallo!{Close}");
-        Check.Equal("Umschalt+Tab: zum Getippten", field.Tab(-1).Text, "*winkt* hal");
-        Check.Equal("Umschalt+Tab: letzter", field.Tab(-1).Text, $"*winkt* {Open}Halle{Close}");
-        Check.True("Weitertippen schließt", !field.Type(" ").Completion.IsOpen);
-        Check.Equal("Danach neu suchen", field.Type("lim").Tab().Text, $"*winkt* {Open}Halle{Close} {Open}Limsa Lominsa{Close}");
-        Check.Equal("Direkt hinter einem Begriff", field.Type("gut").Tab().Text,
-            $"*winkt* {Open}Halle{Close} {Open}Limsa Lominsa{Close}{Open}Gut gemacht!{Close}");
+        Check.True("Tab: Begriffe erst auf Tab", field.Completion is { IsOpen: false, ChoosesPhrase: false });
+        Check.Equal("Tab: öffnet nur die Liste", field.Tab().Text, "*winkt* hal");
+        Check.Equal("Tab: der erste ist gewählt", field.List, "[Hallo!]|Halle");
+        Check.True("Tab: Tasten gehören der Liste", field.Completion is { IsOpen: true, ChoosesPhrase: true, ShowsCategories: false });
+        Check.Equal("Tab: weiter", field.Tab().List, "Hallo!|[Halle]");
+        Check.Equal("Tab: und von vorn", field.Tab().List, "[Hallo!]|Halle");
+        Check.Equal("Umschalt+Tab: zurück", field.Tab(-1).List, "Hallo!|[Halle]");
 
-        Check.Equal("Tab: mehrere Wörter", Start("Na, guten mor").Tab().Text, $"Na, {Open}Guten Morgen!{Close}");
-        Check.Equal("Tab: hinter Anführungszeichen", Start("sagt \"hal").Tab().Text, $"sagt \"{Open}Hallo!{Close}");
-        Check.Equal("Tab: nichts gefunden", Start("xyz").Tab().Text, "xyz");
-        Check.Equal("Tab: leer", Start(string.Empty).Tab().Text, string.Empty);
-        Check.Equal("Tab: hinter Leerzeichen", Start("hal ").Tab().Text, "hal ");
+        Check.Equal("Tab: mehrere Wörter", Start("Na, guten mor").Tab().Enter().Text, $"Na, {Open}Guten Morgen!{Close}");
+        Check.Equal("Tab: hinter Anführungszeichen", Start("sagt \"hal").Tab().Enter().Text, $"sagt \"{Open}Hallo!{Close}");
+        Check.True("Tab: nichts gefunden", !Start("xyz").Tab().Completion.IsOpen);
 
         var middle = Start("ein hal hier");
         middle.Caret = 7;
-        Check.Equal("Tab: mitten im Text", middle.Update().Tab().Text, $"ein {Open}Hallo!{Close} hier");
+        Check.Equal("Tab: mitten im Text", middle.Update().Tab().Enter().Text, $"ein {Open}Hallo!{Close} hier");
         Check.Equal("Tab: Cursor hinter dem Begriff", middle.Caret, 12);
 
         var nested = Start($"ein {Open}Guten hal{Close}");
         nested.Caret = 14;
-        Check.Equal("Tab: nicht in einem Begriff", nested.Update().Tab().Text, $"ein {Open}Guten hal{Close}");
+        Check.True("Tab: nicht in einem Begriff", !nested.Update().Tab().Completion.IsOpen);
+        Check.Equal("Tab: Begriff nach einem Befehl", Start("/say hal").Tab().Enter().Text, $"/say {Open}Hallo!{Close}");
+    }
 
+    private static void Choosing()
+    {
+        var field = Start("hal").Tab();
+        Check.Equal("Auswahl: Pfeil runter", field.Down().List, "Hallo!|[Halle]");
+        Check.Equal("Auswahl: unten geht es oben weiter", field.Down().List, "[Hallo!]|Halle");
+        field.Completion.Move(-1);
+        Check.Equal("Auswahl: Pfeil hoch vom ersten zum letzten", field.List, "Hallo!|[Halle]");
+        Check.Equal("Auswahl: Enter übernimmt", field.Enter().Text, $"{Open}Halle{Close}");
+        Check.True("Auswahl: danach gehört Enter wieder dem Chat", field.Completion is { IsOpen: false, ChoosesPhrase: false, HasAccepted: false });
+
+        Check.Equal("Auswahl: Klick", Start("hal").Tab().Click(1).Text, $"{Open}Halle{Close}");
+        Check.Equal("Auswahl: Klick daneben", Start("hal").Tab().Click(-1).Text, "hal");
+
+        var left = Start("hal").Tab().Escape();
+        Check.True("Auswahl: Escape schließt", !left.Completion.IsOpen && left.Text == "hal");
+        Check.Equal("Auswahl: danach wieder zu öffnen", left.Tab().List, "[Hallo!]|Halle");
+
+        // Ohne Liste bewirken die Tasten nichts.
+        var closed = Start("hal");
+        closed.Completion.Move(1);
+        closed.Completion.Page(1);
+        Check.True("Auswahl: ohne Liste nichts zu wählen", closed.Enter().Text == "hal" && !closed.Completion.IsOpen);
+
+        // Zwischen Enter und dem Textfeld kam etwas dazwischen.
+        var changed = Start("hal").Tab();
+        changed.Completion.Accept();
+        Check.True("Auswahl: nur in den Text, zu dem sie gehörte", changed.Completion.TakeAccepted("ganz anders") is null);
+        Check.True("Auswahl: und nur einmal", changed.Completion.TakeAccepted("hal") is null);
+    }
+
+    private static void Typing()
+    {
+        var field = Start("*winkt* ha").Tab();
+        Check.Equal("Tippen: grenzt ein", field.Type("lle").List, "[Halle]");
+        Check.Equal("Tippen: Löschen weitet wieder", field.Delete().Delete().List, "[Hallo!]|Halle");
+        Check.Equal("Tippen: Enter ersetzt das ganze Wort", field.Enter().Text, $"*winkt* {Open}Hallo!{Close}");
+
+        // Wer einfach weiterschreibt, soll mit Enter senden und nichts einsetzen.
+        Check.True("Tippen: Leerzeichen schließt", !Start("hal").Tab().Type(" ").Completion.IsOpen);
+        Check.True("Tippen: ohne Treffer schließt", !Start("hal").Tab().Type("x").Completion.IsOpen);
+        Check.True("Tippen: alles gelöscht schließt", !Start("h").Tab().Delete().Completion.IsOpen);
+
+        var moved = Start("ein hal").Tab();
+        moved.Caret = 2;
+        Check.True("Tippen: Cursor woanders schließt", !moved.Update().Completion.IsOpen);
+
+        // Zeichen und Tab im selben Bild: Die Liste hat das Zeichen noch nicht gesehen.
+        var fast = Start("ha").Tab();
+        fast.Completion.Step("hallo zusammen", 14, 1);
+        Check.True("Tippen: Tab nach fremder Änderung sucht neu", !fast.Completion.IsOpen);
+    }
+
+    private static void Browsing()
+    {
+        var field = Start(string.Empty).Tab();
+        Check.Equal("Kategorien: leeres Feld, Reihenfolge des Spiels", field.List, "[Begrüßung]|Orte|Kommandos|Handwerk");
+        Check.Equal("Kategorien: mit Anzahl, Doppeltes einmal", string.Join("|", field.Completion.Items.Select(item => item.Summary)), "4|1|2|1");
+        Check.True("Kategorien: als solche erkannt", field.Completion.ShowsCategories);
+
+        Check.Equal("Kategorien: Enter öffnet", field.Down(2).Enter().List, "[Überstrahlung]|Halle");
+        Check.True("Kategorien: Text bleibt dabei", field is { Text: "", Completion.ShowsCategories: false, Completion.ChoosesPhrase: true });
+        Check.Equal("Kategorien: Escape zurück, dieselbe gewählt", field.Escape().List, "Begrüßung|Orte|[Kommandos]|Handwerk");
+        Check.Equal("Kategorien: Begriff übernehmen", field.Enter().Down().Enter().Text, $"{Open}Halle{Close}");
+        Check.True("Kategorien: zweimal Escape schließt", !Start(string.Empty).Tab().Enter().Escape().Escape().Completion.IsOpen);
+
+        Check.Equal("Kategorien: Klick öffnet", Start(string.Empty).Tab().Click(1).List, "[Limsa Lominsa]");
+        Check.Equal("Kategorien: Klick übernimmt", Start("Auf nach ").Tab().Click(1).Click(0).Text, $"Auf nach {Open}Limsa Lominsa{Close}");
+
+        Check.True("Kategorien: hinter einem Leerzeichen", Start("hal ").Tab().Completion.ShowsCategories);
+        Check.True("Kategorien: hinter einem Begriff", Start($"{Open}Hallo!{Close}").Tab().Completion.ShowsCategories);
+        Check.Equal("Kategorien: hinter einem Sternchen", Start("*").Tab().Enter().Enter().Text, $"*{Open}Guten Morgen!{Close}");
+        Check.True("Kategorien: nach einem Befehl", Start("/say ").Tab().Completion.ShowsCategories);
+
+        var typed = Start("Hey ").Tab().Type("h");
+        Check.Equal("Kategorien: Tippen sucht überall", typed.List, "[Hallo!]|Halle");
+        Check.True("Kategorien: gelöscht zeigt sie wieder", typed.Delete().Completion.ShowsCategories);
+        Check.True("Kategorien: Leerzeichen schließt", !typed.Type(" ").Completion.IsOpen);
+
+        var loading = new Field(Create(PhraseBook.Empty), string.Empty).Update();
+        Check.True("Kategorien: Wörterbuch noch nicht geladen", !loading.Tab().Completion.IsOpen);
+    }
+
+    private static void SameText()
+    {
+        var book = new PhraseBook(
+        [
+            new Phrase(17, 1330, "Karte", "System"),
+            new Phrase(25, 3010, "Karte", "Gold Saucer"),
+        ]);
+        string Sent() => Convert.ToHexString(book.Encode(PhraseBook.Mark("Karte")));
+        var (map, card) = ("022E0511F2053203", "022E0519F20BC203");
+
+        Check.Equal("Gleicher Text: zuerst der erste", Sent(), map);
+        new Field(Create(book), string.Empty).Update().Tab().Down().Enter().Enter();
+        Check.Equal("Gleicher Text: der ausgesuchte", Sent(), card);
+        new Field(Create(book), "kar").Update().Tab().Enter();
+        Check.Equal("Gleicher Text: gesucht wieder der erste", Sent(), map);
+    }
+
+    private static void Scrolling()
+    {
+        var book = new PhraseBook([.. Enumerable.Range(1, 30).Select(i => new Phrase(51, (uint)i, $"Ort {i:00}", "Orte"))]);
+        var list = new Field(Create(book), string.Empty).Update().Tab().Enter().Completion;
+
+        void At(string name, int selected, int first) =>
+            Check.Equal($"Blättern: {name}", (list.Selected, list.First), (selected, first));
+
+        Check.Equal("Blättern: ganze Kategorie", list.Items.Count, 30);
+        for (var i = 0; i < 7; i++)
+            list.Move(1);
+        At("letzter sichtbarer", 7, 0);
+        list.Move(1);
+        At("läuft mit", 8, 1);
+        list.Move(-1);
+        At("zurück ohne Sprung", 7, 1);
+        list.Page(1);
+        At("Seite weiter", 15, 8);
+        list.Page(1);
+        list.Page(1);
+        At("Seite am Ende", 29, 22);
+        list.Move(1);
+        At("von unten nach oben", 0, 0);
+        list.Move(-1);
+        At("von oben nach unten", 29, 22);
+        list.Page(-1);
+        At("Seite zurück", 21, 21);
+
+        list.Scroll(-100);
+        At("Rad nach oben, Auswahl bleibt sichtbar", 7, 0);
+        list.Scroll(3);
+        At("Rad", 7, 3);
+        list.Scroll(100);
+        At("Rad bis unten", 22, 22);
+    }
+
+    private static void Commanding()
+    {
         var command = Start("/s");
         Check.True("Befehl: Liste von selbst", command.Completion is { Items.Count: 2, Selected: -1, Explained: null });
+        Check.True("Befehl: Tasten bleiben beim Chat", !command.Completion.ChoosesPhrase);
         Check.Equal("Befehl: Tab", command.Tab().Text, "/sagen");
         Check.True("Befehl: erklärt", command.Completion.Explained?.Label == "/sagen");
         Check.Equal("Befehl: weiter", command.Tab().Text, "/sitzen");
-        Check.Equal("Befehl: Klick", command.Apply(command.Completion.Pick(command.Text, 0)).Text, "/sagen");
-        Check.Equal("Befehl: Klick ohne Tab", new Func<string>(() =>
-        {
-            var fresh = Start("/s");
-            return fresh.Apply(fresh.Completion.Pick(fresh.Text, 1)).Text;
-        })(), "/sitzen");
+        Check.Equal("Befehl: zurück zum Getippten", command.Tab().Text, "/s");
+        Check.Equal("Befehl: Umschalt+Tab", command.Tab(-1).Text, "/sitzen");
+        Check.Equal("Befehl: Klick", command.Click(0).Text, "/sagen");
+        Check.Equal("Befehl: Klick ohne Tab", Start("/s").Click(1).Text, "/sitzen");
         Check.True("Befehl: einziger Treffer erklärt", Start("/sit").Completion.Explained?.Label == "/sitzen");
         Check.True("Befehl: nach dem Leerzeichen erklärt", Start("/rpchat ").Completion is { Items.Count: 0, Explained.Label: "/rpchat" });
         Check.True("Befehl: beim Schreiben im Kanal still", !Start("/say Hallo").Completion.IsOpen);
-        Check.Equal("Befehl: Begriff im Text", Start("/say hal").Tab().Text, $"/say {Open}Hallo!{Close}");
         Check.True("Befehl: Klick daneben", Start("/s").Completion.Pick("/s", -1) is null);
 
         var off = Start("/s", showCommands: false);

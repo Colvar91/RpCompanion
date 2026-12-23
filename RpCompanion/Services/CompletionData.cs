@@ -13,8 +13,6 @@ namespace RpCompanion.Services;
 /// </summary>
 public sealed class CompletionData(IDataManager data, ICommandManager commands, IPluginLog log)
 {
-    private const int Limit = 60;
-
     private volatile PhraseBook phrases = PhraseBook.Empty;
     private volatile IReadOnlyList<CommandEntry> gameCommands = [];
 
@@ -39,14 +37,10 @@ public sealed class CompletionData(IDataManager data, ICommandManager commands, 
 
     /// <summary>Jedes Eingabefeld braucht seine eigene Ergänzung.</summary>
     public InputCompletion CreateCompletion(Func<bool> showCommands) =>
-        new(FindPhrases, FindCommands, ExplainCommand, showCommands);
-
-    private IReadOnlyList<Suggestion> FindPhrases(string query) =>
-        [.. phrases.Find(query, Limit).Select(phrase =>
-            new Suggestion(PhraseBook.Mark(phrase.Text), phrase.Text, phrase.Category))];
+        new(() => phrases, FindCommands, ExplainCommand, showCommands);
 
     private IReadOnlyList<Suggestion> FindCommands(string prefix) =>
-        [.. AllCommands().Find(prefix, Limit).Select(match => Describe(match.Entry, match.Name))];
+        [.. AllCommands().Find(prefix, InputCompletion.Limit).Select(match => Describe(match.Entry, match.Name))];
 
     private Suggestion? ExplainCommand(string name) =>
         AllCommands().Exact(name) is { } entry ? Describe(entry, name) : null;

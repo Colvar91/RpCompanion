@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 
 namespace RpCompanion.Models;
@@ -14,6 +15,9 @@ public sealed record Phrase(uint Group, uint Key, string Text, string Category, 
     public bool IsSentence => Group < 49;
 }
 
+/// <summary>Eine Gruppe des Wörterbuchs, etwa "Begrüßung", mit allen Begriffen in der Reihenfolge des Spiels.</summary>
+public sealed record PhraseCategory(string Name, IReadOnlyList<Phrase> Phrases);
+
 /// <summary>
 /// Das Übersetzungswörterbuch. Im Entwurf steht ein Begriff lesbar zwischen den beiden
 /// Klammersymbolen des Spiels; erst beim Senden wird daraus die Nummer, die jeder Empfänger
@@ -28,7 +32,9 @@ public sealed class PhraseBook
     public static readonly PhraseBook Empty = new([]);
 
     private readonly IReadOnlyList<Phrase> phrases;
-    private readonly Dictionary<string, Phrase> byText = new(StringComparer.Ordinal);
+
+    // Gelesen wird beim Senden, geschrieben beim Aussuchen.
+    private readonly ConcurrentDictionary<string, Phrase> byText = new(StringComparer.Ordinal);
 
     public PhraseBook(IReadOnlyList<Phrase> phrases)
     {
@@ -37,9 +43,26 @@ public sealed class PhraseBook
         // Gleiche Texte kommen vor (Kommandos mehrerer Jobs); der erste genügt.
         foreach (var phrase in phrases)
             byText.TryAdd(phrase.Text, phrase);
+
+        Categories =
+        [
+            .. phrases
+                .Where(phrase => phrase.Category.Length > 0)
+                .GroupBy(phrase => phrase.Group)
+                .Select(group => new PhraseCategory(group.First().Category, [.. group.DistinctBy(phrase => phrase.Text)])),
+        ];
     }
 
     public int Count => phrases.Count;
+
+    /// <summary>Alle Gruppen zum Blättern, in der Reihenfolge des Spiels.</summary>
+    public IReadOnlyList<PhraseCategory> Categories { get; }
+
+    /// <summary>
+    /// Merkt sich, welcher von mehreren gleichlautenden Begriffen gemeint ist: "Karte" gibt es
+    /// als Landkarte und als Spielkarte, und in anderen Sprachen sind das verschiedene Wörter.
+    /// </summary>
+    public void Prefer(Phrase phrase) => byText[phrase.Text] = phrase;
 
     public static string Mark(string text) => $"{Open}{text}{Close}";
 

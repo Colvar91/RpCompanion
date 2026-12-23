@@ -32,6 +32,10 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     private bool overflows;
 
     private readonly InputHistory history = new();
+    private readonly SuggestionKeys suggestionKeys = new(completion);
+
+    // Nach einem Klick in die Liste ist das Feld kurz verlassen; so viele Bilder bleibt sie offen.
+    private int keepSuggestions;
 
     // Jedes Flüstergespräch hat seinen eigenen Entwurf, alle anderen Tabs teilen sich einen
     // (Schlüssel ""). So landet Privates nicht versehentlich in einem öffentlichen Kanal.
@@ -507,6 +511,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
         {
             var clipboard = PreparePaste();
+            suggestionKeys.Take(inputActive);
 
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
             ImGui.InputTextWithHint(
@@ -518,6 +523,7 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
                     | ImGuiInputTextFlags.CallbackCompletion,
                 OnInputEvent);
 
+            suggestionKeys.GiveBack();
             if (clipboard is not null)
                 ImGui.SetClipboardText(clipboard);
         }
@@ -550,21 +556,26 @@ public sealed class ChatInputBar(ChatSender chatSender, Action saveConfiguration
     {
         if (inputActive)
         {
+            keepSuggestions = 0;
             completion.Update(input, caret);
         }
-        else if (!wasActive)
+        else if (!wasActive && --keepSuggestions < 0)
         {
+            keepSuggestions = 0;
             completion.Close();
             return;
         }
 
         // Ein Klick in die Liste nimmt dem Feld den Fokus, deshalb zählt auch das Bild danach.
         var picked = SuggestionList.Draw(completion, min, max, above: true);
-        if (completion.Pick(input, picked) is not { } edit)
+        if (picked < 0)
             return;
 
-        input = edit.ApplyTo(input);
-        caretTarget = edit.CaretAfter;
+        // Ohne Änderung hat der Klick eine Kategorie geöffnet; dort geht es weiter.
+        var edit = completion.Pick(input, picked);
+        input = edit?.ApplyTo(input) ?? input;
+        caretTarget = edit?.CaretAfter ?? caret;
+        keepSuggestions = completion.ChoosesPhrase ? SuggestionList.FramesToRefocus : 0;
         focusRequested = true;
     }
 

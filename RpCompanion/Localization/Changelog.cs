@@ -22,6 +22,18 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.19.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Das Übersetzungswörterbuch bedient sich jetzt wie im Spiel: Ein Wort schreiben und Tab drücken öffnet die Liste, die Pfeiltasten wählen, Enter fügt ein und Escape schließt. Bisher wurde mit Enter gleich die ganze Nachricht gesendet. Weitertippen grenzt die Liste ein.",
+                "The auto-translate dictionary now works like in the game: type a word and press Tab to open the list, choose with the arrow keys, insert with Enter and close with Escape. Until now, Enter sent the whole message right away. Typing on narrows the list down.",
+                "Le dictionnaire de traduction automatique s'utilise maintenant comme dans le jeu : écrivez un mot et appuyez sur Tab pour ouvrir la liste, choisissez avec les flèches, insérez avec Entrée et fermez avec Échap. Jusqu'ici, Entrée envoyait tout le message. Continuer à écrire affine la liste.",
+                "定型文辞書の操作がゲームと同じになりました。単語を入力してTabを押すとリストが開き、矢印キーで選択、Enterで入力、Escで閉じます。これまではEnterでメッセージ全体が送信されていました。続けて入力するとリストが絞り込まれます。"),
+            new Change(
+                "Neu: Tab ohne angefangenes Wort zeigt alle Kategorien des Wörterbuchs zum Blättern, auch mit Maus und Mausrad.",
+                "New: Tab without a word shows all categories of the dictionary to browse, also with the mouse and its wheel.",
+                "Nouveau : Tab sans mot commencé affiche toutes les catégories du dictionnaire à parcourir, aussi avec la souris et sa molette.",
+                "新機能：何も入力せずにTabを押すと、辞書の全カテゴリを一覧できます。マウスやホイールでも操作できます。")),
+
         new("0.5.18.3", new DateOnly(2026, 12, 22),
             new Change(
                 "Der Spiel-Look ist keine Beta mehr.",

@@ -11,12 +11,16 @@ namespace RpCompanion.Windows;
 /// <summary>Die Vorschläge zu einem Eingabefeld, in einem eigenen Fenster darüber oder darunter.</summary>
 public static class SuggestionList
 {
-    private const int MaxRows = 8;
+    private const int MaxRows = InputCompletion.MaxRows;
     private const int MaxDetailLines = 8;
 
+    /// <summary>So viele Bilder darf es höchstens dauern, bis das Feld nach einem Klick wieder aktiv ist.</summary>
+    public const int FramesToRefocus = 10;
+
     /// <summary>
-    /// Im Rückruf des Textfelds aufrufen: Tab setzt den nächsten Vorschlag ein, und ein
-    /// angeknabberter Begriff verschwindet ganz.
+    /// Im Rückruf des Textfelds aufrufen: Tab öffnet die Begriffe oder setzt den nächsten Befehl
+    /// ein, ein mit Enter ausgesuchter Begriff kommt in den Text, und ein angeknabberter
+    /// verschwindet ganz.
     /// </summary>
     public static void OnInputEvent(InputCompletion completion, ImGuiInputTextCallbackDataPtr data)
     {
@@ -24,7 +28,7 @@ public static class SuggestionList
 
         // Strg+Tab wechselt den Chat-Tab.
         var io = ImGui.GetIO();
-        if (tab ? io.KeyCtrl || io.KeyAlt : !HasPhrase(data))
+        if (tab ? io.KeyCtrl || io.KeyAlt : !completion.HasAccepted && !HasPhrase(data))
             return;
 
         // Das große Feld bricht mit Zeilenwechseln um, im Entwurf sind es Leerzeichen.
@@ -33,11 +37,12 @@ public static class SuggestionList
         if (io.KeyCtrl && (ImGui.IsKeyPressed(ImGuiKey.Z) || ImGui.IsKeyPressed(ImGuiKey.Y)))
             completion.Undone = text;
 
-        if (!tab && text == completion.Undone)
+        var accepted = tab ? null : completion.TakeAccepted(text);
+        if (!tab && accepted is null && text == completion.Undone)
             return;
 
         completion.Undone = null;
-        var change = tab ? completion.Step(text, caret, io.KeyShift ? -1 : 1) : PhraseBook.Repair(text, caret);
+        var change = tab ? completion.Step(text, caret, io.KeyShift ? -1 : 1) : accepted ?? PhraseBook.Repair(text, caret);
         if (change is not { } edit)
             return;
 
@@ -48,7 +53,7 @@ public static class SuggestionList
             data.InsertChars(start, edit.Text);
 
         // Beim Ausbessern schiebt schon das Löschen den Cursor richtig mit.
-        if (tab)
+        if (tab || accepted is not null)
             SetCaret(data, start + Encoding.UTF8.GetByteCount(edit.Text));
     }
 
@@ -74,7 +79,9 @@ public static class SuggestionList
         var rowHeight = line + 4 * scale;
         var gap = 4 * scale;
 
-        var width = Math.Max(max.X - min.X, 340 * scale);
+        // Der Hinweis unten und die Zahl daneben müssen nebeneinander passen.
+        var footer = ImGui.CalcTextSize(HintFor(completion)).X + ImGui.CalcTextSize("  000/000").X + 2 * padding.X;
+        var width = Math.Max(max.X - min.X, Math.Max(340 * scale, footer));
         var inner = width - 2 * padding.X;
         var rows = Math.Min(completion.Items.Count, MaxRows);
         var rowsHeight = rows > 0 ? rows * rowHeight + gap + line : 0;
@@ -135,11 +142,13 @@ public static class SuggestionList
         var start = ImGui.GetCursorScreenPos();
         var line = ImGui.GetTextLineHeight();
 
-        // Mitlaufen, sobald der gewählte Eintrag sonst nicht mehr zu sehen wäre.
-        var first = Math.Max(0, completion.Selected - MaxRows + 1);
+        var wheel = ImGui.GetIO().MouseWheel;
+        if (wheel != 0 && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem))
+            completion.Scroll(-Math.Sign(wheel) * Math.Max(1, (int)MathF.Round(Math.Abs(wheel) * 3)));
+
         for (var i = 0; i < rows; i++)
         {
-            var index = first + i;
+            var index = completion.First + i;
             var item = completion.Items[index];
             var min = start + new Vector2(0, i * rowHeight);
             var max = min + new Vector2(width, rowHeight);
@@ -185,11 +194,16 @@ public static class SuggestionList
             var count = completion.Selected >= 0
                 ? $"{completion.Selected + 1}/{completion.Items.Count}"
                 : completion.Items.Count.ToString();
-            draw.AddText(footer, ImGui.GetColorU32(Theme.Muted), L.SuggestionHint);
+            draw.AddText(footer, ImGui.GetColorU32(Theme.Muted), HintFor(completion));
             draw.AddText(
                 footer + new Vector2(width - ImGui.CalcTextSize(count).X, 0), ImGui.GetColorU32(Theme.Muted), count);
         }
 
         return picked;
     }
+
+    private static string HintFor(InputCompletion completion) =>
+        completion.ShowsCategories ? L.CategoryHint
+        : completion.ChoosesPhrase ? L.PhraseHint
+        : L.SuggestionHint;
 }

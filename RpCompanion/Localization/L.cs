@@ -329,16 +329,28 @@ public static class L
         "コマンド（/）の入力中に候補と説明を表示する");
 
     public static string TranslateHint => T(
-        "Übersetzbare Begriffe: ein Wort schreiben und Tab drücken. Jeder liest sie in der Sprache seines Spiels.",
-        "Auto-translate: type a word and press Tab. Everyone reads the phrase in their own game language.",
-        "Traduction automatique : écrivez un mot puis Tab. Chacun lit l'expression dans la langue de son jeu.",
-        "定型文辞書：単語を入力してTabを押すと、相手のゲームの言語で表示されます。");
+        "Übersetzbare Begriffe: ein Wort schreiben und Tab drücken, oder Tab ohne Wort für alle Kategorien. Jeder liest sie in der Sprache seines Spiels.",
+        "Auto-translate: type a word and press Tab, or press Tab without a word for all categories. Everyone reads the phrase in their own game language.",
+        "Traduction automatique : écrivez un mot puis Tab, ou Tab sans mot pour toutes les catégories. Chacun lit l'expression dans la langue de son jeu.",
+        "定型文辞書：単語を入力してTabを押すか、何も入力せずにTabを押すとカテゴリ一覧が開きます。相手にはそのゲームの言語で表示されます。");
 
     public static string SuggestionHint => T(
         "Tab: weiter, Umschalt+Tab: zurück",
         "Tab: next, Shift+Tab: previous",
         "Tab : suivant, Maj+Tab : précédent",
         "Tab：次へ、Shift+Tab：前へ");
+
+    public static string PhraseHint => T(
+        "Pfeiltasten: wählen, Enter: einfügen, Esc: zurück",
+        "Arrow keys: choose, Enter: insert, Esc: back",
+        "Flèches : choisir, Entrée : insérer, Échap : retour",
+        "矢印キー：選択、Enter：入力、Esc：戻る");
+
+    public static string CategoryHint => T(
+        "Pfeiltasten: wählen, Enter: öffnen, Esc: zurück",
+        "Arrow keys: choose, Enter: open, Esc: back",
+        "Flèches : choisir, Entrée : ouvrir, Échap : retour",
+        "矢印キー：選択、Enter：開く、Esc：戻る");
 
     // Menü zu Namen, Links und Nachrichten
     public static string TellNotToSelf => T(

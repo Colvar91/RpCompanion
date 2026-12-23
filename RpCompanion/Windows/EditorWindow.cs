@@ -27,11 +27,15 @@ public sealed class EditorWindow : ThemedWindow
     private readonly Func<bool> isVisible;
     private readonly ChatScreenAreas areas;
     private readonly InputCompletion completion;
+    private readonly SuggestionKeys suggestionKeys;
     private readonly ChatFonts fonts;
 
     private ChatTab? target;
     private bool focusRequested;
     private bool wasActive;
+
+    // Nach einem Klick in die Liste ist das Feld kurz verlassen; so viele Bilder bleibt sie offen.
+    private int keepSuggestions;
 
     // Der Entwurf, wie ihn das Feld zuletzt hatte.
     private string fieldText = string.Empty;
@@ -53,6 +57,7 @@ public sealed class EditorWindow : ThemedWindow
         this.isVisible = isVisible;
         this.areas = areas;
         this.completion = completion;
+        suggestionKeys = new SuggestionKeys(completion);
         this.fonts = fonts;
 
         Flags = BaseFlags;
@@ -160,6 +165,7 @@ public sealed class EditorWindow : ThemedWindow
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
         {
+            suggestionKeys.Take(wasActive);
             ImGui.InputTextMultiline(
                 TextBoxId,
                 ref text,
@@ -169,6 +175,7 @@ public sealed class EditorWindow : ThemedWindow
                 ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine
                     | ImGuiInputTextFlags.CallbackCompletion,
                 (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, wrapWidth));
+            suggestionKeys.GiveBack();
         }
 
         var active = ImGui.IsItemActive();
@@ -194,10 +201,13 @@ public sealed class EditorWindow : ThemedWindow
     /// <summary>Unter dem Fenster, damit beim Schreiben nichts verdeckt wird.</summary>
     private void DrawSuggestions(string draft, bool active)
     {
-        var drawn = active || wasActive;
+        var drawn = active || wasActive || --keepSuggestions >= 0;
         wasActive = active;
         if (active)
             completion.Update(draft, caret);
+
+        if (active || !drawn)
+            keepSuggestions = 0;
 
         if (!drawn)
         {
@@ -208,11 +218,14 @@ public sealed class EditorWindow : ThemedWindow
         // Ein Klick in die Liste nimmt dem Feld den Fokus, deshalb zählt auch das Bild danach.
         var position = ImGui.GetWindowPos();
         var picked = SuggestionList.Draw(completion, position, position + ImGui.GetWindowSize(), above: false);
-        if (completion.Pick(draft, picked) is not { } edit)
+        if (picked < 0)
             return;
 
-        inputBar.Draft = edit.ApplyTo(draft);
-        caretTarget = edit.CaretAfter;
+        // Ohne Änderung hat der Klick eine Kategorie geöffnet; dort geht es weiter.
+        var edit = completion.Pick(draft, picked);
+        inputBar.Draft = edit?.ApplyTo(draft) ?? draft;
+        caretTarget = edit?.CaretAfter ?? caret;
+        keepSuggestions = completion.ChoosesPhrase ? SuggestionList.FramesToRefocus : 0;
         focusRequested = true;
     }
 

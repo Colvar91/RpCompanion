@@ -35,7 +35,7 @@
 - Marks `*actions*`, `<actions>` and `[actions]`, each in its own colour if you like. The markers can be hidden so only the
   colours stay, and tabs such as your FC or party can stay plain.
 - Long posts are cut where they read best, even for players without the plugin. If you like, each part ends with `…` or is numbered `(1/3)`.
-- Auto-translate phrases: type a word and press Tab. Commands are explained as you type `/`.
+- Auto-translate phrases like in the game: type a word and press Tab, or press Tab without a word to browse all categories. Commands are explained as you type `/`.
 
 **Chat**
 - Your own tabs and channels, with an optional sound when someone mentions you.
