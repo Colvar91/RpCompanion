@@ -15,8 +15,11 @@ namespace RpCompanion.Windows;
 public sealed class AnimatedBanner(ITextureProvider textures, string imageDirectory)
 {
     // Koordinatensystem der Ebenen, siehe tools/make_images.py.
-    public const float Width = 900;
-    public const float Height = 180;
+    private const float Width = 900;
+    private const float Height = 180;
+
+    // Bis hierhin reicht in der vorderen Ebene der Schriftzug, rechts davon sind nur noch Hügel.
+    private const float TitleEnd = 640;
 
     private const float MeteorPeriod = 6.5f;
     private const float MeteorDuration = 0.9f;
@@ -24,15 +27,20 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
     private static readonly Vector4 StarColor = new(1f, 0.96f, 0.87f, 1f);
     private static readonly Vector4 EmberColor = new(1f, 0.62f, 0.28f, 1f);
 
-    private static readonly (float X, float Y, float Size)[] Sparkles =
-        [(630, 40, 12), (792, 68, 8), (513, 25, 6), (855, 22, 5)];
+    // Abstand vom rechten Rand, damit sie auch in einem breiten Fenster verteilt sind.
+    private static readonly (float Right, float Y, float Size)[] Sparkles =
+        [(270, 40, 12), (108, 68, 8), (387, 25, 6), (45, 22, 5)];
 
-    /// <param name="width">Breite auf dem Bildschirm; die Höhe folgt dem Seitenverhältnis.</param>
-    public void Draw(float width)
+    /// <summary>
+    /// Zeichnet ihn in dieser Größe. Schriftzug und Symbol folgen der Höhe, Himmel und Hügel
+    /// füllen die übrige Breite.
+    /// </summary>
+    /// <param name="still">Ohne Bewegung, für alle, die sie in Dalamud reduziert haben.</param>
+    public void Draw(Vector2 size, bool still)
     {
         var origin = ImGui.GetCursorScreenPos();
-        var scale = width / Width;
-        var size = new Vector2(width, Height * scale);
+        var scale = size.Y / Height;
+        var fullWidth = size.X / scale;
 
         // Den Platz immer belegen, damit beim Laden der Bilder nichts springt.
         ImGui.Dummy(size);
@@ -44,7 +52,8 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         if (sky is null || glow is null || front is null || emblem is null)
             return;
 
-        var time = (float)ImGui.GetTime();
+        // Angehalten bei einem Augenblick ohne Sternschnuppe.
+        var time = still ? 3f : (float)ImGui.GetTime();
         var draw = ImGui.GetWindowDrawList();
         Vector2 At(float x, float y) => origin + new Vector2(x, y) * scale;
 
@@ -62,12 +71,16 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
         var radius = 150 + 14 * pulse;
         Image(glow, At(97 - radius, 90 - radius), At(97 + radius, 90 + radius), 0.55f + 0.45f * pulse);
 
-        Image(front, origin, origin + size, 1f);
+        const float Split = TitleEnd / Width;
+        draw.AddImage(
+            front.Handle, origin, At(TitleEnd, Height), Vector2.Zero, new Vector2(Split, 1), Color(Vector4.One, 1f));
+        draw.AddImage(
+            front.Handle, At(TitleEnd, 0), origin + size, new Vector2(Split, 0), Vector2.One, Color(Vector4.One, 1f));
 
         // Weicher Übergang in den Fensterhintergrund statt einer harten Kante.
         var solid = Color(Theme.WindowBackground, 1f);
         var clear = Color(Theme.WindowBackground, 0f);
-        draw.AddRectFilledMultiColor(At(0, Height - 55), At(Width, Height), clear, clear, solid, solid);
+        draw.AddRectFilledMultiColor(At(0, Height - 55), At(fullWidth, Height), clear, clear, solid, solid);
 
         DrawEmbers(time);
 
@@ -81,11 +94,11 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
 
         void DrawStars(float t)
         {
-            for (var i = 0; i < 90; i++)
+            for (var i = 0; i < fullWidth / 10; i++)
             {
                 // Jeder Stern funkelt in eigenem Takt und zieht langsam nach links.
                 var drift = t * (1.5f + 3f * Noise(i, 4));
-                var x = Wrap(Noise(i, 1) * Width - drift, Width);
+                var x = Wrap(Noise(i, 1) * fullWidth - drift, fullWidth);
                 var y = Noise(i, 2) * Height * 0.82f;
                 var twinkle = 0.5f + 0.5f * MathF.Sin(t * (1f + 2.5f * Noise(i, 3)) + Noise(i, 5) * 6.28f);
 
@@ -95,9 +108,9 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
 
             for (var i = 0; i < Sparkles.Length; i++)
             {
-                var (x, y, radiusBase) = Sparkles[i];
+                var (right, y, radiusBase) = Sparkles[i];
                 var beat = 0.5f + 0.5f * MathF.Sin(t * 2.1f + i * 1.7f);
-                Sparkle(At(x, y), radiusBase * (0.65f + 0.5f * beat) * scale, Color(Theme.Gold, 0.5f + 0.5f * beat));
+                Sparkle(At(fullWidth - right, y), radiusBase * (0.65f + 0.5f * beat) * scale, Color(Theme.Gold, 0.5f + 0.5f * beat));
             }
         }
 
@@ -121,7 +134,7 @@ public sealed class AnimatedBanner(ITextureProvider textures, string imageDirect
                 return;
 
             // Startpunkt je Durchlauf ein anderer.
-            var start = new Vector2(450 + 420 * Noise(cycle, 7), 5 + 35 * Noise(cycle, 8));
+            var start = new Vector2(fullWidth * (0.5f + 0.47f * Noise(cycle, 7)), 5 + 35 * Noise(cycle, 8));
             var path = new Vector2(-230, 90);
             var head = start + path * progress;
             var fade = MathF.Sin(progress * MathF.PI);

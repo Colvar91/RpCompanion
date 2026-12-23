@@ -1,4 +1,5 @@
 using RpCompanion.Models;
+using RpCompanion.Windows;
 
 namespace RpCompanion.Localization;
 
@@ -64,11 +65,17 @@ public static class L
         "Nach dem Senden im Eingabefeld bleiben", "Stay in the input field after sending",
         "Rester dans le champ de saisie après l'envoi", "送信後も入力欄にとどまる");
 
-    public static string TabShortcutHint => T(
-        "Strg+Tab wechselt zum nächsten Tab, Strg+Umschalt+Tab zum vorigen (auch Strg+Bild ab/auf).",
-        "Ctrl+Tab moves to the next tab, Ctrl+Shift+Tab to the previous one (Ctrl+Page Down/Up works too).",
-        "Ctrl+Tab passe à l'onglet suivant, Ctrl+Maj+Tab au précédent (Ctrl+Page suiv./préc. aussi).",
-        "Ctrl+Tabで次のタブ、Ctrl+Shift+Tabで前のタブへ（Ctrl+PageDown/PageUpも可）。");
+    public static string NextTab => T("Nächster Tab", "Next tab", "Onglet suivant", "次のタブ");
+
+    public static string NextTabHint => T("Oder Strg+Bild ab.", "Or Ctrl+Page Down.", "Ou Ctrl+Page suiv.", "Ctrl+PageDownでも可。");
+
+    public static string PreviousTab => T("Voriger Tab", "Previous tab", "Onglet précédent", "前のタブ");
+
+    public static string PreviousTabHint => T("Oder Strg+Bild auf.", "Or Ctrl+Page Up.", "Ou Ctrl+Page préc.", "Ctrl+PageUpでも可。");
+
+    public static string KeyControl => T("Strg", "Ctrl", "Ctrl", "Ctrl");
+
+    public static string KeyShift => T("Umschalt", "Shift", "Maj", "Shift");
 
     public static string PseudonymWord => T("Person", "Person", "Personne", "人物");
 
@@ -111,11 +118,26 @@ public static class L
     public static string MentionHeading => T(
         "Ansprache", "Mentions", "Mentions", "呼びかけ");
 
+    public static string OwnNameHeading => T("Dein Name", "Your name", "Votre nom", "あなたの名前");
+
+    public static string SoundHeading => T("Ton", "Sound", "Son", "効果音");
+
+    public static string SoundHint => T(
+        "Klicken spielt ihn ab. Es sind die Töne <se.1> bis <se.16> des Spiels.",
+        "Click to play it. These are the game's sounds <se.1> to <se.16>.",
+        "Cliquez pour l'écouter. Ce sont les sons <se.1> à <se.16> du jeu.",
+        "クリックで再生します。ゲームの効果音<se.1>～<se.16>です。");
+
     public static string HighlightMentions => T(
         "Nachrichten mit deinem Namen hervorheben", "Highlight messages with your name", "Surligner les messages avec votre nom", "自分の名前を含む発言を強調");
 
-    public static string MentionWords => T(
-        "Weitere Namen (mit Komma)", "More names (comma separated)", "Autres noms (virgules)", "その他の名前（カンマ区切り）");
+    public static string MentionWords => T("Weitere Namen", "More names", "Autres noms", "その他の名前");
+
+    public static string MentionWordsHint => T(
+        "Etwa Spitznamen, mit Komma getrennt.",
+        "Nicknames for example, separated by commas.",
+        "Des surnoms par exemple, séparés par des virgules.",
+        "あだ名など。カンマで区切ってください。");
 
     public static string NotificationSound => T(
         "Ton bei Ansprache und Flüstern", "Sound for mentions and tells", "Son pour mentions et messages privés", "呼びかけ・Tellの効果音");
@@ -228,30 +250,49 @@ public static class L
     public static string SettingsFor => T(
         "Einstellungen für", "Settings for", "Réglages de", "設定の対象：");
 
-    public static string CompactLook => T(
-        "Eckig und kompakt", "Square and compact", "Carré et compact", "角ばったコンパクト表示");
+    public static string LookName(Look look) => look switch
+    {
+        Look.Compact => T("Kompakt", "Compact", "Compact", "コンパクト"),
+        Look.Game => T("Wie im Spiel", "Like the game", "Comme le jeu", "ゲーム風"),
+        _ => "RP Companion",
+    };
 
-    public static string GameLook => T(
-        "Aussehen wie der Chat des Spiels", "Look like the game's chat",
-        "Apparence du chat du jeu", "ゲームのチャットと同じ見た目");
+    public static string LookHint(Look look) => look switch
+    {
+        Look.Compact => T(
+            "Eckig und mit weniger Abstand, so passt mehr Text hinein.",
+            "Square and with less spacing, so more text fits.",
+            "Carré et moins espacé : plus de texte y tient.",
+            "角ばっていて余白が少なく、より多くの文字が入ります。"),
+        Look.Game => T(
+            "Dunkel und durchscheinend, ohne Rahmen, Tabs unten.",
+            "Dark and see-through, no frame, tabs at the bottom.",
+            "Sombre et transparent, sans cadre, onglets en bas.",
+            "枠のない半透明の黒い背景。タブは下にあります。"),
+        _ => T(
+            "Nachtblau und gerundet, mit goldenem Rand.",
+            "Night blue and rounded, with a golden edge.",
+            "Bleu nuit et arrondi, avec un bord doré.",
+            "夜空のような青に丸い角、金色の縁取り。"),
+    };
+
+    public static string CompactEditor => T(
+        "Schreibfenster kompakt",
+        "Compact writing window",
+        "Fenêtre d'écriture compacte",
+        "作成ウィンドウをコンパクトに");
+
+    public static string CompactEditorHint => T(
+        "Es sieht nie aus wie im Spiel, kann aber eckig und dicht sein.",
+        "It never looks like the game but can be square and dense.",
+        "Elle ne prend pas l'apparence du jeu, mais peut être carrée et dense.",
+        "ゲーム風にはなりませんが、角ばった詰まった表示にできます。");
 
     public static string GameLookHint => T(
-        "Chat und Snooper dunkel und durchscheinend ohne Rahmen, der Hintergrund endet über der Eingabe, der Text mit dunklem Rand, die Tabs unten in einer grauen Leiste und der Kanal über der Eingabe. Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Für die Schrift des Spiels schalte zusätzlich \"Schrift, die in jeder Größe scharf ist\" aus.",
-        "Chat and snooper dark and see-through without a frame, the background ending above the input, text with a dark edge, the tabs at the bottom in a grey bar and the channel above the input. The scrollbar is on the left, and the grip in the top right corner changes the size. For the game's font as well, turn off \"Font that stays sharp at every size\".",
-        "Chat et espion sombres et transparents, sans cadre, le fond s'arrêtant au-dessus de la saisie, texte bordé de noir, onglets en bas dans une barre grise et canal au-dessus de la saisie. La barre de défilement est à gauche et la poignée en haut à droite change la taille. Pour avoir aussi la police du jeu, désactivez « Police nette à toutes les tailles ».",
-        "チャットとスヌーパーを枠のない半透明の黒い背景にし（背景は入力欄の上で終わります）、文字に黒い縁取りを付け、タブを下のグレーのバーに、チャンネル名を入力欄の上に表示します。スクロールバーは左側にあり、大きさは右上のつまみで変更します。ゲームのフォントにするには「どの文字サイズでも鮮明なフォントを使う」もオフにしてください。");
-
-    public static string CompactLookGameHint => T(
-        "Gilt beim Aussehen wie im Spiel nur noch für das Schreibfenster.",
-        "With the game's look, this only applies to the writing window.",
-        "Avec l'apparence du jeu, cela ne concerne plus que la fenêtre d'écriture.",
-        "ゲームと同じ見た目では、作成ウィンドウにのみ適用されます。");
-
-    public static string CompactLookHint => T(
-        "Chat, Schreibfenster und Snooper ohne Rundungen und mit kleineren Abständen; so passt mehr Text hinein.",
-        "Chat, writing window and snooper without rounded corners and with less spacing, so more text fits.",
-        "Chat, fenêtre d'écriture et espion sans arrondis et avec moins d'espace : plus de texte y tient.",
-        "チャット、作成ウィンドウ、スヌーパーの角丸をなくし、余白を減らしてより多くの文字を表示します。");
+        "Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Auch die Schrift des Spiels bekommst du unten mit \"Schrift aus Dalamud\".",
+        "The scrollbar is on the left, and the grip in the top right corner changes the size. For the game's font as well, choose \"Font from Dalamud\" below.",
+        "La barre de défilement est à gauche et la poignée en haut à droite change la taille. Pour la police du jeu, choisissez « Police de Dalamud » ci-dessous.",
+        "スクロールバーは左側にあり、大きさは右上のつまみで変更します。ゲームのフォントにするには、下の「Dalamudのフォント」を選んでください。");
 
     // Vorschau und RP-Zeichen
     public static string ShowInputPreview => T(
@@ -264,8 +305,7 @@ public static class L
         "Seulement sans la fenêtre d'écriture. Au plus un tiers du chat, le reste défile.",
         "作成ウィンドウを使わないときのみ。高さはチャットの3分の1まで、残りはスクロールします。");
 
-    public static string HideRpMarkers => T(
-        "RP-Zeichen ausblenden:", "Hide RP markers:", "Masquer les marqueurs RP :", "RP記号を隠す：");
+    public static string HideRpMarkers => T("RP-Zeichen ausblenden", "Hide RP markers", "Masquer les marqueurs RP", "RP記号を隠す");
 
     public static string HideRpMarkersHint => T(
         "Nur in der Anzeige: Die Farbe zeigt weiter, was Handlung und was Rede ist. Gesendet wird mit den Zeichen.",
@@ -322,17 +362,25 @@ public static class L
         "Zum Schreiben ein eigenes Fenster öffnen", "Open a separate window for writing",
         "Écrire dans une fenêtre à part", "入力用のウィンドウを開く");
 
+    public static string UseWritingWindowHint => T(
+        "Groß und frei verschiebbar, gut für lange Emotes.",
+        "Large and free to move, good for long emotes.",
+        "Grande et déplaçable, idéale pour les longs emotes.",
+        "大きく、自由に動かせます。長いエモートに便利です。");
+
     public static string ShowCommandHelp => T(
         "Beim Tippen von Befehlen (/) Vorschläge und Erklärung zeigen",
         "Show suggestions and help while typing commands (/)",
         "Proposer et expliquer les commandes pendant la saisie (/)",
         "コマンド（/）の入力中に候補と説明を表示する");
 
+    public static string TranslateLabel => T("Übersetzbare Begriffe", "Auto-translate", "Traduction automatique", "定型文辞書");
+
     public static string TranslateHint => T(
-        "Übersetzbare Begriffe: ein Wort schreiben und Tab drücken, oder Tab ohne Wort für alle Kategorien. Jeder liest sie in der Sprache seines Spiels.",
-        "Auto-translate: type a word and press Tab, or press Tab without a word for all categories. Everyone reads the phrase in their own game language.",
-        "Traduction automatique : écrivez un mot puis Tab, ou Tab sans mot pour toutes les catégories. Chacun lit l'expression dans la langue de son jeu.",
-        "定型文辞書：単語を入力してTabを押すか、何も入力せずにTabを押すとカテゴリ一覧が開きます。相手にはそのゲームの言語で表示されます。");
+        "Ein Wort schreiben und Tab drücken, oder Tab ohne Wort für alle Kategorien. Jeder liest den Begriff in der Sprache seines Spiels.",
+        "Type a word and press Tab, or press Tab without a word for all categories. Everyone reads the phrase in their own game language.",
+        "Écrivez un mot puis Tab, ou Tab sans mot pour toutes les catégories. Chacun lit l'expression dans la langue de son jeu.",
+        "単語を入力してTabを押すか、何も入力せずにTabを押すとカテゴリ一覧が開きます。相手にはそのゲームの言語で表示されます。");
 
     public static string SuggestionHint => T(
         "Tab: weiter, Umschalt+Tab: zurück",
@@ -503,17 +551,118 @@ public static class L
         "Impossible de découper le message.",
         "メッセージを分割できません。");
 
-    // Einstellungen: Seiten und Allgemeines
-    public static string PageGeneral => T("Allgemein", "General", "Général", "全般");
+    // Einstellungen: Seiten und Suche
+    public static string GroupChat => T("Chat", "Chat", "Chat", "チャット");
 
-    public static string PageDisplay => T("Aussehen", "Appearance", "Apparence", "外観");
+    public static string GroupAppearance => T("Aussehen", "Appearance", "Apparence", "外観");
+
+    public static string GroupPlugin => T("Plugin", "Plugin", "Plugin", "プラグイン");
+
+    public static string PageWriting => T("Schreiben", "Writing", "Écriture", "入力");
 
     public static string PageTabs => T("Chat-Tabs", "Chat tabs", "Onglets", "チャットタブ");
+
+    public static string PageStyle => T("Stil und Schrift", "Style and font", "Style et police", "スタイルとフォント");
+
+    public static string PageMessages => T("Nachrichten", "Messages", "Messages", "メッセージ");
+
+    public static string PageGeneral => T("Allgemein", "General", "Général", "全般");
 
     public static string PageChanges => T("Änderungen", "Changelog", "Nouveautés", "更新履歴");
 
     public static string PageAbout => T("Über", "About", "À propos", "情報");
 
+    public static string AboutChatPage => T(
+        "Wie sich das Fenster verhält.",
+        "How the window behaves.",
+        "Le comportement de la fenêtre.",
+        "ウィンドウの動作を設定します。");
+
+    public static string AboutWritingPage => T(
+        "Eingabe, Vorschläge und lange Nachrichten.",
+        "Input, suggestions and long messages.",
+        "Saisie, suggestions et longs messages.",
+        "入力、候補、長いメッセージの設定。");
+
+    public static string AboutTabsPage => T(
+        "Was in welchem Tab steht und wohin er schreibt.",
+        "What each tab shows and where it writes to.",
+        "Ce que chaque onglet affiche et où il écrit.",
+        "各タブに表示する内容と発言先。");
+
+    public static string AboutMentionsPage => T(
+        "Damit dir nicht entgeht, wenn dich jemand anspricht.",
+        "So you don't miss it when someone talks to you.",
+        "Pour ne pas manquer quand on s'adresse à vous.",
+        "話しかけられたことを見逃さないために。");
+
+    public static string AboutRangePage => T(
+        "Nur hören, wer in der Nähe ist.",
+        "Only hear who is nearby.",
+        "N'entendre que ceux qui sont proches.",
+        "近くにいる人の発言だけを表示します。");
+
+    public static string AboutStylePage => T(
+        "So sieht dein Chat aus.",
+        "How your chat looks.",
+        "L'apparence de votre chat.",
+        "チャットの見た目を選びます。");
+
+    public static string AboutColorsPage => T(
+        "Jede Art von Nachricht in deiner Farbe.",
+        "Every kind of message in your colour.",
+        "Chaque type de message dans votre couleur.",
+        "メッセージの種類ごとに色を選べます。");
+
+    public static string AboutMessagesPage => T(
+        "Was in jeder Zeile steht und was verborgen bleibt.",
+        "What each line shows and what stays hidden.",
+        "Ce que chaque ligne affiche et ce qui reste caché.",
+        "各行に表示するものと隠すもの。");
+
+    public static string AboutGeneralPage => T(
+        "Sprache, Verlauf und Charaktere.",
+        "Language, history and characters.",
+        "Langue, historique et personnages.",
+        "言語、ログ、キャラクターの設定。");
+
+    public static string AboutChangesPage => T(
+        "Was mit welcher Version kam.",
+        "What came with each version.",
+        "Ce que chaque version a apporté.",
+        "各バージョンの変更点。");
+
+    public static string AboutAboutPage => T(
+        "Version, Befehle und Unterstützung.",
+        "Version, commands and support.",
+        "Version, commandes et soutien.",
+        "バージョン、コマンド、応援について。");
+
+    public static string SearchHint => T("Suchen", "Search", "Rechercher", "検索");
+
+    public static string SearchClear => T("Suche leeren", "Clear search", "Effacer la recherche", "検索を消去");
+
+    public static string SearchTitle => T("Suche", "Search", "Recherche", "検索");
+
+    public static string SearchHits(int count) => T(
+        $"Treffer: {count}",
+        $"Results: {count}",
+        $"Résultats : {count}",
+        $"{count}件");
+
+    public static string SearchNothing(string text) => T(
+        $"Nichts zu \"{text}\" gefunden",
+        $"Nothing found for \"{text}\"",
+        $"Rien trouvé pour « {text} »",
+        $"「{text}」は見つかりませんでした");
+
+    public static string SearchNothingHint => T(
+        "Versuch es mit einem anderen Wort, etwa \"Farbe\" oder \"Ton\".",
+        "Try another word, such as \"colour\" or \"sound\".",
+        "Essayez un autre mot, par exemple « couleur » ou « son ».",
+        "「色」や「効果音」など、別の言葉で試してください。");
+
+    // Einstellungen: Allgemeines
     public static string SupportOnKoFi => T(
         "Colvar auf Ko-fi unterstützen",
         "Support Colvar on Ko-fi",
@@ -522,17 +671,33 @@ public static class L
 
     public static string ChatWindowHeading => T("Chatfenster", "Chat window", "Fenêtre de chat", "チャットウィンドウ");
 
+    public static string WindowHeading => T("Fenster", "Window", "Fenêtre", "ウィンドウ");
+
+    public static string KeyboardHeading => T("Tastatur", "Keyboard", "Clavier", "キーボード");
+
+    public static string InputHeading => T("Eingabe", "Input", "Saisie", "入力欄");
+
+    public static string AssistHeading => T("Hilfe beim Tippen", "Typing help", "Aide à la saisie", "入力の補助");
+
     public static string HideNativeChat => T(
         "Original-Chat des Spiels ausblenden",
         "Hide the game's own chat",
         "Masquer le chat d'origine du jeu",
         "ゲーム本来のチャットを隠す");
 
-    public static string LockWindow => T(
-        "Fenster sperren (kein Verschieben oder Größenändern)",
-        "Lock window (no moving or resizing)",
-        "Verrouiller la fenêtre (ni déplacement ni redimensionnement)",
-        "ウィンドウを固定（移動・サイズ変更不可）");
+    public static string HideNativeChatHint => T(
+        "Er ist wieder da, sobald du das Fenster von RP Companion schließt.",
+        "It comes back as soon as you close the RP Companion window.",
+        "Il revient dès que vous fermez la fenêtre de RP Companion.",
+        "RP Companionのウィンドウを閉じると、また表示されます。");
+
+    public static string LockWindow => T("Fenster sperren", "Lock window", "Verrouiller la fenêtre", "ウィンドウを固定");
+
+    public static string LockWindowHint => T(
+        "Kein versehentliches Verschieben oder Größenändern.",
+        "No accidental moving or resizing.",
+        "Plus de déplacement ni de redimensionnement accidentel.",
+        "うっかり移動したりサイズを変えたりしません。");
 
 
     public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
@@ -547,7 +712,11 @@ public static class L
         "Wie das Spiel", "Same as the game", "Comme le jeu", "ゲームと同じ");
 
     // Einstellungen: Aussehen
-    public static string DisplayHeading => T("Darstellung", "Display", "Affichage", "表示");
+    public static string StyleHeading => T("Stil", "Style", "Style", "スタイル");
+
+    public static string LineHeading => T("In jeder Zeile", "On every line", "Sur chaque ligne", "各行の表示");
+
+    public static string HideHeading => T("Verbergen", "Hide", "Masquer", "非表示");
 
     public static string Opacity => T(
         "Deckkraft des Chatfensters", "Chat window opacity", "Opacité de la fenêtre de chat", "チャットの不透明度");
@@ -624,6 +793,10 @@ public static class L
 
     public static string ColorsHeading => T("Farben", "Colours", "Couleurs", "色");
 
+    public static string SpeechColorsHeading => T("Reden und Handeln", "Speaking and acting", "Paroles et actions", "会話と行動");
+
+    public static string ChannelColorsHeading => T("Kanäle", "Channels", "Canaux", "チャンネル");
+
     public static string ColorName(ChatColor color) => color switch
     {
         ChatColor.Speech => T("Sagen und wörtliche Rede", "Say and spoken words", "Dire et paroles", "Say・セリフ"),
@@ -677,8 +850,16 @@ public static class L
 
     public static string SampleWave => T("*winkt*", "*waves*", "*salue*", "*手を振る*");
 
+    public static string SampleParty => T(
+        "Treffen wir uns in der Taverne?", "Shall we meet at the tavern?", "On se retrouve à la taverne ?", "酒場で会いませんか？");
+
+    public static string SampleTell => T(
+        "Ich halte dir einen Platz frei.", "I'll save you a seat.", "Je te garde une place.", "席を取っておくね。");
+
     // Einstellungen: Über und Befehle
     public static string CommandsHeading => T("Befehle", "Commands", "Commandes", "コマンド");
+
+    public static string CurrentVersion => T("Aktuell", "Current", "Actuelle", "現在");
 
     public static string CommandChat => T(
         "Chatfenster öffnen oder schließen",
@@ -695,8 +876,6 @@ public static class L
         "RP Companionの設定を開きます。");
 
     // Tab-Editor
-    public static string AddTabButton => T("+ Neuer Tab", "+ New tab", "+ Nouvel onglet", "+ 新しいタブ");
-
     public static string EmptyTab => T("Leerer Tab", "Empty tab", "Onglet vide", "空のタブ");
 
     public static string AllChannels => T("Alle Kanäle", "All channels", "Tous les canaux", "すべてのチャンネル");
@@ -723,6 +902,16 @@ public static class L
 
     public static string ShownChannels => T(
         "Angezeigte Kanäle", "Shown channels", "Canaux affichés", "表示するチャンネル");
+
+    public static string TabHeading => T("Dieser Tab", "This tab", "Cet onglet", "このタブ");
+
+    public static string ChannelCount(int count) => T(
+        $"Kanäle: {count}",
+        $"Channels: {count}",
+        $"Canaux : {count}",
+        $"{count}チャンネル");
+
+    public static string DragTab => T("Ziehen zum Sortieren", "Drag to reorder", "Glisser pour réordonner", "ドラッグで並べ替え");
 
     public static string SelectAll => T("Alle", "All", "Tous", "すべて");
 

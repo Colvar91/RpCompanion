@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -6,59 +5,65 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin.Services;
-using Dalamud.Utility;
 using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
+using RpCompanion.Windows.Settings;
 
 namespace RpCompanion.Windows;
 
-/// <summary>Das Einstellungsfenster: Banner, Seitenleiste und die einzelnen Seiten.</summary>
-public sealed class SettingsWindow : ThemedWindow
+/// <summary>
+/// Das Einstellungsfenster: oben der Banner, links Suche und Seiten, rechts die gewählte Seite.
+/// Was auf den Seiten steht, siehe <see cref="SettingsPages"/>.
+/// </summary>
+public sealed class SettingsWindow : ThemedWindow, IDisposable
 {
     public enum Page
     {
-        General,
-        Display,
+        Chat,
+        Writing,
         Tabs,
+        Mentions,
+        Range,
+        Style,
+        Colors,
+        Messages,
+        General,
         Changes,
         About,
     }
 
-    private static readonly (Page Page, FontAwesomeIcon Icon, Func<string> Label)[] Pages =
-    [
-        (Page.General, FontAwesomeIcon.SlidersH, () => L.PageGeneral),
-        (Page.Display, FontAwesomeIcon.Palette, () => L.PageDisplay),
-        (Page.Tabs, FontAwesomeIcon.Comments, () => L.PageTabs),
-        (Page.Changes, FontAwesomeIcon.ClipboardList, () => L.PageChanges),
-        (Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout),
-    ];
+    private const float BannerHeight = 112;
+    private const float SidebarWidth = 184;
 
-    // Erst die breiten, dann die schmale, dann die mit Serifen.
-    private static readonly ChatFont[] ChatFontOrder =
-    [
-        ChatFont.NotoSans,
-        ChatFont.AtkinsonHyperlegible,
-        ChatFont.OpenSans,
-        ChatFont.FiraSans,
-        ChatFont.RobotoCondensed,
-        ChatFont.Gelasio,
-        ChatFont.Dalamud,
-    ];
+    /// <param name="About">Ein Satz unter der Überschrift.</param>
+    /// <param name="Preview">Darüber bleibt die Vorschau des Chats stehen.</param>
+    /// <param name="Keywords">
+    /// Seiten mit eigenem Aufbau zeigt die Suche nicht selbst, sondern führt zu ihnen; danach
+    /// schaut sie dort.
+    /// </param>
+    private sealed record PageInfo(
+        Page Id, FontAwesomeIcon Icon, Func<string> Title, Func<string> About, Action Draw,
+        bool Preview = false, Func<string[]>? Keywords = null);
 
-    private readonly Configuration configuration;
-    private readonly Action saveConfiguration;
-    private readonly ChatArchive archive;
-    private readonly ITextureProvider textures;
-    private readonly string imageDirectory;
-    private readonly TabsPage tabsPage;
-    private readonly CharacterSettingsStore characterSettings;
-    private readonly Func<string?> characterName;
-    private readonly ChatRangeControls range;
-    private long copiedAt = long.MinValue / 2;
+    private readonly (Func<string> Title, PageInfo[] Pages)[] groups;
+    private readonly PageInfo[] pages;
+    private readonly Motion motion;
+    private readonly SettingsUi ui;
+    private readonly SettingsFonts fonts;
     private readonly AnimatedBanner banner;
+    private readonly ChatPreview preview;
+    private readonly TabsPage tabsPage;
+    private readonly Func<string?> characterName;
 
-    private Page current = Page.General;
+    private PageInfo current;
+    private double pageSince;
+    private double openSince;
+    private bool wasSearching;
+
+    // Aus dem vorigen Bild: Beides wird vor dem gezeichnet, wovon es abhängt.
+    private bool searchActive;
+    private int hits;
 
     public SettingsWindow(
         Configuration configuration,
@@ -67,34 +72,85 @@ public sealed class SettingsWindow : ThemedWindow
         string imageDirectory,
         ChatArchive archive,
         CharacterSettingsStore characterSettings,
-        ChatFonts fonts,
+        ChatFonts chatFonts,
+        IUiBuilder uiBuilder,
+        IPluginLog log,
+        FontFiles fontFiles,
         Func<string?> characterName,
         ChatRangeControls range)
         : base("RP Companion###RpCompanionSettings")
     {
-        this.configuration = configuration;
-        this.saveConfiguration = saveConfiguration;
-        this.archive = archive;
-        this.textures = textures;
-        this.imageDirectory = imageDirectory;
-        tabsPage = new TabsPage(configuration, saveConfiguration, fonts);
-        this.characterSettings = characterSettings;
         this.characterName = characterName;
-        this.range = range;
+        motion = new Motion(() => uiBuilder.ShouldUseReducedMotion);
+        ui = new SettingsUi(motion, saveConfiguration);
+        fonts = new SettingsFonts(uiBuilder, log, fontFiles, Titles);
         banner = new AnimatedBanner(textures, imageDirectory);
+        preview = new ChatPreview(configuration, chatFonts, motion);
+        tabsPage = new TabsPage(configuration, saveConfiguration, chatFonts);
 
-        Size = new Vector2(760, 600);
+        var content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range);
+        var colors = new ColorsPage(configuration, saveConfiguration);
+        var changes = new ChangesPage();
+        var about = new AboutPage(textures, imageDirectory, fonts);
+
+        groups =
+        [
+            (() => L.GroupChat,
+            [
+                new(Page.Chat, FontAwesomeIcon.WindowMaximize, () => L.ChatWindowHeading, () => L.AboutChatPage,
+                    () => content.DrawChat(ui)),
+                new(Page.Writing, FontAwesomeIcon.PenNib, () => L.PageWriting, () => L.AboutWritingPage,
+                    () => content.DrawWriting(ui)),
+                new(Page.Tabs, FontAwesomeIcon.LayerGroup, () => L.PageTabs, () => L.AboutTabsPage,
+                    () => tabsPage.Draw(ui), Keywords: () => TabsPage.Keywords),
+                new(Page.Mentions, FontAwesomeIcon.Bell, () => L.MentionHeading, () => L.AboutMentionsPage,
+                    () => content.DrawMentions(ui)),
+                new(Page.Range, FontAwesomeIcon.StreetView, () => L.RangeHeading, () => L.AboutRangePage,
+                    () => content.DrawRange(ui)),
+            ]),
+            (() => L.GroupAppearance,
+            [
+                new(Page.Style, FontAwesomeIcon.Palette, () => L.PageStyle, () => L.AboutStylePage,
+                    () => content.DrawStyle(ui), Preview: true),
+                new(Page.Colors, FontAwesomeIcon.Tint, () => L.ColorsHeading, () => L.AboutColorsPage,
+                    () => colors.Draw(ui), Preview: true),
+                new(Page.Messages, FontAwesomeIcon.CommentDots, () => L.PageMessages, () => L.AboutMessagesPage,
+                    () => content.DrawMessages(ui), Preview: true),
+            ]),
+            (() => L.GroupPlugin,
+            [
+                new(Page.General, FontAwesomeIcon.SlidersH, () => L.PageGeneral, () => L.AboutGeneralPage,
+                    () => content.DrawGeneral(ui)),
+                new(Page.Changes, FontAwesomeIcon.ClipboardList, () => L.PageChanges, () => L.AboutChangesPage,
+                    () => changes.Draw(ui, PageAge), Keywords: () => [L.PageChanges]),
+                new(Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout, () => L.AboutAboutPage,
+                    () => about.Draw(ui), Keywords: () => [L.PageAbout, L.CommandsHeading, L.SupportOnKoFi, "/rpchat /rpconfig /rpsnoop"]),
+            ]),
+        ];
+        pages = [.. groups.SelectMany(group => group.Pages)];
+        current = pages[0];
+
+        Size = new Vector2(860, 660);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(640, 440),
-            // Breiter als der Banner soll das Fenster nicht werden.
-            MaximumSize = new Vector2(AnimatedBanner.Width, float.MaxValue),
+            MinimumSize = new Vector2(680, 480),
+
+            // Noch breiter wären Bezeichnung und Schalter zu weit auseinander.
+            MaximumSize = new Vector2(1000, float.MaxValue),
         };
 
         // Ohne Titelleiste: Der Banner ist der Kopf des Fensters und dient auch zum Verschieben.
         Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
     }
+
+    public void Dispose() => fonts.Dispose();
+
+    private float PageAge => (float)(ImGui.GetTime() - pageSince);
+
+    private string Titles() => string.Concat(pages.Select(page => page.Title())) + L.SearchTitle;
+
+    public override void OnOpen() => openSince = pageSince = ImGui.GetTime();
 
     public override void PreDraw()
     {
@@ -102,17 +158,21 @@ public sealed class SettingsWindow : ThemedWindow
 
         // Kein Innenabstand, damit der Banner bis an den Rand reicht.
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+
+        // Beim Öffnen blendet es kurz ein.
+        var entrance = motion.Entrance((float)(ImGui.GetTime() - openSince), 0.22f);
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (0.05f + 0.95f * entrance));
     }
 
     public override void PostDraw()
     {
-        ImGui.PopStyleVar();
+        ImGui.PopStyleVar(2);
         base.PostDraw();
     }
 
     public void Open(Page page)
     {
-        current = page;
+        Show(pages.First(info => info.Id == page));
         IsOpen = true;
         BringToFront();
     }
@@ -130,52 +190,181 @@ public sealed class SettingsWindow : ThemedWindow
         Open(Page.Tabs);
     }
 
+    private void Show(PageInfo page)
+    {
+        ui.Search = string.Empty;
+        wasSearching = false;
+        if (page != current)
+            pageSince = ImGui.GetTime();
+
+        current = page;
+    }
+
     public override void Draw()
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var margin = 9 * scale;
+        var margin = 10 * scale;
 
         // Die Bereiche unter dem Banner bekommen wieder ihren normalen Innenabstand.
-        using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(margin, margin));
+        using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(margin));
 
         var width = ImGui.GetWindowWidth();
-        var bannerBottom = width * AnimatedBanner.Height / AnimatedBanner.Width;
-        banner.Draw(width);
+        var top = BannerHeight * scale;
+        banner.Draw(new Vector2(width, top), motion.Reduced);
         DrawCloseButton(width);
 
-        ImGui.SetCursorPos(new Vector2(margin, bannerBottom));
-        var height = ImGui.GetWindowHeight() - bannerBottom - margin;
-
-        using (var sidebar = ImRaii.Child("##sidebar", new Vector2(150 * scale, height), true))
+        ImGui.SetCursorPos(new Vector2(margin, top));
+        var height = ImGui.GetWindowHeight() - top - margin;
+        using (var sidebar = ImRaii.Child(
+            "##sidebar", new Vector2(SidebarWidth * scale, height), false, ImGuiWindowFlags.NoBackground))
         {
             if (sidebar.Success)
+            {
                 DrawSidebar();
+                SettingsUi.FadeEdges();
+            }
         }
 
-        ImGui.SameLine(0, margin);
+        ImGui.SameLine(0, margin + 4 * scale);
 
-        var contentWidth = width - ImGui.GetCursorPosX() - margin;
-        using var content = ImRaii.Child($"##page{current}", new Vector2(contentWidth, height), true);
+        // Beim Wechsel zwischen Seite und Suche beginnt der Auftritt von vorn, nicht bei jedem Buchstaben.
+        if (wasSearching != ui.Searching)
+        {
+            wasSearching = ui.Searching;
+            pageSince = ImGui.GetTime();
+        }
+
+        ui.Begin(PageAge);
+        using var content = ImRaii.Child(
+            "##content", new Vector2(width - ImGui.GetCursorPosX() - margin, height), false,
+            ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         if (!content.Success)
             return;
 
-        switch (current)
+        if (ui.Searching)
+            DrawResults();
+        else
+            DrawPage();
+    }
+
+    private void DrawPage()
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        ui.Header(current.Icon, current.Title(), current.About(), fonts);
+
+        // In einem niedrigen Fenster scrollt die Vorschau mit, sonst bliebe kaum Platz darunter.
+        var pinned = ImGui.GetContentRegionAvail().Y > (ChatPreview.Height + 150) * scale;
+        if (current.Preview && pinned)
         {
-            case Page.General:
-                DrawGeneral();
-                break;
-            case Page.Display:
-                DrawDisplay();
-                break;
-            case Page.Tabs:
-                tabsPage.Draw();
-                break;
-            case Page.Changes:
-                DrawChanges();
-                break;
-            case Page.About:
-                DrawAbout();
-                break;
+            preview.Draw();
+            ImGui.Dummy(new Vector2(0, 2 * scale));
+        }
+
+        // Die Tab-Seite hat zwei Spalten, die jede für sich scrollen.
+        if (current.Id == Page.Tabs)
+        {
+            current.Draw();
+            return;
+        }
+
+        using var body = ImRaii.Child($"##page{current.Id}", Vector2.Zero, false, ImGuiWindowFlags.NoBackground);
+        if (!body.Success)
+            return;
+
+        if (current.Preview && !pinned)
+        {
+            preview.Draw();
+            ImGui.Dummy(new Vector2(0, 2 * scale));
+        }
+
+        current.Draw();
+        SettingsUi.FadeEdges();
+    }
+
+    /// <summary>Was zur Suche passt, nach Seiten sortiert.</summary>
+    private void DrawResults()
+    {
+        ui.Header(FontAwesomeIcon.Search, L.SearchTitle, L.SearchHits(hits), fonts);
+
+        using var body = ImRaii.Child("##results", Vector2.Zero, false, ImGuiWindowFlags.NoBackground);
+        if (!body.Success)
+            return;
+
+        PageInfo? chosen = null;
+        foreach (var page in pages.Where(page => page.Keywords is null))
+        {
+            ui.HeadResultsWith(() =>
+            {
+                if (DrawResultHeading(page))
+                    chosen = page;
+            });
+            page.Draw();
+        }
+
+        // Seiten mit eigenem Aufbau stehen am Ende als Verweis.
+        ui.HeadResultsWith(() => { });
+        foreach (var page in pages.Where(page => page.Keywords is not null))
+        {
+            var found = page.Keywords!().Where(word => SettingsSearch.Matches(ui.Search, word)).Take(4).ToList();
+            if (found.Count == 0 && !SettingsSearch.Matches(ui.Search, page.Title()))
+                continue;
+
+            using var card = ui.BeginCard(page.Icon, page.Title());
+            if (ui.Shows([page.Title(), .. found])
+                && ui.Link(page.About(), found.Count > 0 ? string.Join(" · ", found) : null))
+            {
+                chosen = page;
+            }
+        }
+
+        hits = ui.Hits;
+        if (hits == 0)
+            DrawNothingFound();
+
+        SettingsUi.FadeEdges();
+        if (chosen is not null)
+            Show(chosen);
+    }
+
+    /// <summary>Von welcher Seite die Treffer darunter sind; ein Klick führt dorthin.</summary>
+    private bool DrawResultHeading(PageInfo page)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        using var id = ImRaii.PushId($"heading{page.Id}");
+        var title = page.Title();
+        var start = ImGui.GetCursorScreenPos();
+        var size = new Vector2(ImGui.CalcTextSize(title).X + 44 * scale, ImGui.GetTextLineHeight() + 8 * scale);
+        var clicked = ImGui.InvisibleButton("##open", size);
+        var hover = motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
+        if (ImGui.IsItemHovered())
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+
+        var color = Vector4.Lerp(Theme.Muted, Theme.Gold, hover);
+        var middle = start.Y + size.Y / 2;
+        SettingsUi.Icon(new Vector2(start.X + 10 * scale, middle), page.Icon, color, 0.85f);
+        SettingsUi.Text(new Vector2(start.X + 24 * scale, start.Y + 4 * scale), color, title);
+        SettingsUi.Chevron(
+            new Vector2(start.X + size.X - 10 * scale + 3 * scale * hover, middle), -MathF.PI / 2, SettingsUi.Color(color));
+        return clicked;
+    }
+
+    private void DrawNothingFound()
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var start = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var bob = motion.Reduced ? 0 : MathF.Sin((float)ImGui.GetTime() * 1.8f) * 3 * scale;
+        SettingsUi.Icon(start + new Vector2(width / 2, 60 * scale + bob), FontAwesomeIcon.Search, Theme.Muted with { W = 0.5f }, 2.2f);
+
+        var y = start.Y + 98 * scale;
+        Centered(L.SearchNothing(ui.Search.Trim()), Vector4.One with { W = 0.9f });
+        Centered(L.SearchNothingHint, Theme.Muted);
+
+        void Centered(string text, Vector4 color)
+        {
+            var size = ImGui.CalcTextSize(text, false, width);
+            SettingsUi.Text(new Vector2(start.X + (width - size.X) / 2, y), color, text, width);
+            y += size.Y + 5 * scale;
         }
     }
 
@@ -183,448 +372,182 @@ public sealed class SettingsWindow : ThemedWindow
     private void DrawCloseButton(float windowWidth)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var side = 24 * scale;
+        var side = 26 * scale;
 
-        ImGui.SetCursorPos(new Vector2(windowWidth - side - 8 * scale, 8 * scale));
-        if (ImGui.InvisibleButton("##close", new Vector2(side, side)))
+        ImGui.SetCursorPos(new Vector2(windowWidth - side - 9 * scale, 9 * scale));
+        if (ImGui.InvisibleButton("##close", new Vector2(side)))
             IsOpen = false;
 
-        var hovered = ImGui.IsItemHovered();
-        var min = ImGui.GetItemRectMin();
+        var hover = motion.To(ImGui.GetID("##close"), ImGui.IsItemHovered());
+        var center = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) / 2;
         var draw = ImGui.GetWindowDrawList();
-
         draw.AddCircleFilled(
-            min + new Vector2(side, side) / 2,
-            side / 2,
-            ImGui.GetColorU32(hovered ? Theme.Accent : new Vector4(0f, 0f, 0f, 0.45f)));
+            center, side / 2 + scale * hover,
+            SettingsUi.Color(Vector4.Lerp(new Vector4(0f, 0f, 0f, 0.45f), Theme.Accent, hover)));
 
-        using (ImRaii.PushFont(UiBuilder.IconFont))
+        // Das Kreuz dreht sich unter der Maus um ein Viertel.
+        var arm = 4.5f * scale;
+        var color = SettingsUi.Color(Vector4.Lerp(Theme.Gold, Vector4.One, hover));
+        for (var i = 0; i < 2; i++)
         {
-            var icon = FontAwesomeIcon.Times.ToIconString();
-            var position = min + (new Vector2(side, side) - ImGui.CalcTextSize(icon)) / 2;
-            draw.AddText(position, ImGui.GetColorU32(hovered ? Vector4.One : Theme.Gold), icon);
+            var angle = MathF.PI * (0.25f + 0.5f * i + 0.5f * hover);
+            var end = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * arm;
+            draw.AddLine(center - end, center + end, color, 2 * scale);
         }
     }
 
     private void DrawSidebar()
     {
-        var iconWidth = 26 * ImGuiHelpers.GlobalScale;
-        var rowHeight = ImGui.GetFrameHeight();
+        var scale = ImGuiHelpers.GlobalScale;
+        var draw = ImGui.GetWindowDrawList();
+        var width = ImGui.GetContentRegionAvail().X;
+        using var spacing = ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, Vector2.Zero);
+        DrawSearch(width);
 
-        foreach (var (page, icon, label) in Pages)
+        // Die Markierung liegt unter den Einträgen, wird aber erst danach bekannt.
+        draw.ChannelsSplit(2);
+        draw.ChannelsSetCurrent(1);
+        var origin = ImGui.GetCursorScreenPos();
+        var height = ImGui.GetTextLineHeight() + 11 * scale;
+        var marked = 0f;
+
+        foreach (var (title, entries) in groups)
         {
-            var start = ImGui.GetCursorPos();
-            if (ImGui.Selectable($"##{page}", page == current, ImGuiSelectableFlags.None, new Vector2(0, rowHeight)))
-                current = page;
+            var heading = ImGui.GetCursorScreenPos() + new Vector2(6 * scale, 10 * scale);
+            SettingsUi.Text(heading, Theme.Muted with { W = 0.75f }, title());
+            ImGui.Dummy(new Vector2(width, ImGui.GetTextLineHeight() + 13 * scale));
 
-            var next = ImGui.GetCursorPos();
-            var textY = start.Y + (rowHeight - ImGui.GetTextLineHeight()) / 2;
-
-            ImGui.SetCursorPos(new Vector2(start.X + 4, textY));
-            using (ImRaii.PushFont(UiBuilder.IconFont))
-                ImGui.TextColored(page == current ? Theme.Gold : Theme.Muted, icon.ToIconString());
-
-            ImGui.SetCursorPos(new Vector2(start.X + 4 + iconWidth, textY));
-            ImGui.TextUnformatted(label());
-            ImGui.SetCursorPos(next);
-        }
-
-        // Jeder Charakter hat seine eigenen Einstellungen; hier sieht man, wessen man ändert.
-        if (characterName() is { Length: > 0 } name)
-        {
-            var lineHeight = ImGui.GetTextLineHeightWithSpacing();
-            ImGui.SetCursorPosY(Math.Max(
-                ImGui.GetCursorPosY(), ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - 2 * lineHeight));
-            ImGui.TextColored(Theme.Muted, L.SettingsFor);
-            using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Gold);
-            ImGui.TextUnformatted(name);
-        }
-    }
-
-    private void DrawGeneral()
-    {
-        Theme.Heading(L.ChatWindowHeading);
-
-        Toggle(L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v);
-        Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
-        Toggle(L.UseWritingWindow, configuration.UseWritingWindow, v => configuration.UseWritingWindow = v);
-        Toggle(L.ShowInputPreview, configuration.ShowInputPreview, v => configuration.ShowInputPreview = v);
-        Hint(L.ShowInputPreviewHint);
-        Toggle(L.ShowCommandHelp, configuration.ShowCommandHelp, v => configuration.ShowCommandHelp = v);
-        Hint(L.TranslateHint);
-        Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
-        Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v);
-        Hint(L.TabShortcutHint);
-
-        DrawLongMessages();
-
-        Theme.Heading(L.RangeHeading);
-        range.Draw();
-        Hint(L.LimitChatRangeHint);
-
-        Theme.Heading(L.HistoryHeading);
-
-        var limit = configuration.MaxChatMessages;
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderInt(L.MessagesInMemory, ref limit, 100, 2000))
-            configuration.MaxChatMessages = limit;
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            saveConfiguration();
-
-        Toggle(L.SaveHistory, configuration.SaveHistory, v => configuration.SaveHistory = v);
-        Hint(L.SaveHistoryHint);
-        if (ImGui.Button(L.OpenFolder))
-            archive.OpenFolder();
-
-        DrawMentions();
-        DrawCharacters();
-        DrawLanguage();
-    }
-
-    /// <summary>Wie lange Nachrichten für Leser ohne Plugin aussehen.</summary>
-    private void DrawLongMessages()
-    {
-        Theme.Heading(L.LongMessagesHeading);
-
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        using (var combo = ImRaii.Combo(L.ContinuationMarkLabel, L.MarkName(configuration.ContinuationMark)))
-        {
-            if (combo.Success)
+            foreach (var page in entries)
             {
-                foreach (var mark in Enum.GetValues<ContinuationMark>())
-                {
-                    if (!ImGui.Selectable(L.MarkName(mark), mark == configuration.ContinuationMark))
-                        continue;
+                if (page == current)
+                    marked = ImGui.GetCursorScreenPos().Y - origin.Y;
 
-                    configuration.ContinuationMark = mark;
-                    saveConfiguration();
-                }
+                DrawEntry(page, new Vector2(width, height));
             }
         }
 
-        Hint(L.ContinuationMarkHint);
-
-        var pause = (float)PartPacing.PauseOf(configuration.PartPauseSeconds).TotalSeconds;
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderFloat(L.PartPause, ref pause, PartPacing.Shortest, PartPacing.Longest, "%.1f s",
-                ImGuiSliderFlags.AlwaysClamp))
+        draw.ChannelsSetCurrent(0);
+        var visible = motion.To(ImGui.GetID("marked"), !ui.Searching);
+        var y = motion.To(ImGui.GetID("mark"), marked, 17f);
+        if (visible > 0.01f)
         {
-            configuration.PartPauseSeconds = pause;
+            using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * visible);
+            var min = origin + new Vector2(0, y);
+            var max = min + new Vector2(width, height);
+            SettingsUi.Gradient(
+                draw, min, max, 8 * scale, Theme.Accent with { W = 0.62f }, Theme.Accent with { W = 0.10f }, horizontal: true);
+            draw.AddRectFilled(
+                min + new Vector2(0, 6 * scale), new Vector2(min.X + 3 * scale, max.Y - 6 * scale),
+                SettingsUi.Color(Theme.Gold), 2 * scale);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            saveConfiguration();
-        Hint(L.PartPauseHint);
-
-        Hint(L.SplitPointsHint);
+        draw.ChannelsMerge();
+        DrawCharacter(width);
     }
 
-    /// <summary>Jeder Charakter hat eigene Einstellungen; hier bekommen alle dieselben.</summary>
-    private void DrawCharacters()
+    private void DrawEntry(PageInfo page, Vector2 size)
     {
-        var others = characterSettings.OtherCount;
-        if (others == 0)
-            return;
+        var scale = ImGuiHelpers.GlobalScale;
+        using var id = ImRaii.PushId((int)page.Id);
+        var min = ImGui.GetCursorScreenPos();
+        if (ImGui.InvisibleButton("##entry", size))
+            Show(page);
 
-        Theme.Heading(L.CharactersHeading);
-
-        // Strg verhindert, dass ein Fehlklick die Einstellungen der anderen überschreibt.
-        using (ImRaii.Disabled(!ImGui.GetIO().KeyCtrl))
-        {
-            if (ImGui.Button(L.CopyToCharacters(others)))
-            {
-                characterSettings.CopyToOthers();
-                saveConfiguration();
-                copiedAt = Environment.TickCount64;
-            }
-        }
-
-        if (Environment.TickCount64 - copiedAt < 4000)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.Gold, L.CopiedToCharacters);
-        }
-
-        Hint(L.CopyToCharactersHint);
-    }
-
-    private void DrawMentions()
-    {
-        Theme.Heading(L.MentionHeading);
-
-        Toggle(L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v);
-
-        var words = configuration.MentionWords;
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.InputText(L.MentionWords, ref words, 200))
-            configuration.MentionWords = words;
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            saveConfiguration();
-
-        static string Name(int sound) => sound == 0 ? L.SoundOff : $"<se.{sound}>";
-
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        using var combo = ImRaii.Combo(L.NotificationSound, Name(configuration.NotificationSound));
-        if (!combo.Success)
-            return;
-
-        for (var sound = 0; sound <= GameSound.Count; sound++)
-        {
-            if (!ImGui.Selectable(Name(sound), sound == configuration.NotificationSound))
-                continue;
-
-            configuration.NotificationSound = sound;
-            saveConfiguration();
-            GameSound.Play(sound);
-        }
-    }
-
-    private void DrawFont()
-    {
-        var chosen = configuration.ChosenFont();
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        using (var combo = ImRaii.Combo(L.ChatFontLabel, L.FontName(chosen)))
-        {
-            if (combo.Success)
-            {
-                foreach (var font in ChatFontOrder)
-                {
-                    if (ImGui.Selectable(L.FontName(font), font == chosen))
-                    {
-                        configuration.Font = font;
-                        saveConfiguration();
-                    }
-
-                    if (!ImGui.IsItemHovered())
-                        continue;
-
-                    using var hint = ImRaii.Tooltip();
-                    ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
-                    ImGui.TextUnformatted(L.FontHint(font));
-                    ImGui.PopTextWrapPos();
-                }
-            }
-        }
-
-        Hint(L.FontHint(chosen));
-    }
-
-    private void DrawLanguage()
-    {
-        Theme.Heading(L.LanguageHeading);
-
-        // Sprachnamen stehen in ihrer eigenen Sprache, damit man sie immer findet.
-        string Name(UiLanguage language) => language switch
-        {
-            UiLanguage.German => "Deutsch",
-            UiLanguage.English => "English",
-            UiLanguage.French => "Français",
-            UiLanguage.Japanese => "日本語",
-            _ => L.LanguageAutomatic,
-        };
-
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        using var combo = ImRaii.Combo("##language", Name(configuration.Language));
-        if (!combo.Success)
-            return;
-
-        foreach (var language in Enum.GetValues<UiLanguage>())
-        {
-            if (ImGui.Selectable(Name(language), language == configuration.Language))
-            {
-                configuration.Language = language;
-                saveConfiguration();
-            }
-        }
-    }
-
-    private void DrawDisplay()
-    {
-        Theme.Heading(L.DisplayHeading);
-
-        // Der Spiel-Look hat einen eigenen Wert: Dort reicht der Regler bis ganz schwarz.
-        var gameLook = configuration.GameLook;
-        var opacity = (gameLook ? configuration.GameBackgroundOpacity() : configuration.WindowOpacity) * 100f;
-        ImGui.SetNextItemWidth(ImGui.GetFontSize() * 14);
-        if (ImGui.SliderFloat(L.Opacity, ref opacity, 0f, 100f, "%.0f %%", ImGuiSliderFlags.AlwaysClamp))
-        {
-            if (gameLook)
-                configuration.GameOpacity = opacity / 100f;
-            else
-                configuration.WindowOpacity = opacity / 100f;
-        }
-
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            saveConfiguration();
-
-        if (gameLook)
-            Hint(L.GameOpacityHint);
-
-        Toggle(L.GameLook, configuration.GameLook, v => configuration.GameLook = v);
-        Hint(L.GameLookHint);
-        Toggle(L.CompactLook, configuration.CompactLook, v => configuration.CompactLook = v);
-        Hint(configuration.GameLook ? L.CompactLookGameHint : L.CompactLookHint);
-        DrawFont();
-        Hint(L.FontSizeHint);
-        Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
-        Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
-        Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v);
-        Hint(L.HideNamesHint);
-        DrawHiddenMarkers();
-
-        DrawColors();
-
-        ImGui.Spacing();
-        ImGui.TextColored(ChatColors.Emote, L.SampleAction);
-        ImGui.SameLine(0, 0);
-        ImGui.TextColored(ChatColors.Speech, L.SampleSpeech);
-        ImGui.TextColored(ChatColors.Speech, L.SampleFarewell);
-        ImGui.SameLine(0, 0);
-        ImGui.TextColored(ChatColors.Emote, L.SampleWave);
-    }
-
-    private void DrawHiddenMarkers()
-    {
-        ImGui.Spacing();
-        ImGui.TextUnformatted(L.HideRpMarkers);
-        foreach (var mark in HighlightSegmenter.AllMarks)
-        {
-            using var id = ImRaii.PushId($"hide{mark}");
-            Toggle(
-                L.ColorName(ChatPalette.ForMark(mark)!.Value),
-                configuration.HiddenMarkers.Contains(mark),
-                hide =>
-                {
-                    if (hide)
-                        configuration.HiddenMarkers.Add(mark);
-                    else
-                        configuration.HiddenMarkers.Remove(mark);
-                });
-        }
-
-        Hint(L.HideRpMarkersHint);
-    }
-
-    // Beim Ziehen in der Farbauswahl ändert sich der Wert ständig; gespeichert wird beim Loslassen.
-    private bool colorsChanged;
-
-    private void DrawColors()
-    {
-        Theme.Heading(L.ColorsHeading);
-
-        foreach (var key in Enum.GetValues<ChatColor>())
-        {
-            using var id = ImRaii.PushId((int)key);
-
-            if (key == ChatColor.Damage)
-            {
-                ImGui.Spacing();
-                ImGui.TextDisabled(L.BattleColorsHeading);
-            }
-
-            if (key == ChatColor.MarkerStar)
-            {
-                ImGui.Spacing();
-                ImGui.TextDisabled(L.MarkerColorsHeading);
-                Hint(L.MarkerColorsHint);
-            }
-
-            var color = ChatColors.Get(key);
-            if (ImGui.ColorEdit4(L.ColorName(key), ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha))
-            {
-                configuration.Colors[key] = color;
-                colorsChanged = true;
-            }
-
-            if (configuration.Colors.ContainsKey(key))
-            {
-                ImGui.SameLine();
-                if (ImGui.SmallButton(L.Reset))
-                {
-                    configuration.Colors.Remove(key);
-                    colorsChanged = true;
-                }
-            }
-        }
-
-        using (ImRaii.Disabled(configuration.Colors.Count == 0))
-        {
-            if (ImGui.Button(L.ResetAllColors))
-            {
-                configuration.Colors.Clear();
-                colorsChanged = true;
-            }
-        }
-
-        if (colorsChanged && !ImGui.IsMouseDown(ImGuiMouseButton.Left))
-        {
-            colorsChanged = false;
-            saveConfiguration();
-        }
-    }
-
-    /// <summary>Alle Versionen, neueste zuerst und aufgeklappt.</summary>
-    private static void DrawChanges()
-    {
-        var culture = CultureInfo.GetCultureInfo(L.Code);
-
-        foreach (var release in Changelog.Releases)
-        {
-            var open = release == Changelog.Releases[0] ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
-            if (!ImGui.CollapsingHeader(
-                    $"{release.Version}  ·  {release.Date.ToString("d", culture)}###{release.Version}", open))
-            {
-                continue;
-            }
-
-            foreach (var change in release.Changes)
-            {
-                ImGui.Bullet();
-                Theme.Wrapped(change.Text);
-            }
-
-            ImGui.Spacing();
-        }
-    }
-
-    private void DrawAbout()
-    {
-        var icon = textures.GetFromFile(Path.Combine(imageDirectory, "emblem.png")).GetWrapOrDefault();
-        if (icon is not null)
-            ImGui.Image(icon.Handle, new Vector2(96, 96) * ImGuiHelpers.GlobalScale);
-
-        ImGui.TextUnformatted($"RP Companion {typeof(Plugin).Assembly.GetName().Version}");
-
-        const string koFiUrl = "https://ko-fi.com/colvar";
-        if (ImGui.Button(L.SupportOnKoFi))
-            Util.OpenLink(koFiUrl);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(koFiUrl);
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
-        Theme.Heading(L.CommandsHeading);
-        Command("/rpchat", L.CommandChat);
-        Command("/rpconfig", L.CommandSettings);
+        var on = motion.To(ImGui.GetID("on"), page == current && !ui.Searching);
+        var hover = motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
+        ImGui.GetWindowDrawList().AddRectFilled(
+            min, min + size, SettingsUi.Color(Vector4.One, 0.045f * hover * (1f - on)), 8 * scale);
 
-        static void Command(string command, string description)
-        {
-            ImGui.TextColored(Theme.Gold, command);
-            ImGui.SameLine(ImGui.GetFontSize() * 7);
-            ImGui.TextUnformatted(description);
-        }
+        var slide = 3 * scale * MathF.Max(on, hover);
+        SettingsUi.Icon(
+            min + new Vector2(20 * scale + slide, size.Y / 2), page.Icon,
+            Vector4.Lerp(Vector4.Lerp(Theme.Muted, Theme.Gold, hover), Theme.Gold, on), 0.95f);
+        SettingsUi.Text(
+            min + new Vector2(38 * scale + slide, 6 * scale),
+            Vector4.One with { W = 0.72f + 0.28f * MathF.Max(on, hover) }, page.Title());
     }
 
-    private void Toggle(string label, bool value, Action<bool> apply)
+    private void DrawSearch(float width)
     {
-        if (ImGui.Checkbox(label, ref value))
+        var scale = ImGuiHelpers.GlobalScale;
+        var draw = ImGui.GetWindowDrawList();
+        var min = ImGui.GetCursorScreenPos() + new Vector2(0, 2 * scale);
+        var size = new Vector2(width, ImGui.GetTextLineHeight() + 13 * scale);
+        var clear = size.Y;
+
+        // Rahmen und Lupe sind selbst gezeichnet, das Feld darin ist durchsichtig.
+        var focus = motion.To(ImGui.GetID("focus"), searchActive);
+        SettingsUi.Glow(draw, min, min + size, size.Y / 2, Theme.Accent, 0.22f * focus);
+        draw.AddRectFilled(min, min + size, SettingsUi.Color(new Vector4(0.145f, 0.135f, 0.20f, 1f)), size.Y / 2);
+        draw.AddRect(
+            min, min + size, SettingsUi.Color(Vector4.Lerp(Theme.Gold with { W = 0.20f }, Theme.Accent, focus)),
+            size.Y / 2, ImDrawFlags.None, scale);
+        SettingsUi.Icon(
+            min + new Vector2(17 * scale, size.Y / 2), FontAwesomeIcon.Search,
+            Vector4.Lerp(Theme.Muted, Theme.Gold, focus), 0.8f);
+
+        ImGui.SetCursorScreenPos(min + new Vector2(28 * scale, 0));
+        ImGui.SetNextItemWidth(width - 28 * scale - (ui.Searching ? clear : 8 * scale));
+        var search = ui.Search;
+        using (ImRaii.PushColor(ImGuiCol.FrameBg, 0u).Push(ImGuiCol.FrameBgHovered, 0u).Push(ImGuiCol.FrameBgActive, 0u)
+            .Push(ImGuiCol.TextDisabled, SettingsUi.Color(Theme.Muted)))
         {
-            apply(value);
-            saveConfiguration();
+            using var frame = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(4, 6.5f) * scale);
+            if (ImGui.InputTextWithHint("##search", L.SearchHint, ref search, 60))
+                ui.Search = search;
         }
+
+        searchActive = ImGui.IsItemActive();
+        if (ui.Searching)
+        {
+            var corner = min + new Vector2(width - clear, 0);
+            ImGui.SetCursorScreenPos(corner);
+            if (ImGui.InvisibleButton("##clear", new Vector2(clear)))
+                ui.Search = string.Empty;
+
+            var over = motion.To(ImGui.GetID("##clear"), ImGui.IsItemHovered());
+            if (ImGui.IsItemHovered())
+            {
+                ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+                Theme.Tooltip(L.SearchClear);
+            }
+
+            SettingsUi.Icon(
+                corner + new Vector2(clear / 2), FontAwesomeIcon.Times, Vector4.Lerp(Theme.Muted, Vector4.One, over), 0.8f);
+        }
+
+        ImGui.SetCursorScreenPos(min + new Vector2(0, size.Y));
+        ImGui.Dummy(Vector2.Zero);
     }
 
-    private static void Hint(string text)
+    /// <summary>Jeder Charakter hat seine eigenen Einstellungen; hier sieht man, wessen man ändert.</summary>
+    private void DrawCharacter(float width)
     {
-        using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Muted);
-        Theme.Wrapped(text);
+        if (characterName() is not { Length: > 0 } name)
+            return;
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var line = ImGui.GetTextLineHeight();
+        var size = new Vector2(width, 2 * line + 16 * scale);
+        ImGui.SetCursorPosY(Math.Max(ImGui.GetCursorPosY() + 12 * scale, ImGui.GetWindowHeight() - size.Y));
+
+        var min = ImGui.GetCursorScreenPos();
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddRectFilled(min, min + size, SettingsUi.Color(Vector4.One, 0.035f), 9 * scale);
+        draw.AddRect(min, min + size, SettingsUi.Color(Theme.Gold, 0.14f), 9 * scale, ImDrawFlags.None, scale);
+
+        var center = min + new Vector2(22 * scale, size.Y / 2);
+        draw.AddCircleFilled(center, 13 * scale, SettingsUi.Color(Theme.Accent, 0.25f));
+        SettingsUi.Icon(center, FontAwesomeIcon.User, Theme.Gold, 0.85f);
+
+        // Ein langer Name endet am Rand.
+        draw.PushClipRect(min, min + size - new Vector2(6 * scale, 0), true);
+        SettingsUi.Text(min + new Vector2(43, 7) * scale, Theme.Muted, L.SettingsFor);
+        SettingsUi.Text(min + new Vector2(43 * scale, 9 * scale + line), Theme.Gold, name);
+        draw.PopClipRect();
+        ImGui.Dummy(size);
     }
 }

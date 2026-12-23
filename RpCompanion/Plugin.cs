@@ -94,11 +94,12 @@ public sealed class Plugin : IDalamudPlugin
             Framework, ClientState, Log, () => completionData.Phrases,
             () => configuration.ContinuationMark, () => configuration.PartPauseSeconds);
         chatLog.Received += chatSender.OnReceived;
+        var fontFiles = new FontFiles(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts"));
         fonts = new ChatFonts(
             PluginInterface.UiBuilder,
             DataManager,
             Log,
-            new FontFiles(Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "fonts")),
+            fontFiles,
             configuration.ChosenFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 
@@ -115,6 +116,9 @@ public sealed class Plugin : IDalamudPlugin
             archive,
             characterSettings,
             fonts,
+            PluginInterface.UiBuilder,
+            Log,
+            fontFiles,
             () => loggedIn?.Name,
             rangeControls);
         windowSystem.AddWindow(settings);
@@ -191,6 +195,7 @@ public sealed class Plugin : IDalamudPlugin
         chatLog.Received -= chatSender.OnReceived;
         chatSender.Dispose();
         fonts.Dispose();
+        settings.Dispose();
         chatLog.Dispose();
     }
 

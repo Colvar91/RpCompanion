@@ -31,7 +31,7 @@ public sealed class ChatFonts(
     public const int MaxSize = 48;
 
     // So viel größer angefordert, ist Noto Sans so hoch und breit wie die Spielschrift.
-    private const float Enlarge = 1.2f;
+    public const float Enlarge = 1.2f;
 
     // So hoch sind Kleinbuchstaben dann, gemessen an der Zeile. Alle Schriften richten sich danach,
     // sonst wirkte dieselbe Größe je nach Schrift größer oder kleiner.
@@ -150,7 +150,7 @@ public sealed class ChatFonts(
         try
         {
             file = new FontFile(File.ReadAllBytes(path));
-            var sizePx = size * Lowercase / file.LowercaseHeight * file.LineHeight;
+            var sizePx = PixelsFor(file, size);
             font = toolkit.AddFontFromFile(
                 path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
         }
@@ -170,6 +170,10 @@ public sealed class ChatFonts(
         Complete(toolkit, font, size, Path.GetFileName(path));
         return true;
     }
+
+    /// <summary>So groß anfordern, damit die Schrift neben den anderen gleich groß wirkt.</summary>
+    public static float PixelsFor(FontFile file, float size) =>
+        size * Lowercase / file.LowercaseHeight * file.LineHeight;
 
     private bool TryAddSharp(IFontAtlasBuildToolkitPreBuild toolkit, float size)
     {

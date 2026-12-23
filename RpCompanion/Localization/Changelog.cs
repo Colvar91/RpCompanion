@@ -22,12 +22,34 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.22.0", new DateOnly(2026, 12, 23),
+            new Change(
+                "Die Einstellungen sind komplett neu: elf übersichtliche Seiten in drei Gruppen, mit Karten, Schaltern und weichen Übergängen. Alles Bisherige ist noch da und so eingestellt wie zuvor. Wer in Dalamud Bewegungen reduziert hat, sieht sie ohne Animationen.",
+                "The settings are completely new: eleven clear pages in three groups, with cards, switches and smooth transitions. Everything is still there and set as before. If you have reduced motion in Dalamud, there are no animations.",
+                "Les paramètres sont entièrement nouveaux : onze pages claires en trois groupes, avec des cartes, des interrupteurs et des transitions douces. Tout est toujours là, réglé comme avant. Si vous avez réduit les animations dans Dalamud, tout reste immobile.",
+                "設定画面を一新しました。3つのグループに分かれた11のページに、カード、スイッチ、なめらかな動きを取り入れました。これまでの項目はすべて残っており、設定もそのままです。Dalamudで動きを減らしている場合、アニメーションは表示されません。"),
+            new Change(
+                "Neu: Die Suche oben links findet jede Einstellung, und man kann sie gleich in den Treffern ändern.",
+                "New: the search at the top left finds every setting, and you can change it right in the results.",
+                "Nouveau : la recherche en haut à gauche trouve chaque réglage, modifiable directement dans les résultats.",
+                "新機能：左上の検索ですべての設定が見つかり、検索結果でそのまま変更できます。"),
+            new Change(
+                "Neu: Bei Stil, Farben und Nachrichten zeigt eine Vorschau sofort, wie der Chat damit aussieht. Jede Schrift steht in der Auswahl in ihrer eigenen Form, und die Chat-Reichweite ist als Bild zu sehen.",
+                "New: for style, colours and messages, a preview shows right away how the chat will look. Each font is shown in its own shape, and the chat range appears as a picture.",
+                "Nouveau : pour le style, les couleurs et les messages, un aperçu montre aussitôt l'aspect du chat. Chaque police s'affiche dans sa propre forme et la portée du chat est illustrée.",
+                "新機能：スタイル、色、メッセージのページでは、チャットの見た目をプレビューですぐ確認できます。フォントはそれぞれの書体で表示され、チャットの範囲は図で示されます。"),
+            new Change(
+                "Chat-Tabs lassen sich in den Einstellungen mit der Maus verschieben.",
+                "Chat tabs can be reordered in the settings by dragging them.",
+                "Les onglets du chat se réorganisent à la souris dans les paramètres.",
+                "設定でチャットタブをドラッグして並べ替えられます。")),
+
         new("0.5.21.1", new DateOnly(2026, 12, 23),
             new Change(
-                "Neu: Unter Darstellung lässt sich die Schrift im Chat wählen. Zu Noto Sans kommen Atkinson Hyperlegible, Open Sans, Fira Sans, das schmale Roboto Condensed und Gelasio mit Serifen wie im Buch. Alle liegen bei und sind in jeder Größe scharf.",
-                "New: under Display you can choose the chat font. Besides Noto Sans there are Atkinson Hyperlegible, Open Sans, Fira Sans, the narrow Roboto Condensed and Gelasio with serifs like in a book. All are included and sharp at every size.",
-                "Nouveau : dans Affichage, vous pouvez choisir la police du chat. En plus de Noto Sans : Atkinson Hyperlegible, Open Sans, Fira Sans, l'étroite Roboto Condensed et Gelasio, avec empattements comme dans un livre. Toutes sont incluses et nettes à toutes les tailles.",
-                "新機能：「表示」でチャットのフォントを選べるようになりました。Noto Sansに加えて、Atkinson Hyperlegible、Open Sans、Fira Sans、幅の狭いRoboto Condensed、本のようなセリフ体のGelasioがあります。すべて同梱され、どの文字サイズでも鮮明です。")),
+                "Neu: Die Schrift im Chat lässt sich wählen. Zu Noto Sans kommen Atkinson Hyperlegible, Open Sans, Fira Sans, das schmale Roboto Condensed und Gelasio mit Serifen wie im Buch. Alle liegen bei und sind in jeder Größe scharf.",
+                "New: you can choose the chat font. Besides Noto Sans there are Atkinson Hyperlegible, Open Sans, Fira Sans, the narrow Roboto Condensed and Gelasio with serifs like in a book. All are included and sharp at every size.",
+                "Nouveau : vous pouvez choisir la police du chat. En plus de Noto Sans : Atkinson Hyperlegible, Open Sans, Fira Sans, l'étroite Roboto Condensed et Gelasio, avec empattements comme dans un livre. Toutes sont incluses et nettes à toutes les tailles.",
+                "新機能：チャットのフォントを選べるようになりました。Noto Sansに加えて、Atkinson Hyperlegible、Open Sans、Fira Sans、幅の狭いRoboto Condensed、本のようなセリフ体のGelasioがあります。すべて同梱され、どの文字サイズでも鮮明です。")),
 
         new("0.5.19.1", new DateOnly(2026, 12, 23),
             new Change(

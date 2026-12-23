@@ -29,6 +29,7 @@ ChatFontsTests.Run();
 GameLookTests.Run();
 ChatRangeTests.Run();
 SplitterIntelligenceTests.Run();
+SettingsWindowTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

@@ -81,7 +81,7 @@ public static class ChatPalette
     };
 
     /// <summary>Welche Farbe eine Nachricht dieses Kanals bekommt.</summary>
-    public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ChannelColor(type);
+    public static ChatColor KeyFor(XivChatType type) => BattleColor(type) ?? ForChannel(ChatChannels.KindOf(type));
 
     /// <summary>
     /// Die Arten des Kampflogs, wie das Spiel sie nummeriert. Ohne eigene Farbe (etwa
@@ -99,7 +99,8 @@ public static class ChatPalette
         _ => null,
     };
 
-    private static ChatColor ChannelColor(XivChatType type) => ChatChannels.KindOf(type) switch
+    /// <summary>Welche Farbe die Nachrichten eines Kanals haben.</summary>
+    public static ChatColor ForChannel(ChatChannelKind kind) => kind switch
     {
         ChatChannelKind.Say => ChatColor.Speech,
         ChatChannelKind.CustomEmote or ChatChannelKind.StandardEmote => ChatColor.Emote,
@@ -108,8 +109,9 @@ public static class ChatPalette
         ChatChannelKind.Party or ChatChannelKind.Alliance or ChatChannelKind.PvpTeam => ChatColor.Party,
         ChatChannelKind.Tell => ChatColor.Tell,
         ChatChannelKind.FreeCompany => ChatColor.FreeCompany,
-        ChatChannelKind.Echo => ChatColor.System,
-        _ when ChatChannels.IsGameMessage(type) => ChatColor.System,
+
+        // Echo und alles, was das Spiel meldet.
+        >= ChatChannelKind.Echo => ChatColor.System,
 
         // Neulingenhilfe und alle Kontaktkreise.
         _ => ChatColor.Linkshell,

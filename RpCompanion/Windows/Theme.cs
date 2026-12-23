@@ -277,13 +277,13 @@ public static class Theme
         ImGui.PopTextWrapPos();
     }
 
-    /// <summary>Goldene Überschrift mit Trennlinie.</summary>
-    public static void Heading(string text)
+    /// <summary>Eine Erklärung am Mauszeiger, umbrochen statt endlos breit.</summary>
+    public static void Tooltip(string text)
     {
-        ImGui.Spacing();
-        ImGui.TextColored(Gold, text);
-        ImGui.Separator();
-        ImGui.Spacing();
+        using var tooltip = ImRaii.Tooltip();
+        ImGui.PushTextWrapPos(ImGui.GetFontSize() * 28);
+        ImGui.TextUnformatted(text);
+        ImGui.PopTextWrapPos();
     }
 }
 

@@ -300,7 +300,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
 
         if (strip.SettingsRequested)
-            settings.Open(SettingsWindow.Page.General);
+            settings.Open(SettingsWindow.Page.Chat);
 
         // Außerhalb der Tab-Leiste, damit Öffnen und Zeichnen dieselbe ImGui-ID sehen.
         if (strip.MenuRequested)
