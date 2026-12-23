@@ -11,8 +11,6 @@ const CARDS = {
     text: "Mentions light up, and every tell gets its own tab." },
   snooper: { size: HALF, build: snooper, tint: "#e8c478", title: "The snooper",
     text: "A window for what your target says and does." },
-  scene: { size: HALF, build: scene, tint: "#e67833", title: "Just your scene",
-    text: "Mark your roleplay partners, hide everyone else." },
   range: { size: HALF, build: range, tint: "#59c2a8", title: "Within earshot",
     text: "Only see chat from nearby, 2 to 50 yalms." },
   names: { size: HALF, build: hiddenNames, tint: "#9d7bff", title: "Ready for screenshots",
@@ -321,49 +319,6 @@ function snooper(stage, tl) {
   tl.hide(lines, 10300, 250);
   for (const node of [...lines.children].slice(3)) tl.to(node, 10600, 1, {}, { height: "0px" });
   tl.show(lines, 10700, 300);
-}
-
-// --- Szene ------------------------------------------------------------------------
-
-function scene(stage, tl) {
-  tl.duration = 9800;
-  tl.poster = 6600;
-  const { lines, icons } = chat(stage, BOX, { icons: ["eye", "binoculars", "gear"] });
-  const partner = { member: true };
-  const all = [
-    line("20:14", JUG, "say", partner),
-    line("20:14", FISH, "shout"),
-    line("20:15", '@Cira Moss@ shakes the snow from her cloak. "What a night."', "em", partner),
-    line("20:15", "@Nia Vale@: Anyone up for a dungeon run?"),
-    line("20:16", "@Dex Rowe@: Last crate, half price!", "shout"),
-  ];
-  lines.append(...all);
-  const strangers = [all[1], all[3], all[4]];
-  const pointer = new Pointer(stage, tl);
-
-  // Erst die Striche der Szene, dann blendet das Auge alle anderen aus.
-  icons.eye.style.opacity = 0;
-  tl.show(icons.eye, 500);
-  for (const node of [all[0], all[2]]) {
-    const bar = node.querySelector(".bar");
-    bar.style.opacity = 0;
-    tl.to(bar, 500, 450, { opacity: 0, transform: "scaleY(0)" }, { opacity: 1, transform: "none" });
-    tl.hide(bar, 9100, 300);
-  }
-  const at = pointer.click(pointer.move(tl.spot(icons.eye, 1500), 1700));
-  pointer.leave(at + 600);
-  tl.show(icons.eye.lit, at, 150);
-  strangers.forEach((node, index) => leave(tl, node, at + 150 + index * 110, 520));
-
-  const mugs = lines.appendChild(line("20:16", MUGS, "em", partner));
-  arrive(tl, mugs, 4400);
-  const chair = lines.appendChild(line("20:17", '@Cira Moss@ sinks into the nearest chair. "You are a saint, Bo."', "em", partner));
-  arrive(tl, chair, 5700);
-
-  tl.hide(lines, 8900, 300).hide(icons.eye, 8900, 300);
-  for (const node of [mugs, chair]) tl.to(node, 9250, 1, {}, { height: "0px" });
-  for (const node of strangers) tl.to(node, 9250, 1, {}, { height: `${node.firstChild.offsetHeight}px`, opacity: 1 });
-  tl.show(lines, 9400, 300);
 }
 
 // --- Reichweite -------------------------------------------------------------------

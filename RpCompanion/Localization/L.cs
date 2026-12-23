@@ -156,7 +156,7 @@ public static class L
         "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
         "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
 
-    // Verlauf, Ansprache und Szene
+    // Verlauf und Ansprache
     public static string SaveHistory => T(
         "Chatverlauf als Textdateien speichern", "Save chat history to text files", "Enregistrer le chat dans des fichiers texte", "チャットログをテキストに保存");
 
@@ -195,22 +195,6 @@ public static class L
 
     public static string SoundOff => T(
         "Kein Ton", "No sound", "Aucun son", "なし");
-
-    public static string AddToScene => T(
-        "Zur Szene hinzufügen", "Add to scene", "Ajouter à la scène", "シーンに追加");
-
-    public static string RemoveFromScene => T(
-        "Aus der Szene entfernen", "Remove from scene", "Retirer de la scène", "シーンから外す");
-
-    public static string ShowEveryone => T(
-        "Wieder alle zeigen", "Show everyone again", "Afficher tout le monde", "全員を表示");
-
-    public static string EndScene => T(
-        "Szene beenden", "End scene", "Terminer la scène", "シーンを終了");
-
-    public static string OnlyScene(int count) => T(
-        $"Nur die Szene zeigen ({count})", $"Show only the scene ({count})",
-        $"Afficher seulement la scène ({count})", $"シーンのみ表示（{count}人）");
 
     // Lange Nachrichten
     public static string LongMessagesHeading => T("Lange Nachrichten", "Long messages", "Longs messages", "長いメッセージ");
@@ -275,10 +259,10 @@ public static class L
         "Afficher la portée par un cercle en jeu", "範囲をゲーム内に円で表示");
 
     public static string LimitChatRangeHint => T(
-        "Gilt für Sagen, Rufen, Schreien und Emotes und zählt ab dort, wo jemand beim Schreiben stand. Deine eigenen Nachrichten, Personen deiner Szene und alles mit deinem Namen bleiben sichtbar. Während du den Regler bewegst, zeigt ein Kreis um deinen Charakter, wie weit die Reichweite geht.",
-        "Applies to say, yell, shout and emotes, measured from where someone stood when they wrote. Your own messages, people in your scene and anything with your name stay visible. While you move the slider, a circle around your character shows how far it reaches.",
-        "S'applique à Dire, Crier, Hurler et aux emotes, mesuré là où la personne se tenait en écrivant. Vos propres messages, les personnes de votre scène et tout ce qui contient votre nom restent visibles. Quand vous déplacez le curseur, un cercle autour de votre personnage montre la portée.",
-        "Say・Yell・Shout・エモートに適用され、発言した時点の位置で判定します。自分の発言、シーンのメンバー、自分の名前を含む発言は常に表示されます。スライダーを動かしている間、キャラクターの周りに範囲が円で表示されます。");
+        "Gilt für Sagen, Rufen, Schreien und Emotes und zählt ab dort, wo jemand beim Schreiben stand. Deine eigenen Nachrichten und alles mit deinem Namen bleiben sichtbar. Während du den Regler bewegst, zeigt ein Kreis um deinen Charakter, wie weit die Reichweite geht.",
+        "Applies to say, yell, shout and emotes, measured from where someone stood when they wrote. Your own messages and anything with your name stay visible. While you move the slider, a circle around your character shows how far it reaches.",
+        "S'applique à Dire, Crier, Hurler et aux emotes, mesuré là où la personne se tenait en écrivant. Vos propres messages et tout ce qui contient votre nom restent visibles. Quand vous déplacez le curseur, un cercle autour de votre personnage montre la portée.",
+        "Say・Yell・Shout・エモートに適用され、発言した時点の位置で判定します。自分の発言と自分の名前を含む発言は常に表示されます。スライダーを動かしている間、キャラクターの周りに範囲が円で表示されます。");
 
     public static string RangeButton(int yalms) => T(
         $"Nur aus der Nähe: {yalms} Yalm. Klicken zum Einstellen.", $"Only from nearby: {yalms} yalms. Click to adjust.",

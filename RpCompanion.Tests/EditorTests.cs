@@ -5,14 +5,13 @@ using RpCompanion.Models;
 
 namespace RpCompanion.Tests;
 
-/// <summary>Umbruch im Schreibfenster, Ansprache, Szene und Textdatei.</summary>
-public static class SceneAndEditorTests
+/// <summary>Umbruch im Schreibfenster, Ansprache und Textdatei.</summary>
+public static class EditorTests
 {
     public static void Run()
     {
         Wrapping();
         Mentions();
-        SceneFilter();
         Archive();
     }
 
@@ -58,28 +57,6 @@ public static class SceneAndEditorTests
             Check.True($"Ansprache: {text}", MentionFinder.Mentions(text, kana));
 
         Check.True("Ansprache: nicht mitten in Katakana", !MentionFinder.Mentions("マリアリアが来た", kana));
-    }
-
-    private static void SceneFilter()
-    {
-        var scene = new Scene();
-        ChatEntry Say(string name, XivChatType type = XivChatType.Say) =>
-            new(1, DateTime.Now, type, name, "Shiva", "hallo");
-
-        scene.OnlyScene = true;
-        Check.True("Szene: ohne Personen bleibt alles", !scene.Hides(Say("Bo Stone")));
-
-        scene.Add("Aria Wind", "Shiva");
-        Check.True("Szene: Fremde ausgeblendet", scene.Hides(Say("Bo Stone")));
-        Check.True("Szene: Mitspieler sichtbar", !scene.Hides(Say("Aria Wind")));
-        Check.True("Szene: Eigenes sichtbar", !scene.Hides(Say("Ich Selbst") with { IsOwn = true }));
-        Check.True("Szene: Ansprache sichtbar", !scene.Hides(Say("Bo Stone") with { IsMention = true }));
-        Check.True("Szene: Gruppe und Flüstern bleiben",
-            !scene.Hides(Say("Bo Stone", XivChatType.Party)) && !scene.Hides(Say("Bo Stone", XivChatType.TellIncoming)));
-        Check.True("Szene: markiert nur Mitspieler", scene.IsMember(Say("Aria Wind")) && !scene.IsMember(Say("Bo Stone")));
-
-        scene.Remove("Aria Wind", "Shiva");
-        Check.True("Szene: leer schaltet Filter ab", scene.Count == 0 && !scene.OnlyScene);
     }
 
     private static void Archive()

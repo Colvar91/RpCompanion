@@ -13,7 +13,7 @@ namespace RpCompanion.Windows;
 /// eigene Instanz, wo man gerade steht, merkt sich ein <see cref="HistoryState"/>.
 /// </summary>
 public sealed class HistoryPane(
-    Configuration configuration, ChatFonts fonts, ItemTooltip itemTooltip, MessageClicks clicks, Scene scene, NameMask mask)
+    Configuration configuration, ChatFonts fonts, ItemTooltip itemTooltip, MessageClicks clicks, NameMask mask)
 {
     // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
     // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
@@ -36,8 +36,11 @@ public sealed class HistoryPane(
     /// </summary>
     public bool InWhisperWindow { get; init; }
 
-    /// <summary>Im Messenger der kurze Name vor einer Nachricht; im Chat null, dort steht der volle.</summary>
-    public Func<ChatEntry, string>? Speaker { get; set; }
+    /// <summary>
+    /// Im Messenger der kurze Name vor einer Nachricht. Null im Chat, dort steht der volle, und
+    /// wenn niemand spricht, etwa bei einer Fehlermeldung des Spiels.
+    /// </summary>
+    public Func<ChatEntry, string?>? Speaker { get; set; }
 
     /// <summary>Wird im Verlauf gezeichnet, etwa ein Griff, der sonst die Maus nicht bekäme.</summary>
     public Action? Overlay { get; set; }
@@ -296,40 +299,29 @@ public sealed class HistoryPane(
             ImGuiP.SetNextWindowScroll(new Vector2(-1, Math.Max(0, state.ScrollY - removed)));
     }
 
-    /// <summary>
-    /// Die Szene oder die Reichweite blendet die Nachricht aus. Personen der Szene hört man
-    /// auch von weiter weg: Mit ihnen spielt man gerade.
-    /// </summary>
+    /// <summary>Die Reichweite blendet die Nachricht aus.</summary>
     public bool Hides(ChatEntry entry) =>
-        scene.Hides(entry)
-        || (configuration.LimitChatRange && ChatRange.IsBeyond(entry, configuration.ChatRangeYalms)
-            && !scene.IsMember(entry));
+        configuration.LimitChatRange && ChatRange.IsBeyond(entry, configuration.ChatRangeYalms);
 
     /// <summary>Ändert sich, sobald die Reichweite anders entscheidet; 0 ohne Reichweite.</summary>
     public int RangeFilter => configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : 0;
 
-    /// <summary>Balken am linken Rand: Gold bei Ansprache, sonst für Personen der Szene.</summary>
+    /// <summary>Ein goldener Balken am linken Rand und ein Schimmer, wenn jemand einen anspricht.</summary>
     private void MarkLine(ChatEntry entry, float top)
     {
-        var mention = entry.IsMention && configuration.HighlightMentions;
-        if (!mention && !scene.IsMember(entry))
+        if (!entry.IsMention || !configuration.HighlightMentions)
             return;
 
         var scale = ImGuiHelpers.GlobalScale;
         var (inset, thickness) = Theme.Compact ? (scale, 2 * scale) : (2 * scale, 3 * scale);
         var left = ImGui.GetWindowPos().X + inset;
         var bottom = ImGui.GetCursorScreenPos().Y - ImGui.GetStyle().ItemSpacing.Y;
-        var color = mention ? Theme.Gold : Theme.Accent;
         var draw = ImGui.GetWindowDrawList();
 
-        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + thickness, bottom), ImGui.GetColorU32(color));
-
-        if (mention)
-        {
-            var right = ImGui.GetWindowPos().X + ImGui.GetWindowSize().X;
-            draw.AddRectFilled(
-                new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(color with { W = 0.12f }));
-        }
+        var right = ImGui.GetWindowPos().X + ImGui.GetWindowSize().X;
+        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + thickness, bottom), ImGui.GetColorU32(Theme.Gold));
+        draw.AddRectFilled(
+            new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(Theme.Gold with { W = 0.12f }));
     }
 
     private Vector4? ColorOf(ChatLink link) => link switch
@@ -379,7 +371,7 @@ public sealed class HistoryState
 
     // Das letzte Ergebnis von CountUnread und wofür es gilt.
     private IReadOnlyList<ChatEntry>? countedEntries;
-    private (long SeenId, (int, int, int) Filter) countedFor;
+    private (long SeenId, (int, int) Filter) countedFor;
     private int unread;
 
     /// <summary>
@@ -387,7 +379,7 @@ public sealed class HistoryState
     /// ganzen Verlauf durchzugehen.
     /// </summary>
     /// <param name="filter">Ändert sich, sobald <paramref name="counts"/> anders entscheidet.</param>
-    public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int, int) filter, Func<ChatEntry, bool> counts)
+    public int CountUnread(IReadOnlyList<ChatEntry> entries, (int, int) filter, Func<ChatEntry, bool> counts)
     {
         if (!ReferenceEquals(countedEntries, entries) || countedFor != (SeenId, filter))
         {

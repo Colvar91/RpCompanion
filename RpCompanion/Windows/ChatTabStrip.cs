@@ -16,7 +16,6 @@ public readonly record struct WhisperTab(Guid Id, string Label, string FullName,
 /// <param name="MenuTabId">Auf welchen Tab sich das Menü bezieht.</param>
 /// <param name="SettingsRequested">Zahnrad: Einstellungen öffnen.</param>
 /// <param name="CloseId">Flüstergespräch, das geschlossen werden soll, sonst leer.</param>
-/// <param name="SceneToggled">Auge: zwischen "alle" und "nur die Szene" wechseln.</param>
 /// <param name="RangeRequested">Zielscheibe: die Chat-Reichweite einstellen.</param>
 /// <param name="OpenId">Im Messenger gewähltes Gespräch, sonst leer.</param>
 public readonly record struct TabStripResult(
@@ -25,7 +24,6 @@ public readonly record struct TabStripResult(
     Guid MenuTabId,
     bool SettingsRequested,
     Guid CloseId,
-    bool SceneToggled = false,
     bool NamesToggled = false,
     bool SnooperToggled = false,
     bool RangeRequested = false,
@@ -58,7 +56,6 @@ public static class ChatTabStrip
         Func<ChatTab, int> unreadOf,
         IReadOnlyList<WhisperTab> whispers,
         IReadOnlyList<WhisperTab>? messenger,
-        Scene scene,
         bool namesHidden = false,
         bool snooperOpen = false,
         int? rangeYalms = null)
@@ -69,21 +66,12 @@ public static class ChatTabStrip
         var width = ImGui.GetContentRegionAvail().X;
         var result = new TabStripResult(activeId, false, activeId, false, Guid.Empty);
 
-        var icons = 2 + (scene.Count > 0 ? 1 : 0) + (namesHidden ? 1 : 0) + (rangeYalms is null ? 0 : 1)
+        var icons = 2 + (namesHidden ? 1 : 0) + (rangeYalms is null ? 0 : 1)
             + (messenger is null ? 0 : 1);
 
         // Im Spiel-Look stehen die Knöpfe gleich hinter der Leiste, mit etwas Abstand zu ihr.
         var first = Theme.GameLook ? 8 * scale : gap;
         DrawTabs(tabs, activeId, unreadOf, whispers, width - (height + gap) * icons - (first - gap), height, gap, ref result);
-
-        if (scene.Count > 0)
-        {
-            ImGui.SameLine(0, first);
-            first = gap;
-            var tooltip = scene.OnlyScene ? L.ShowEveryone : L.OnlyScene(scene.Count);
-            if (DrawIconButton("##scene", FontAwesomeIcon.Eye, height, scene.OnlyScene, tooltip))
-                result = result with { SceneToggled = true };
-        }
 
         // Solange Namen verborgen sind, soll man das sehen und mit einem Klick beenden können.
         if (namesHidden)
@@ -346,6 +334,8 @@ public static class ChatTabStrip
         var (picked, closed) = (Guid.Empty, Guid.Empty);
         var scale = ImGuiHelpers.GlobalScale;
         var rowHeight = ImGui.GetTextLineHeight() + 6 * scale;
+
+        using var spacing = Theme.PushMenuSpacing();
 
         // Höchstens rund zehn Zeilen, darüber scrollt die Liste.
         ImGui.SetNextWindowSizeConstraints(

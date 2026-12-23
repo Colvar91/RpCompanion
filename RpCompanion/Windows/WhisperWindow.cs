@@ -19,7 +19,7 @@ public sealed class WhisperWindow : ThemedWindow
 {
     // In Pixeln bei Skalierung 1.
     private static readonly Vector2 StartSize = new(400, 290);
-    private static readonly Vector2 SmallestSize = new(250, 150);
+    private static readonly Vector2 SmallestSize = new(260, 200);
 
     // So oft wird nachgesehen, ob die Person noch in der Nähe ist.
     private const long LookupInterval = 1000;
@@ -81,7 +81,12 @@ public sealed class WhisperWindow : ThemedWindow
         this.reducedMotion = reducedMotion;
         Input = input;
         history.Whisper = player => chat.OpenWhisper(player.Name, player.World);
-        history.Speaker = entry => entry.Type == XivChatType.TellOutgoing ? speakers.Me : speakers.Other;
+        history.Speaker = entry => entry.Type switch
+        {
+            XivChatType.TellOutgoing => speakers.Me,
+            XivChatType.TellIncoming => speakers.Other,
+            _ => null,
+        };
 
         Size = StartSize;
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -100,7 +105,10 @@ public sealed class WhisperWindow : ThemedWindow
 
     public ChatInputBar Input { get; }
 
-    public bool HasFocus => Conversation is not null && focused && Environment.TickCount64 - lastDrawTick < 500;
+    /// <summary>Wahr, wenn das Fenster mit einem Gespräch gerade auf dem Bildschirm ist.</summary>
+    public bool IsShown => Conversation is not null && Environment.TickCount64 - lastDrawTick < 500;
+
+    public bool HasFocus => IsShown && focused;
 
     public bool WasWith(Conversation conversation) =>
         lastPerson is { } person && conversation.IsWith(person.Name, person.World);
@@ -223,6 +231,9 @@ public sealed class WhisperWindow : ThemedWindow
         focused = ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
         if (focused || ImGui.IsWindowHovered(ImGuiHoveredFlags.RootAndChildWindows))
             state.SeenId = history.LatestId(entries);
+
+        if (focused)
+            chat.LastWhisper = conversation;
 
         conversation.SeenId = state.SeenId;
         FrameTiming.Mark("Messenger");

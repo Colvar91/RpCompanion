@@ -35,17 +35,6 @@ public static class FeedbackTests
 
     private static void WatchedChanges()
     {
-        var scene = new Scene();
-        var seen = new HashSet<int> { scene.Version };
-        scene.Add("Bo Stone", "Odin");
-        Check.True("Szene: Hinzufügen bemerkt", seen.Add(scene.Version));
-        scene.OnlyScene = true;
-        Check.True("Szene: Umschalten bemerkt", seen.Add(scene.Version));
-        scene.Remove("Bo Stone", "Odin");
-        Check.True("Szene: Entfernen bemerkt", seen.Add(scene.Version));
-        scene.Clear();
-        Check.True("Szene: Leeren bemerkt", seen.Add(scene.Version));
-
         ChatEntry Tell(long id, string name) =>
             new(id, new DateTime(2026, 12, 20), XivChatType.TellIncoming, name, "Odin", "Hallo");
         var conversations = new ConversationList();

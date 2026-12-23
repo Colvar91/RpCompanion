@@ -72,13 +72,12 @@ function colour(text, emote, cut = 0) {
 }
 
 /**
- * Eine Zeile im Verlauf. kind: say, em oder eine Farbklasse; dazu mention, member (Szene).
+ * Eine Zeile im Verlauf. kind: say, em oder eine Farbklasse; dazu mention.
  */
-function line(time, text, kind = "say", { mention = false, member = false, hidden = false } = {}) {
+function line(time, text, kind = "say", { mention = false, hidden = false } = {}) {
   const node = el("div", `line ${kind === "divider" ? "divider" : ""}`);
   const inner = el("div", "inner");
   if (mention) inner.append(el("div", "mark"));
-  if (member) inner.append(el("div", "bar"));
   inner.append(el("time", "", time));
   const coloured = kind === "say" || kind === "em" ? colour(text, kind === "em")
     : kind === "divider" ? `<span>${text}</span>` : `<span class="${kind}">${text}</span>`;

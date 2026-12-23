@@ -31,6 +31,7 @@ public sealed class ItemTooltip(ItemInfoService items, ITextureProvider textures
             return;
 
         var scale = ImGuiHelpers.GlobalScale;
+        using var spacing = Theme.PushMenuSpacing();
         using var tooltip = ImRaii.Tooltip();
 
         var icon = textures.GetFromGameIcon(new GameIconLookup(info.IconId, info.IsHq)).GetWrapOrEmpty();

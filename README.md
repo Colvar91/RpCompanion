@@ -19,7 +19,6 @@
   <img src="docs/readme-write-1.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
   <img src="docs/readme-tells-1.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
   <img src="docs/readme-snooper-1.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
-  <img src="docs/readme-scene-1.webp" alt="Just your scene: roleplay partners are marked, and one click hides everyone else" width="408">
   <img src="docs/readme-range-1.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
   <img src="docs/readme-names-1.webp" alt="Ready for screenshots: every other name becomes a stand-in such as Person A, also inside the text" width="408">
   <img src="docs/readme-party-1.webp" alt="Party and combat: a line marks a new duty and party, followed by a battle log in colour" width="408">
@@ -46,7 +45,7 @@
 
 **People**
 - The snooper includes earlier messages. Pin it to stay with one person.
-- Scenes hide others in public channels only. The chat range covers say, yell, shout and emotes.
+- The chat range covers say, yell, shout and emotes.
 - Your own name stays when you hide names.
 
 **Combat**

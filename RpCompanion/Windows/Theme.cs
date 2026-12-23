@@ -117,6 +117,17 @@ public static class Theme
     /// <summary>Das Fenster, das gerade gezeichnet wird, sieht aus wie der Chat des Spiels.</summary>
     public static bool GameLook => Current == Look.Game;
 
+    // Abstände für Menüs im Fenster, das gerade gezeichnet wird; setzt Push.
+    private static (Vector2 Padding, Vector2 Spacing) menuSpacing;
+
+    /// <summary>
+    /// Die Abstände für ein Menü oder einen Tooltip. Sie gehen oft mitten aus einem Verlauf oder
+    /// einer Kopfzeile auf und erbten sonst, was gerade dort gilt.
+    /// </summary>
+    public static IDisposable PushMenuSpacing() => ImRaii
+        .PushStyle(ImGuiStyleVar.WindowPadding, menuSpacing.Padding)
+        .Push(ImGuiStyleVar.ItemSpacing, menuSpacing.Spacing);
+
     /// <summary>Text, der gerade nicht im Blick steht, etwa nicht gewählte Tabs.</summary>
     public static Vector4 Idle => GameLook ? GameIdle : Muted;
 
@@ -157,6 +168,9 @@ public static class Theme
             ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarSize, 6f * scale);
             ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
             ImGui.PushStyleVar(ImGuiStyleVar.ChildBorderSize, 0f);
+
+            // Nur der Verlauf steht so dicht, die Menüs des Spiels haben mehr Luft.
+            menuSpacing = (new Vector2(8f, 7f) * scale, new Vector2(6f, 6f) * scale);
             return;
         }
 
@@ -177,6 +191,7 @@ public static class Theme
         // Unverändert, nur damit immer gleich viele Werte zurückzunehmen sind.
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, style.WindowBorderSize);
         ImGui.PushStyleVar(ImGuiStyleVar.ChildBorderSize, style.ChildBorderSize);
+        menuSpacing = (ImGui.GetStyle().WindowPadding, ImGui.GetStyle().ItemSpacing);
     }
 
     public static void Pop()

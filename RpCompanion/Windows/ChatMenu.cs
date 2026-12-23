@@ -11,7 +11,7 @@ namespace RpCompanion.Windows;
 /// Links klickt, bekommt die Aktionen zur Person, die geschrieben hat.
 /// </summary>
 public sealed class ChatMenu(
-    ChatActions actions, ItemInfoService items, Scene scene, NameMask mask, Configuration configuration)
+    ChatActions actions, ItemInfoService items, NameMask mask, Configuration configuration)
 {
     private const string PopupId = "##chatmenu";
 
@@ -40,6 +40,7 @@ public sealed class ChatMenu(
     /// <param name="whisper">Öffnet das Flüstergespräch mit dieser Person; null, wenn man schon darin ist.</param>
     public void Draw(Action<PlayerLink>? whisper)
     {
+        using var spacing = Theme.PushMenuSpacing();
         using var popup = ImRaii.Popup(PopupId);
         if (!popup.Success)
             return;
@@ -114,19 +115,6 @@ public sealed class ChatMenu(
                 actions.OpenAdventurerPlate(player);
             if (ImGui.Selectable(L.FriendRequest))
                 actions.SendFriendRequest(player);
-        }
-
-        if (!possible.IsSelf)
-        {
-            if (scene.Contains(player.Name, player.World))
-            {
-                if (ImGui.Selectable(L.RemoveFromScene))
-                    scene.Remove(player.Name, player.World);
-            }
-            else if (ImGui.Selectable(L.AddToScene))
-            {
-                scene.Add(player.Name, player.World);
-            }
         }
 
         if (ImGui.Selectable(L.CopyName))

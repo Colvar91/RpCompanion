@@ -1,61 +1,92 @@
 namespace RpCompanion.Models;
 
 /// <summary>
-/// Gesendete Eingaben zum Zurückholen mit den Pfeiltasten. Der gerade getippte
-/// Entwurf geht beim Blättern nicht verloren.
+/// Gesendete Eingaben zum Zurückholen mit den Pfeiltasten. Der gerade getippte Entwurf geht
+/// beim Blättern nicht verloren. Jedes Flüstergespräch hat seinen eigenen Verlauf, alle anderen
+/// Tabs teilen sich einen: Sonst holte man Privates in einen öffentlichen Kanal zurück.
 /// </summary>
+/// <param name="capacity">So viele Eingaben bleiben je Verlauf.</param>
 public sealed class InputHistory(int capacity = 50)
 {
-    private readonly List<string> entries = [];
-    private int position = -1; // -1 = es wird nicht geblättert
-    private string draft = string.Empty;
+    private readonly Dictionary<string, Sent> places = [];
 
-    public void Add(string text)
+    /// <param name="place">Das Gespräch, "" für alle anderen Tabs.</param>
+    public void Add(string text, string place = "")
     {
-        position = -1;
+        if (!places.TryGetValue(place, out var sent))
+            places[place] = sent = new Sent();
+
+        sent.Position = -1;
         if (string.IsNullOrWhiteSpace(text))
             return;
 
         // Erneut Gesendetes rückt ans Ende, statt doppelt zu erscheinen.
-        entries.Remove(text);
-        entries.Add(text);
+        sent.Entries.Remove(text);
+        sent.Entries.Add(text);
 
-        if (entries.Count > capacity)
-            entries.RemoveAt(0);
+        if (sent.Entries.Count > capacity)
+            sent.Entries.RemoveAt(0);
     }
 
     /// <returns>Die nächstältere Eingabe oder null, wenn es keine gibt.</returns>
-    public string? Older(string current)
+    public string? Older(string current, string place = "")
     {
-        if (entries.Count == 0 || position == 0)
+        if (!places.TryGetValue(place, out var sent) || sent.Entries.Count == 0 || sent.Position == 0)
             return null;
 
-        if (position < 0)
+        if (sent.Position < 0)
         {
-            draft = current;
-            position = entries.Count;
+            sent.Draft = current;
+            sent.Position = sent.Entries.Count;
         }
 
-        return entries[--position];
+        return sent.Entries[--sent.Position];
     }
 
     /// <returns>Die nächstjüngere Eingabe, am Ende den Entwurf, sonst null.</returns>
-    public string? Newer()
+    public string? Newer(string place = "")
     {
-        if (position < 0)
+        if (!places.TryGetValue(place, out var sent) || sent.Position < 0)
             return null;
 
-        if (++position < entries.Count)
-            return entries[position];
+        if (++sent.Position < sent.Entries.Count)
+            return sent.Entries[sent.Position];
 
-        position = -1;
-        return draft;
+        sent.Position = -1;
+        return sent.Draft;
     }
 
-    public void Clear()
+    /// <summary>Ein Gespräch heißt jetzt anders, etwa weil die Welt der Person bekannt wurde.</summary>
+    public void Rename(string from, string to)
     {
-        entries.Clear();
-        position = -1;
-        draft = string.Empty;
+        if (from == to || !places.Remove(from, out var moved))
+            return;
+
+        // Was unter dem neuen Namen schon da ist, ist das Jüngere.
+        if (places.TryGetValue(to, out var known))
+        {
+            foreach (var text in known.Entries)
+            {
+                moved.Entries.Remove(text);
+                moved.Entries.Add(text);
+            }
+
+            moved.Entries.RemoveRange(0, Math.Max(0, moved.Entries.Count - capacity));
+            moved.Position = -1;
+        }
+
+        places[to] = moved;
+    }
+
+    public void Clear() => places.Clear();
+
+    private sealed class Sent
+    {
+        public List<string> Entries { get; } = [];
+
+        /// <summary>-1, solange nicht geblättert wird.</summary>
+        public int Position { get; set; } = -1;
+
+        public string Draft { get; set; } = string.Empty;
     }
 }

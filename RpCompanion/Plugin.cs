@@ -130,14 +130,13 @@ public sealed class Plugin : IDalamudPlugin
         items.Preload();
         var itemTooltip = new ItemTooltip(items, TextureProvider);
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
-        var scene = new Scene();
         nameMask = new NameMask(() => L.PseudonymWord);
 
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
         var written = new InputHistory();
-        ChatMenu NewMenu() => new(chatActions, items, scene, nameMask, configuration);
+        ChatMenu NewMenu() => new(chatActions, items, nameMask, configuration);
         HistoryPane NewHistory(bool inWhisperWindow) => new(
-            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(), chatActions), scene, nameMask)
+            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(), chatActions), nameMask)
         {
             InWhisperWindow = inWhisperWindow,
         };
@@ -154,7 +153,7 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow = new ChatWindow(
             chatLog, configuration, SaveConfiguration, settings, fonts, NewHistory(inWhisperWindow: false),
             NewInput(inWhisperWindow: false),
-            scene, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -182,6 +181,7 @@ public sealed class Plugin : IDalamudPlugin
             return window;
         });
         chatWindow.FocusedWhisper = () => whisperWindows.FocusedInput;
+        chatWindow.WhisperInput = conversation => whisperWindows.InputOf(conversation);
 
         groupWatcher = new GroupWatcher(ClientState, Framework, PartyList, PlayerState, Condition, chatLog, Log);
 

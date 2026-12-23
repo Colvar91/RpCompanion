@@ -15,7 +15,7 @@ ActCommandTests.Run();
 NameMaskTests.Run();
 TooltipPlacementTests.Run();
 BattleColorTests.Run();
-SceneAndEditorTests.Run();
+EditorTests.Run();
 BugfixTests.Run();
 SnooperAndDividerTests.Run();
 PartEchoTests.Run();

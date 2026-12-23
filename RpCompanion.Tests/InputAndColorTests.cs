@@ -56,6 +56,27 @@ public static class InputAndColorTests
 
         history.Clear();
         Check.Equal("Verlauf: geleert", history.Older(""), null);
+
+        // Jedes Gespräch hat seinen eigenen Verlauf und merkt sich dort auch den Entwurf.
+        const string Unknown = "/tell Bo Stone", Known = "/tell Bo Stone@Odin";
+        history.Add("laut");
+        history.Add("leise", Unknown);
+        Check.Equal("Verlauf: Privates bleibt im Gespräch", history.Older("offen"), "laut");
+        Check.Equal("Verlauf: Offenes bleibt im Chat", history.Older("privat", Unknown), "leise");
+        Check.Equal("Verlauf: Entwurf im Chat", history.Newer(), "offen");
+        Check.Equal("Verlauf: fremdes Gespräch ist leer", history.Older("", "/tell Kim Lee"), null);
+
+        history.Rename(Unknown, Known);
+        Check.Equal("Verlauf: Entwurf übersteht neuen Namen", history.Newer(Known), "privat");
+        Check.Equal("Verlauf: alter Name ist leer", history.Older("", Unknown), null);
+        history.Add("neu", Known);
+        history.Add("alt", Unknown);
+        history.Add("leise", Unknown);
+        history.Rename(Unknown, Known);
+        Check.Equal("Verlauf: zusammengelegt", string.Join("|", Enumerable.Range(0, 4).Select(_ => history.Older("", Known))), "neu|leise|alt|");
+        history.Add("ganz alt", Unknown);
+        history.Rename(Unknown, Known);
+        Check.Equal("Verlauf: bleibt begrenzt", string.Join("|", Enumerable.Range(0, 4).Select(_ => history.Older("", Known))), "neu|leise|alt|");
     }
 
     private static void Paste()

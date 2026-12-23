@@ -182,6 +182,9 @@ public static class GameChrome
         min = Floor(min);
         max = Floor(max);
         var rounding = 4 * scale;
+        if (max.Y - min.Y < 2 * rounding)
+            return;
+
         draw.AddRectFilled(min, max, Color(Vector4.UnitW, 0.34f), rounding);
 
         // Oben im Schatten, unten fällt Licht auf die Kante.

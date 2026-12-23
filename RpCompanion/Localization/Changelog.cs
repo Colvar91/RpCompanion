@@ -22,6 +22,42 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.24.1", new DateOnly(2026, 12, 23),
+            new Change(
+                "Entfernt: die Szene, also das Merken von Mitspielern und das Ausblenden aller anderen. Für volle Orte gibt es die Chat-Reichweite, für einzelne Personen den Snooper.",
+                "Removed: scenes, that is marking partners and hiding everyone else. For crowded places there is the chat range, for single people the snooper.",
+                "Supprimé : les scènes, c'est-à-dire marquer ses partenaires et masquer tous les autres. Pour les lieux bondés, il y a la portée du chat ; pour une personne précise, le Snooper.",
+                "削除：シーン機能（相手を登録して他の人を隠す機能）。混雑した場所にはチャットの範囲、特定の人にはSnooperをご利用ください。"),
+            new Change(
+                "Behoben: Im Messenger landete ein Link aus dem Spiel, etwa ein Gegenstand über „Verlinken“, im Chat statt im Gespräch, in dem man gerade schrieb.",
+                "Fixed: with the messenger, a link from the game, such as an item, ended up in the chat instead of the conversation you were writing in.",
+                "Corrigé : avec la messagerie, un lien venant du jeu, par exemple un objet, arrivait dans le chat au lieu de la conversation en cours.",
+                "修正：メッセンジャー使用時、ゲームからのリンク（アイテムなど）が書いている会話ではなくチャットに入る問題。"),
+            new Change(
+                "Behoben: Pfeil hoch zeigte bei Geflüstertem auch den Befehl mit dem vollen Namen, selbst bei verborgenen Namen. Jetzt kommt nur der Text zurück, und jedes Gespräch hat seinen eigenen Verlauf.",
+                "Fixed: in tells, the up arrow also brought back the command with the full name, even with names hidden. Now only the text returns, and every conversation has its own history.",
+                "Corrigé : dans les messages privés, la flèche haut rappelait aussi la commande avec le nom complet, même noms masqués. Seul le texte revient désormais, et chaque conversation a son propre historique.",
+                "修正：Tellで上矢印を押すと、名前を隠していてもフルネーム入りのコマンドが表示される問題。本文だけが戻り、履歴は会話ごとに分かれます。"),
+            new Change(
+                "Behoben: Fehlermeldungen des Spiels sahen im Messenger aus, als hätte die Person sie geschrieben.",
+                "Fixed: in the messenger, error messages from the game looked as if the other person had written them.",
+                "Corrigé : dans la messagerie, les messages d'erreur du jeu semblaient écrits par l'autre personne.",
+                "修正：メッセンジャーで、ゲームのエラーメッセージが相手の発言のように見える問題。"),
+            new Change(
+                "Behoben: Das Menü zu einer Nachricht wurde mit dem Abstand zwischen Nachrichten immer höher. Im Stil „Wie im Spiel“ klebten die Einträge aneinander.",
+                "Fixed: the menu of a message grew with the space between messages. In the game look its entries stuck together.",
+                "Corrigé : le menu d'un message grandissait avec l'espace entre les messages. Dans l'apparence du jeu, ses entrées étaient collées.",
+                "修正：メッセージのメニューが、メッセージの間隔に合わせて縦に伸びる問題。ゲーム風の外観で項目が詰まる問題。"),
+            new Change(
+                "Behoben: In einem sehr kleinen Messenger-Fenster verdeckten langer Text und Fehlermeldungen den Verlauf und die Eingabe.",
+                "Fixed: in a very small messenger window, long text and error messages covered the history and the input.",
+                "Corrigé : dans une très petite fenêtre de messagerie, un long texte et les erreurs masquaient l'historique et la saisie.",
+                "修正：とても小さいメッセンジャーのウィンドウで、長文やエラーが履歴と入力欄を隠す問題。"),
+            new Change(
+                "Behoben: Angefangener Text tauchte nicht wieder auf, wenn die Welt der Person erst nach dem Schließen des Gesprächs bekannt wurde.",
+                "Fixed: unfinished text did not come back if the person's world only became known after the conversation was closed.",
+                "Corrigé : un texte commencé ne revenait pas si le monde de la personne n'était connu qu'après la fermeture de la conversation.",
+                "修正：会話を閉じた後に相手のワールドが判明した場合、書きかけの文章が戻らない問題。")),
         new("0.5.24.0", new DateOnly(2026, 12, 23),
             new Change(
                 "Neu: Messenger. Jede Person, mit der du flüsterst, bekommt ein eigenes Fenster mit Verlauf und Antwortzeile; im Chatfenster steht Geflüstertes dann nicht mehr. Einschalten unter Einstellungen, Messenger.",

@@ -20,6 +20,9 @@ public static class MessengerTests
         Lines();
         Placement();
         Drafts();
+        DraftsAfterClosing();
+        Recall();
+        SamePerson();
         Aborts();
     }
 
@@ -203,6 +206,113 @@ public static class MessengerTests
         window.HandOver(kim.Tab, chat);
         chat.Select(kim.Tab);
         Check.Equal("Umzug: auch mit neuer Welt", chat.Draft, "an Kim");
+    }
+
+    /// <summary>Ein neues Gespräch mit derselben Person findet, was im alten angefangen war.</summary>
+    private static void DraftsAfterClosing()
+    {
+        ChatTab say = new();
+        foreach (var (first, after) in new[] { ((string?)null, (string?)"Odin"), ("Odin", null), ("Odin", "Odin"), (null, null) })
+        {
+            // Mit Tabs im Chat.
+            var (chat, window, _) = Bars();
+            var old = new Conversation("Bo Stone", first, 0);
+            chat.Select(old.Tab);
+            chat.Draft = "fast fertig";
+            chat.Select(say);
+            chat.Forget(old.Tab);
+            chat.Select(new Conversation("Bo Stone", after, 0).Tab);
+            Check.Equal($"Wieder da: Tab ({first}, {after})", chat.Draft, "fast fertig");
+
+            // Mit Fenstern im Messenger.
+            (chat, window, _) = Bars();
+            chat.Select(say);
+            window.Select(old.Tab);
+            window.Draft = "fast fertig";
+            window.HandOver(old.Tab, chat);
+            chat.Forget(old.Tab);
+            var again = new Conversation("Bo Stone", after, 0);
+            chat.HandOver(again.Tab, window);
+            window.Select(again.Tab);
+            Check.Equal($"Wieder da: Fenster ({first}, {after})", window.Draft, "fast fertig");
+        }
+
+        // Gleicher Name auf einer anderen Welt: Privates darf nie bei der falschen Person stehen.
+        var (bar, _, _) = Bars();
+        var odin = new Conversation("Bo Stone", "Odin", 0);
+        bar.Select(odin.Tab);
+        bar.Draft = "nur für Odin";
+        bar.Select(new Conversation("Bo Stone", "Shiva", 0).Tab);
+        Check.Equal("Gleicher Name: andere Welt", bar.Draft, "");
+        bar.Draft = "nur für Shiva";
+        bar.Select(new Conversation("Bo Stone", null, 0).Tab);
+        Check.Equal("Gleicher Name: nicht eindeutig", bar.Draft, "");
+
+        // Ein noch offenes Gespräch gibt seinen Entwurf nicht her, auch wenn seine Welt eben erst bekannt wurde.
+        (bar, _, _) = Bars();
+        var open = new Conversation("Bo Stone", null, 0);
+        bar.Select(open.Tab);
+        bar.Draft = "nur für Odin";
+        open.LearnWorld("Odin");
+        bar.Select(new Conversation("Bo Stone", "Shiva", 0).Tab);
+        Check.Equal("Gleicher Name: offenes Gespräch behält ihn", bar.Draft, "");
+        bar.Select(open.Tab);
+        Check.Equal("Gleicher Name: dort ist er noch", bar.Draft, "nur für Odin");
+
+        // Liegt an beiden Stellen Text, bleibt der sichtbare stehen und der andere im Verlauf.
+        (bar, var other, _) = Bars();
+        var before = new Conversation("Kim Lee", null, 0);
+        bar.Select(before.Tab);
+        bar.Draft = "alt";
+        bar.Forget(before.Tab);
+        var kim = new Conversation("Kim Lee", "Odin", 0);
+        other.Select(kim.Tab);
+        other.Draft = "neu";
+        bar.HandOver(kim.Tab, other);
+        Check.Equal("Zwei Entwürfe: der sichtbare bleibt", other.Draft, "neu");
+        Check.Equal("Zwei Entwürfe: der andere im Verlauf", other.OlderEntry(), "alt");
+        Check.Equal("Zwei Entwürfe: und zurück", other.NewerEntry(), "neu");
+    }
+
+    /// <summary>Pfeil hoch bringt nur den Text zurück, nie den Befehl mit dem Namen.</summary>
+    private static void Recall()
+    {
+        var (chat, window, _) = Bars();
+        var bo = new Conversation("Bo Stone", "Odin", 0);
+        ChatTab say = new();
+        chat.Select(say);
+        chat.Draft = "laut";
+        chat.Submit(say);
+        window.Select(bo.Tab);
+        window.Draft = "leise";
+        window.Submit(bo.Tab);
+
+        Check.Equal("Pfeil hoch: im Gespräch nur der Text", window.OlderEntry(), "leise");
+        Check.Equal("Pfeil hoch: dort nichts Offenes", window.OlderEntry(), null);
+        Check.Equal("Pfeil hoch: im Chat nichts Privates", chat.OlderEntry(), "laut");
+        Check.Equal("Pfeil hoch: im Chat ist danach Schluss", chat.OlderEntry(), null);
+        Check.Equal("Pfeil hoch: in jedem Fenster dasselbe", Same(chat, bo), "leise");
+
+        static string? Same(ChatInputBar bar, Conversation conversation)
+        {
+            bar.Select(conversation.Tab);
+            bar.NewerEntry();
+            return bar.OlderEntry();
+        }
+    }
+
+    private static void SamePerson()
+    {
+        foreach (var (a, b, same) in new[]
+        {
+            ("/tell Bo Stone", "/tell Bo Stone@Odin", true), ("/tell Bo Stone@Odin", "/tell Bo Stone@Odin", true),
+            ("/tell Bo Stone@Odin", "/tell Bo Stone@Shiva", false), ("/tell Bo Stone", "/tell Bo Stein", false),
+            ("", "/tell Bo Stone", false), ("/s", "/s", false),
+        })
+        {
+            Check.Equal($"Dieselbe Person: '{a}' und '{b}'", SendChannels.IsSamePerson(a, b), same);
+            Check.Equal($"Dieselbe Person: '{b}' und '{a}'", SendChannels.IsSamePerson(b, a), same);
+        }
     }
 
     private static void Aborts()

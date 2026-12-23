@@ -14,6 +14,10 @@ public sealed class WhisperWindows(ChatWindow chat, Func<int, WhisperWindow> cre
     /// <summary>Die Eingabe des Fensters, in dem man gerade ist, sonst null.</summary>
     public ChatInputBar? FocusedInput => windows.Find(window => window.HasFocus)?.Input;
 
+    /// <summary>Die Eingabe des Fensters mit diesem Gespräch, null, wenn es nicht zu sehen ist.</summary>
+    public ChatInputBar? InputOf(Conversation conversation) =>
+        windows.Find(window => window.Conversation == conversation && window.IsShown)?.Input;
+
     /// <summary>Vor dem Zeichnen aufrufen: öffnet und schließt Fenster passend zu den Gesprächen.</summary>
     public void Sync()
     {
@@ -22,8 +26,11 @@ public sealed class WhisperWindows(ChatWindow chat, Func<int, WhisperWindow> cre
             if (window.Conversation is not { } shown)
                 continue;
 
-            if (!shown.WindowOpen || !chat.Conversations.Open.Contains(shown))
+            var closed = !chat.Conversations.Open.Contains(shown);
+            if (closed || !shown.WindowOpen)
                 window.Release(chat.Input);
+            if (closed)
+                chat.Input.Forget(shown.Tab);
         }
 
         foreach (var conversation in chat.Conversations.Open)

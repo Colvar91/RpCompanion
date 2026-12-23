@@ -20,7 +20,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatInputBar inputBar;
     private readonly ChatFonts fonts;
     private readonly HistoryPane history;
-    private readonly Scene scene;
     private readonly NameMask mask;
     private readonly ChatRangeControls range;
     private readonly ConversationList conversations = new();
@@ -56,7 +55,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ChatFonts fonts,
         HistoryPane history,
         ChatInputBar inputBar,
-        Scene scene,
         NameMask mask,
         CompletionData completionData,
         Func<bool> isLoggedIn,
@@ -74,7 +72,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.fonts = fonts;
         this.history = history;
         this.inputBar = inputBar;
-        this.scene = scene;
         this.mask = mask;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
@@ -124,6 +121,12 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     /// <summary>Die Eingabe des Flüsterfensters, in dem man gerade ist; setzt das Plugin.</summary>
     public Func<ChatInputBar?> FocusedWhisper { get; set; } = () => null;
 
+    /// <summary>Die Eingabe des Fensters mit diesem Gespräch, falls es zu sehen ist; setzt das Plugin.</summary>
+    public Func<Conversation, ChatInputBar?> WhisperInput { get; set; } = _ => null;
+
+    /// <summary>Das Gespräch, in dessen Fenster man zuletzt war; null, sobald man wieder im Chat ist.</summary>
+    public Conversation? LastWhisper { get; set; }
+
     public bool WantsToReplaceNativeChat => IsOpen && configuration.ReplaceNativeChat;
 
     public bool CanTakeEnter
@@ -145,9 +148,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     {
         inputBar.Reset();
         conversations.Clear();
-        scene.Clear();
         mask.Clear();
         requestedWhisper = null;
+        LastWhisper = null;
         Editor.IsOpen = false;
     }
 
@@ -156,13 +159,22 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public void InsertText(string text)
     {
         if (!SendChannels.IsTell(text))
-            (FocusedWhisper() ?? inputBar).Insert(text);
+            InputFor(text).Insert(text);
         else if (configuration.Messenger && SendChannels.TellTarget(text) is { } target)
             OpenWhisper(target.Name, target.World);
         // Sonst hat den Empfänger schon der Gesprächs-Tab übernommen.
         else if (requestedWhisper is null)
             inputBar.Insert(text);
     }
+
+    /// <summary>
+    /// Zum "Verlinken" klickt man ins Spiel und verlässt damit das Flüsterfenster. Der Link gehört
+    /// trotzdem dorthin, wo man zuletzt geschrieben hat; Befehle beginnen immer im Chat.
+    /// </summary>
+    private ChatInputBar InputFor(string text) =>
+        FocusedWhisper()
+        ?? (LastWhisper is { } last && !text.StartsWith('/') ? WhisperInput(last) : null)
+        ?? inputBar;
 
     /// <summary>"Flüstern" wurde in einem Menü des Spiels gewählt.</summary>
     public void RequestWhisper(string name, string? world)
@@ -233,6 +245,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         ReportArea(areas, "chat");
         if (ImGui.GetIO().WantTextInput)
             lastTypingTick = lastDrawTick;
+        if (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || Editor.IsFocused)
+            LastWhisper = null;
 
         configuration.EnsureTabs();
         var entries = chatLog.GetEntries();
@@ -275,7 +289,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         var strip = ChatTabStrip.Draw(
             tabs, activeTabId, tab => UnreadIn(tab, entries), messenger ? [] : whispers, messenger ? whispers : null,
-            scene, mask.Enabled, SnooperOpen(), configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
+            mask.Enabled, SnooperOpen(), configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
         activeTabId = strip.ActiveId;
         if (Theme.GameLook)
             ImGui.SetCursorPos(top);
@@ -285,9 +299,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         var step = TabStep();
         if (step != 0 && (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || Editor.IsFocused))
             SwitchTab(step, tabs, messenger ? [] : whispers);
-        if (strip.SceneToggled)
-            scene.OnlyScene = !scene.OnlyScene;
-
         if (strip.NamesToggled)
             ToggleNames();
 
@@ -328,9 +339,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Func<ChatEntry, bool> shows = conversation is null
             ? entry => ShowsIn(activeTab, entry)
             : conversation.Shows;
-        var footer = inputBar.HeightFor(activeTab);
-        if (Theme.GameLook)
-            footer += ChatTabStrip.Height + TabGap;
+        var below = Theme.GameLook ? ChatTabStrip.Height + TabGap : 0;
+        var footer = inputBar.HeightFor(activeTab, below) + below;
 
         var state = StateOf(activeTab, entries);
         history.Draw(activeTab, state, shows, entries, footer);
@@ -452,6 +462,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     public void Close(Conversation conversation)
     {
         conversations.Close(conversation);
+        inputBar.Forget(conversation.Tab);
         tabStates.Remove(conversation.Tab.Id);
         if (activeTabId == conversation.Tab.Id)
             activeTabId = lastRegularTabId;
@@ -479,7 +490,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         return tab.ShowUnread && tab.Id != activeTabId
             ? state.CountUnread(
                 entries,
-                (messenger ? -tab.Channels.Count : tab.Channels.Count, scene.Version, history.RangeFilter),
+                (messenger ? -tab.Channels.Count : tab.Channels.Count, history.RangeFilter),
                 entry => ShowsIn(tab, entry) && !entry.IsDivider && !history.Hides(entry))
             : 0;
     }
@@ -533,6 +544,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     private void DrawOptions()
     {
+        using var spacing = Theme.PushMenuSpacing();
         using var popup = ImRaii.Popup("##options");
         if (!popup.Success)
             return;
@@ -548,9 +560,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             settings.AddTab(ChatTab.Empty());
 
         ImGui.Separator();
-        if (scene.Count > 0 && ImGui.Selectable(L.EndScene))
-            scene.Clear();
-
         // Geöffnet wird außerhalb dieses Menüs, sonst hinge das neue daran und schlösse mit ihm.
         if (ImGui.Selectable(L.ChatRangeMenu))
             rangeRequested = true;
@@ -567,7 +576,8 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (ImGui.Selectable(L.ClearChat))
         {
             chatLog.Clear();
-            conversations.Clear();
+            foreach (var open in conversations.Open.ToList())
+                Close(open);
         }
 
         if (ImGui.Selectable(L.CloseWindow))

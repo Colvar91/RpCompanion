@@ -50,6 +50,14 @@ public static class SendChannels
         return world is null || (world.Length > 0 && !world.Contains(' ')) ? (name, world) : null;
     }
 
+    /// <summary>
+    /// Zwei Flüsterbefehle für dieselbe Person, einmal mit und einmal ohne Welt: Aus einem Menü
+    /// des Spiels kennt man sie nicht immer.
+    /// </summary>
+    public static bool IsSamePerson(string command, string other) =>
+        TellTarget(command) is { } a && TellTarget(other) is { } b
+        && a.Name == b.Name && (a.World is null || b.World is null || a.World == b.World);
+
     public static string LabelFor(string command) => command switch
     {
         _ when IsTell(command) => L.PresetName(TabPreset.Tell),

@@ -12,7 +12,7 @@ namespace RpCompanion.Windows;
 
 /// <summary>
 /// Die Eingabezeile: Kanalwahl, mitfärbendes Textfeld und Byte-Zähler. Jedes Fenster hat
-/// seine eigene; durch Gesendetes blättert man in allen gemeinsam.
+/// seine eigene; was in einem Gespräch oder im Chat gesendet wurde, kennen sie alle.
 /// </summary>
 public sealed class ChatInputBar(
     ChatSender chatSender, Action saveConfiguration, InputCompletion completion, InputHistory history)
@@ -25,8 +25,12 @@ public sealed class ChatInputBar(
     // Höchstens so viele Zeilen und nie mehr als ein Drittel des Chatfensters.
     private const int PreviewLines = 7;
 
-    // Höhe der Vorschau in diesem Bild, berechnet in HeightFor.
+    // Wird es eng, bleiben vom Verlauf so viele Zeilen stehen.
+    private const int HistoryLines = 2;
+
+    // Höhe der Vorschau und der Fehlermeldung in diesem Bild, berechnet in HeightFor.
     private float previewHeight;
+    private float errorHeight;
     private (string Text, float Width, ImFontPtr Font, int Lines)? cachedLines;
 
     // Das Aufteilen langer Texte nur neu rechnen, wenn sich etwas geändert hat.
@@ -60,15 +64,29 @@ public sealed class ChatInputBar(
     private (string Text, string Draft, Task<string?> Result)? pendingSend;
     private bool focusRequested;
 
-    /// <summary>Platz, den der Bereich am unteren Fensterrand braucht.</summary>
-    public float HeightFor(ChatTab tab)
+    /// <summary>
+    /// Platz, den der Bereich am unteren Fensterrand braucht. In einem kleinen Fenster weicht
+    /// zuerst die Vorschau, dann wird die Fehlermeldung kürzer: Die Eingabe bleibt erreichbar.
+    /// </summary>
+    /// <param name="below">So viel Platz braucht das Fenster noch unter der Eingabe.</param>
+    public float HeightFor(ChatTab tab, float below = 0)
     {
-        previewHeight = ShowsPreview(tab) ? MeasurePreview(tab) : 0;
-        return ImGui.GetFrameHeightWithSpacing()
-            + (Theme.GameLook && !InWhisperWindow ? LabelGap + ImGui.GetTextLineHeight() - LabelOverlap : 0)
-            + ErrorHeight()
-            + (chatSender.IsSendingFor(this) ? ImGui.GetFrameHeightWithSpacing() : 0)
-            + (previewHeight > 0 ? previewHeight + ImGui.GetStyle().ItemSpacing.Y : 0);
+        var style = ImGui.GetStyle();
+        var line = ImGui.GetTextLineHeight();
+        var height = ImGui.GetFrameHeightWithSpacing()
+            + (Theme.GameLook && !InWhisperWindow ? LabelGap + line - LabelOverlap : 0)
+            + (chatSender.IsSendingFor(this) ? ImGui.GetFrameHeightWithSpacing() : 0);
+        var room = ImGui.GetContentRegionAvail().Y - below - height - HistoryLines * line - 2 * style.WindowPadding.Y;
+
+        errorHeight = Math.Min(FullErrorHeight(), Math.Max(line, room - style.ItemSpacing.Y));
+        if (errorHeight > 0)
+        {
+            height += errorHeight + style.ItemSpacing.Y;
+            room -= errorHeight + style.ItemSpacing.Y;
+        }
+
+        previewHeight = ShowsPreview(tab) ? MeasurePreview(tab, room - style.ItemSpacing.Y) : 0;
+        return height + (previewHeight > 0 ? previewHeight + style.ItemSpacing.Y : 0);
     }
 
     // Spiel-Look: Abstand des Kanalnamens zum Verlauf und wie weit er auf der Kante des Felds sitzt.
@@ -77,15 +95,15 @@ public sealed class ChatInputBar(
     private static float LabelOverlap => 3 * ImGuiHelpers.GlobalScale;
 
     // Umbrochen wie beim Zeichnen: In einem schmalen Chat braucht die Meldung zwei Zeilen.
-    private float ErrorHeight() => error is null
-        ? 0
-        : ImGui.CalcTextSize(error, false, ImGui.GetContentRegionAvail().X).Y + ImGui.GetStyle().ItemSpacing.Y;
+    private float FullErrorHeight() =>
+        error is null ? 0 : ImGui.CalcTextSize(error, false, ImGui.GetContentRegionAvail().X).Y;
 
     /// <summary>
     /// So hoch wie der Text, höchstens 7 Zeilen und ein Drittel des Fensters; mehr scrollt.
     /// In einem kleinen Chat bleibt so genug Platz für den Verlauf.
     /// </summary>
-    private float MeasurePreview(ChatTab tab)
+    /// <param name="available">So viel ist überhaupt frei; reicht es nicht, entfällt sie (0).</param>
+    private float MeasurePreview(ChatTab tab, float available)
     {
         var style = ImGui.GetStyle();
         var padding = PreviewPadding();
@@ -105,7 +123,10 @@ public sealed class ChatInputBar(
         var line = ImGui.GetTextLineHeight();
         var room = (int)(ImGui.GetWindowHeight() / 3 / line);
         var shown = Math.Clamp(known.Lines, 1, Math.Clamp(room, 2, PreviewLines));
-        return shown * line + 2 * padding.Y;
+        var fitting = Math.Min(shown, (int)((available - 2 * padding.Y) / line));
+
+        // Eine einzelne von mehreren Zeilen sagt nicht mehr als das Eingabefeld selbst.
+        return fitting >= Math.Min(shown, 2) ? fitting * line + 2 * padding.Y : 0;
     }
 
     // Im Spiel-Look steht die Vorschau in einem Fenster in einer eigenen Fläche wie der Verlauf.
@@ -161,9 +182,9 @@ public sealed class ChatInputBar(
         return requested;
     }
 
-    public string? OlderEntry() => history.Older(input);
+    public string? OlderEntry() => history.Older(input, draftKey);
 
-    public string? NewerEntry() => history.Newer();
+    public string? NewerEntry() => history.Newer(draftKey);
 
     /// <summary>Wohin Text in diesem Tab geht, für Menschen.</summary>
     public string TargetLabel(ChatTab tab)
@@ -190,7 +211,7 @@ public sealed class ChatInputBar(
 
         // Verdrängter Entwurf bleibt mit Pfeil hoch erreichbar.
         if (!combined.Contains(input, StringComparison.Ordinal))
-            history.Add(input);
+            history.Add(input, draftKey);
 
         input = combined;
         focusRequested = true;
@@ -200,15 +221,16 @@ public sealed class ChatInputBar(
     public void Select(ChatTab tab)
     {
         var key = KeyOf(tab);
-
-        // Wird die Welt erst später bekannt, ändert sich der Befehl: den Entwurf mitnehmen.
-        if (keyOfTab.TryGetValue(tab.Id, out var previous) && previous != key
-            && previous.Length > 0 && key.Length > 0)
+        if (!keyOfTab.TryGetValue(tab.Id, out var previous) || previous != key)
         {
-            Rekey(previous, key);
+            // Wird die Welt erst später bekannt, ändert sich der Befehl: den Entwurf mitnehmen.
+            if (previous is { Length: > 0 } && key.Length > 0)
+                Rekey(previous, key);
+
+            keyOfTab[tab.Id] = key;
+            Adopt(key, tab);
         }
 
-        keyOfTab[tab.Id] = key;
         if (key == draftKey)
             return;
 
@@ -232,13 +254,15 @@ public sealed class ChatInputBar(
         var key = keyOfTab.GetValueOrDefault(tab.Id, KeyOf(tab));
         keyOfTab.Remove(tab.Id);
         other.keyOfTab[tab.Id] = key;
+        Adopt(key, tab);
+        other.Adopt(key, tab);
 
         var draft = DraftOf(key);
         SetDraft(key, string.Empty);
         if (other.DraftOf(key).Length == 0)
             other.SetDraft(key, draft);
         else
-            history.Add(draft);
+            history.Add(draft, key);
 
         if (sentFrom == key && chatSender.Reassign(this, other))
             other.sentFrom = key;
@@ -250,15 +274,52 @@ public sealed class ChatInputBar(
             error = null;
     }
 
+    /// <summary>
+    /// Das Gespräch ist geschlossen. Sein Entwurf wartet weiter und geht auch dann an ein neues
+    /// Gespräch mit der Person, wenn ihre Welt erst inzwischen bekannt wurde.
+    /// </summary>
+    public void Forget(ChatTab tab) => keyOfTab.Remove(tab.Id);
+
+    /// <summary>Übernimmt, was aus einem früheren Gespräch mit derselben Person noch da ist.</summary>
+    private void Adopt(string key, ChatTab tab)
+    {
+        if (key.Length == 0)
+            return;
+
+        // Zwei Personen auf verschiedenen Welten können gleich heißen: Was zu einem anderen offenen
+        // Gespräch gehört oder nicht eindeutig ist, bleibt, wo es ist.
+        var left = parkedDrafts.Keys.Append(draftKey).Append(sentFrom).Append(pendingSend?.Draft ?? string.Empty)
+            .Where(other => other != key && SendChannels.IsSamePerson(other, key))
+            .Where(other => !keyOfTab.Any(known => known.Key != tab.Id && known.Value == other))
+            .Distinct()
+            .ToList();
+        if (left.Count == 1)
+            Rekey(left[0], key);
+    }
+
     private void Rekey(string from, string to)
     {
+        history.Rename(from, to);
+
+        // Liegt an beiden Stellen etwas, bleibt stehen, was man gerade sieht; das andere wartet
+        // im Eingabeverlauf.
+        var (keep, spare) = draftKey == from ? (DraftOf(from), DraftOf(to)) : (DraftOf(to), DraftOf(from));
+        parkedDrafts.Remove(from);
         if (draftKey == from)
+        {
+            parkedDrafts.Remove(to);
             draftKey = to;
-        else if (parkedDrafts.Remove(from, out var text))
-            parkedDrafts[to] = text;
+        }
+
+        SetDraft(to, keep.Length > 0 ? keep : spare);
+        if (keep.Length > 0 && spare.Length > 0)
+            history.Add(spare, to);
 
         if (sentFrom == from)
             sentFrom = to;
+
+        if (pendingSend is { } pending && pending.Draft == from)
+            pendingSend = pending with { Draft = to };
     }
 
     /// <summary>Beim Ausloggen: Ein anderer Charakter soll nichts davon sehen.</summary>
@@ -280,16 +341,11 @@ public sealed class ChatInputBar(
     {
         HandleSendResult();
 
-        if (ShowsPreview(tab))
+        if (previewHeight > 0 && ShowsPreview(tab))
             DrawPreview(tab);
 
         DrawProgress();
-
-        if (error is not null)
-        {
-            using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Error);
-            Theme.Wrapped(error);
-        }
+        DrawError();
 
         if (!InWhisperWindow)
             DrawChannelButton(tab);
@@ -436,6 +492,25 @@ public sealed class ChatInputBar(
             isEmote ? ChatColors.Speech : ChatColors.Emote);
     }
 
+    /// <summary>In einem kleinen Fenster passt nicht jede Meldung ganz hinein, dann scrollt sie.</summary>
+    private void DrawError()
+    {
+        if (error is null)
+            return;
+
+        using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Error);
+        if (errorHeight >= FullErrorHeight())
+        {
+            Theme.Wrapped(error);
+            return;
+        }
+
+        using var background = ImRaii.PushColor(ImGuiCol.ChildBg, Vector4.Zero);
+        using var child = ImRaii.Child("##error", new Vector2(0, errorHeight));
+        if (child.Success)
+            Theme.Wrapped(error);
+    }
+
     private void DrawProgress()
     {
         if (!chatSender.IsSendingFor(this))
@@ -472,6 +547,7 @@ public sealed class ChatInputBar(
         if (isTell)
             return;
 
+        using var spacing = Theme.PushMenuSpacing();
         using var popup = ImRaii.Popup("##channels");
         if (!popup.Success)
             return;
@@ -688,8 +764,8 @@ public sealed class ChatInputBar(
 
         var entry = data.EventKey switch
         {
-            ImGuiKey.UpArrow => history.Older(input),
-            ImGuiKey.DownArrow => history.Newer(),
+            ImGuiKey.UpArrow => OlderEntry(),
+            ImGuiKey.DownArrow => NewerEntry(),
             _ => null,
         };
 
@@ -758,8 +834,9 @@ public sealed class ChatInputBar(
         error = null;
         var message = SendChannels.Compose(input, tab.SendCommand);
 
-        // Geflüstertes samt Empfänger merken, damit es beim Zurückblättern privat bleibt.
-        history.Add(SendChannels.IsTell(tab.SendCommand) ? message : input);
+        // Geflüstertes ohne den Befehl davor: Es bleibt ohnehin im Verlauf dieses Gesprächs, und
+        // der Name stünde sonst beim Zurückblättern da, auch wenn Namen verborgen sind.
+        history.Add(input, draftKey);
 
         // Läuft noch ein Versand, wird dieser hier abgelehnt; ein Abbruch gehört dann zum alten.
         if (!chatSender.IsSendingFor(this))
@@ -789,7 +866,7 @@ public sealed class ChatInputBar(
             }
             else if (abort.Unsent.Length > 0)
             {
-                history.Add(abort.Unsent);
+                history.Add(abort.Unsent, sentFrom);
                 error = $"{abort.Reason} {L.UnsentInHistory}";
             }
         }
