@@ -14,6 +14,7 @@ public static class LocalizationTests
     {
         var before = L.Current;
         EveryTextExists();
+        EveryChannelCanBeWritten();
         TabNames();
         OldTabNames();
         L.Current = before;
@@ -53,6 +54,19 @@ public static class LocalizationTests
                 $"Kanalnamen in {language}",
                 SendChannels.All.All(channel => channel.Label.Length > 0 && channel.Label != channel.Command));
         }
+    }
+
+    /// <summary>In jeden Kanal, den man lesen kann, soll man auch schreiben können.</summary>
+    private static void EveryChannelCanBeWritten()
+    {
+        foreach (var command in SendChannels.All.Select(channel => channel.Command))
+        {
+            Check.True($"Kanal {command}: Chatbefehl", MessageSplitter.IsChatCommand(command));
+            Check.Equal($"Kanal {command}: wird geteilt", MessageSplitter.Split($"{command} {new string('a', 400)} {new string('b', 400)}").Error, null);
+        }
+
+        Check.Equal("Kanäle: keiner doppelt", SendChannels.All.DistinctBy(channel => channel.Command).Count(), SendChannels.All.Count);
+        Check.Equal("Kanäle: Zahl", SendChannels.All.Count, 25);
     }
 
     private static void TabNames()

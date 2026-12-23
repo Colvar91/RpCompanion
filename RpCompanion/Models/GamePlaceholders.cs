@@ -3,9 +3,6 @@ namespace RpCompanion.Models;
 /// <summary>Platzhalter wie &lt;item&gt;, die das Spiel beim Senden selbst ersetzt.</summary>
 public static class GamePlaceholders
 {
-    // Diese fügt das Spiel ein, wenn man etwas verlinkt.
-    private static readonly string[] Links = ["<item>", "<flag>", "<quest>", "<status>", "<pfinder>"];
-
     private static readonly HashSet<string> Names = new(StringComparer.OrdinalIgnoreCase)
     {
         "item", "flag", "quest", "status", "pfinder", "pos",
@@ -14,9 +11,6 @@ public static class GamePlaceholders
         "target", "focus", "mouse", "reply", "attack", "bind", "ignore",
         "hp", "hpp", "mp", "mpp", "job",
     };
-
-    public static bool ContainsLink(string text) =>
-        Links.Any(link => text.Contains(link, StringComparison.OrdinalIgnoreCase));
 
     /// <param name="name">Der Text zwischen den spitzen Klammern.</param>
     public static bool IsPlaceholder(string name) =>

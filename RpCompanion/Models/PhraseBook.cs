@@ -31,14 +31,14 @@ public sealed class PhraseBook
 
     public static readonly PhraseBook Empty = new([]);
 
-    private readonly IReadOnlyList<Phrase> phrases;
+    private readonly IReadOnlyList<(Phrase Phrase, Spelling Spelling)> phrases;
 
     // Gelesen wird beim Senden, geschrieben beim Aussuchen.
     private readonly ConcurrentDictionary<string, Phrase> byText = new(StringComparer.Ordinal);
 
     public PhraseBook(IReadOnlyList<Phrase> phrases)
     {
-        this.phrases = phrases;
+        this.phrases = [.. phrases.Select(phrase => (phrase, Spelling.Of(phrase.Text)))];
 
         // Gleiche Texte kommen vor (Kommandos mehrerer Jobs); der erste genügt.
         foreach (var phrase in phrases)
@@ -68,7 +68,8 @@ public sealed class PhraseBook
 
     /// <summary>
     /// Begriffe zu einem angefangenen Wort: zuerst, was so beginnt, dann was ein so
-    /// beginnendes Wort enthält; Sätze vor Namen, Kurzes vor Langem.
+    /// beginnendes Wort enthält; Sätze vor Namen, Kurzes vor Langem. Gleich geschriebene aus
+    /// verschiedenen Kategorien stehen beide da, denn in anderen Sprachen sind es zwei Wörter.
     /// </summary>
     public IReadOnlyList<Phrase> Find(string query, int limit)
     {
@@ -76,22 +77,24 @@ public sealed class PhraseBook
         if (query.Length == 0)
             return [];
 
+        var spelling = Spelling.Of(query);
         return
         [
             .. phrases
-                .Select(phrase => (Phrase: phrase, Rank: Rank(phrase, query)))
+                .Select(entry => (entry.Phrase, Rank: Rank(entry.Phrase, entry.Spelling, query, spelling)))
                 .Where(match => match.Rank < int.MaxValue)
                 .OrderBy(match => match.Rank)
                 .ThenBy(match => match.Phrase.IsSentence ? 0 : 1)
                 .ThenBy(match => match.Phrase.Text.Length)
                 .ThenBy(match => match.Phrase.Text, StringComparer.OrdinalIgnoreCase)
                 .Select(match => match.Phrase)
-                .DistinctBy(phrase => phrase.Text)
+                .DistinctBy(phrase => (phrase.Text, phrase.Category))
                 .Take(limit),
         ];
     }
 
-    private static int Rank(Phrase phrase, string query)
+    // Genau Getipptes vor dem, was nur ohne Apostroph oder Akzent passt.
+    private static int Rank(Phrase phrase, Spelling spelling, string query, Spelling searched)
     {
         if (phrase.Text.StartsWith(query, StringComparison.OrdinalIgnoreCase))
             return 0;
@@ -99,19 +102,59 @@ public sealed class PhraseBook
         if (phrase.Alias.StartsWith(query, StringComparison.OrdinalIgnoreCase))
             return 1;
 
-        // Ein einzelner Buchstabe träfe mitten im Text fast alles.
-        if (query.Length < 2)
-            return int.MaxValue;
+        if (HasWord(phrase.Text, query))
+            return 2;
 
-        for (var at = phrase.Text.IndexOf(query, StringComparison.OrdinalIgnoreCase);
-             at > 0;
-             at = phrase.Text.IndexOf(query, at + 1, StringComparison.OrdinalIgnoreCase))
+        if (searched.Joined.Length >= ShortestInside
+            && spelling.Joined.StartsWith(searched.Joined, StringComparison.OrdinalIgnoreCase))
         {
-            if (!char.IsLetterOrDigit(phrase.Text[at - 1]))
-                return 2;
+            return 3;
         }
 
-        return int.MaxValue;
+        return HasWord(spelling.Joined, searched.Joined) || HasWord(spelling.Plain, searched.Plain) ? 4 : int.MaxValue;
+    }
+
+    // Ein einzelner Buchstabe träfe mitten im Text fast alles.
+    private const int ShortestInside = 2;
+
+    /// <summary>Ob nach dem ersten noch ein Wort so beginnt.</summary>
+    private static bool HasWord(string text, string start)
+    {
+        if (start.Length < ShortestInside)
+            return false;
+
+        for (var at = text.IndexOf(start, StringComparison.OrdinalIgnoreCase);
+             at >= 0;
+             at = text.IndexOf(start, at + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            if (at > 0 && !char.IsLetterOrDigit(text[at - 1]))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Wie man beim Tippen gern schreibt: "foret" für "Forêt" und "mogry post" für "Mogry-Post".
+    /// Japanisch bleibt, wie es ist.
+    /// </summary>
+    /// <param name="Plain">Mit Apostroph, damit "elan" auch "d'Élan" findet.</param>
+    /// <param name="Joined">Ohne Apostroph, damit "uldah" auch "Ul'dah" findet.</param>
+    private sealed record Spelling(string Plain, string Joined)
+    {
+        public static Spelling Of(string text)
+        {
+            var result = new StringBuilder(text.Length);
+            foreach (var c in text.Normalize(NormalizationForm.FormD))
+            {
+                // Akzente stehen hier als eigene Zeichen hinter dem Buchstaben.
+                if (c is not (>= '\u0300' and <= '\u036F'))
+                    result.Append(c switch { '-' => ' ', '’' or '‘' or '`' or '´' => '\'', _ => c });
+            }
+
+            var plain = result.ToString().Normalize().Trim();
+            return new Spelling(plain, plain.Replace("'", string.Empty));
+        }
     }
 
     public static bool HasPhrase(string text) => text.Contains(Open) || text.Contains(Close);

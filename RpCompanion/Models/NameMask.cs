@@ -16,7 +16,7 @@ public sealed class NameMask
 
     private readonly Dictionary<string, string> pseudonyms = new(StringComparer.Ordinal);
 
-    // Vor- und Nachnamen, die im Text vorkommen können; null, wenn mehrdeutig.
+    // Vor- und Nachnamen, die im Text vorkommen können; null, wenn mehrere Personen so heißen.
     private readonly Dictionary<string, string?> parts = new(StringComparer.Ordinal);
     private readonly ConditionalWeakTable<ChatEntry, Masked> cache = new();
     private readonly Func<string> word;
@@ -117,7 +117,7 @@ public sealed class NameMask
 
     /// <summary>Der eigene Name, auch abgekürzt angezeigt ("A. Wind").</summary>
     private bool IsOwn(string name) =>
-        ownName is not null && (name == ownName || RpCompanion.Models.OwnName.Matches(name, ownName));
+        ownName is not null && (name == ownName || Models.OwnName.Matches(name, ownName));
 
     private void Know(ChatEntry entry)
     {
@@ -142,7 +142,6 @@ public sealed class NameMask
             if (part.Length < ShortestPart || own.Contains(part, StringComparer.Ordinal))
                 continue;
 
-            // Teilen sich zwei Personen einen Vornamen, bleibt er stehen.
             parts[part] = parts.TryGetValue(part, out var other) && other != name ? null : name;
         }
     }
@@ -172,7 +171,6 @@ public sealed class NameMask
         // Namen im Text: erst die vollen, dann Vor- und Nachnamen.
         var names = pseudonyms.Keys.Select(name => (Text: name, Owner: (string?)name))
             .Concat(parts.Select(pair => (Text: pair.Key, Owner: pair.Value)))
-            .Where(item => item.Owner is not null)
             .OrderByDescending(item => item.Text.Length);
 
         foreach (var (name, owner) in names)
@@ -188,8 +186,11 @@ public sealed class NameMask
                     || entry.Links.Any(link => link is not PlayerLink && at < link.End && end > link.Start))
                     continue;
 
+                // Heißen mehrere so, ist offen, wer gemeint ist: dann nur "Person".
+                var shown = owner is null ? word() : pseudonyms[owner];
+
                 // "Arias Hut" wird zu "Person A's Hut"; ein bloßes s läse sich dort falsch.
-                cuts.Add((at, length, length > name.Length ? $"{pseudonyms[owner!]}'s" : pseudonyms[owner!]));
+                cuts.Add((at, length, length > name.Length ? $"{shown}'s" : shown));
             }
         }
 

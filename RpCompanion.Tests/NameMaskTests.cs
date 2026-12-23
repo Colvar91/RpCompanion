@@ -117,10 +117,15 @@ public static class NameMaskTests
         var masked = mask.Apply(Say("Cem Hart", "Bobby und Bobs Hut, Bob's Stab, Bob!"), true);
         Check.Equal("Maske: nur ganze Wörter, auch im Genitiv", masked.Text, "Bobby und Person A's Hut, Person A's Stab, Person A!");
 
-        // Zwei Personen mit gleichem Vornamen: der Vorname allein ist nicht eindeutig.
+        // Zwei Personen mit gleichem Vornamen: Wer gemeint ist, bleibt offen, lesbar ist der Name nicht.
         mask.Apply(Say("Bob Hill", "hey"), true);
         var ambiguous = mask.Apply(Say("Cem Hart", "Bob, Stone, Hill!"), true);
-        Check.Equal("Maske: mehrdeutiger Vorname bleibt", ambiguous.Text, "Bob, Person A, Person C!");
+        Check.Equal("Maske: mehrdeutiger Vorname", ambiguous.Text, "Person, Person A, Person C!");
+        Check.Equal(
+            "Maske: mehrdeutiger Vorname im Genitiv", mask.Apply(Say("Cem Hart", "Bobs Hut"), true).Text, "Person's Hut");
+        Check.Equal(
+            "Maske: voller Name bleibt eindeutig", mask.Apply(Say("Cem Hart", "Bob Hill und Bob Stone"), true).Text,
+            "Person C und Person A");
 
         // Kurze Namen dürfen keine normalen Wörter treffen.
         mask.Apply(Say("Al Frost", "hm"), true);

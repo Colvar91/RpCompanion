@@ -263,7 +263,7 @@ public sealed class EditorWindow : ThemedWindow
     }
 
     private static Vector4 ColorFor(ChatTab tab, string draft) =>
-        HighlightSegmenter.Input(draft, tab.SendCommand == "/em").IsEmote ? ChatColors.Emote : ChatColors.Speech;
+        HighlightSegmenter.Input(draft, SendChannels.IsEmote(tab.SendCommand)).IsEmote ? ChatColors.Emote : ChatColors.Speech;
 
     /// <summary>Zeichnet Text und Cursor im selben Scrollbereich, in dem das Feld liegt.</summary>
     /// <param name="splitPoints">Wo die Teile nach dem ersten beginnen; der Umbruch ändert keine Stelle.</param>
@@ -286,7 +286,7 @@ public sealed class EditorWindow : ThemedWindow
             return;
 
         var (isEmote, segments) = HighlightSegmenter.Input(
-            wrapped, tab.SendCommand == "/em", tab.RpColors, ChatColors.QuotesEverywhere);
+            wrapped, SendChannels.IsEmote(tab.SendCommand), tab.RpColors, ChatColors.QuotesEverywhere);
         var normal = ImGui.GetColorU32(isEmote ? ChatColors.Emote : ChatColors.Speech);
         var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
 

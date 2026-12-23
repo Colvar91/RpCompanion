@@ -117,7 +117,6 @@ public sealed class TabsPage
     private void DrawList(SettingsUi ui, ChatTab selected)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var draw = ImGui.GetWindowDrawList();
         var tabs = configuration.Tabs;
         var margin = 4 * scale;
         var start = ImGui.GetCursorPos() + new Vector2(margin);

@@ -59,6 +59,36 @@ public static class CompletionTests
         Check.Equal("Wörterbuch: mitten im Wort nicht", Found("msa"), string.Empty);
         Check.Equal("Wörterbuch: leer", Found("  "), string.Empty);
         Check.Equal("Wörterbuch: Grenze", Book.Find("g", 1).Count, 1);
+
+        // Apostroph, Akzent und Bindestrich lässt man beim Tippen gern weg.
+        var places = new PhraseBook(
+        [
+            new Phrase(51, 40, "Ul'dah - Steppe", "Orte"),
+            new Phrase(51, 41, "Forêt d’Élan", "Orte"),
+            new Phrase(51, 42, "Mogry-Post", "Orte"),
+            new Phrase(51, 43, "ビギナー", "Orte"),
+            new Phrase(51, 44, "Udo", "Orte"),
+        ]);
+        string Place(string query) => string.Join("|", places.Find(query, 10).Select(phrase => phrase.Text));
+        Check.Equal("Wörterbuch: ohne Apostroph", Place("uldah"), "Ul'dah - Steppe");
+        Check.Equal("Wörterbuch: mit Apostroph", Place("ul'dah"), "Ul'dah - Steppe");
+        Check.Equal("Wörterbuch: anderer Apostroph", Place("ul’dah"), "Ul'dah - Steppe");
+        Check.Equal("Wörterbuch: ohne Akzent", Place("foret d'elan"), "Forêt d’Élan");
+        Check.Equal("Wörterbuch: ohne Akzent mittendrin", Place("elan"), "Forêt d’Élan");
+        Check.Equal("Wörterbuch: ohne Bindestrich", Place("mogry post"), "Mogry-Post");
+        Check.Equal("Wörterbuch: zweites Wort nach dem Bindestrich", Place("post"), "Mogry-Post");
+        Check.Equal("Wörterbuch: genau Getipptes zuerst", Place("u"), "Udo|Ul'dah - Steppe");
+        Check.Equal("Wörterbuch: Japanisch unverändert", Place("ヒキナ"), string.Empty);
+        Check.Equal("Wörterbuch: nur ein Apostroph", Place("'"), string.Empty);
+
+        // Gleich geschrieben, aber in anderen Sprachen nicht dasselbe: Die Kategorie zeigt, was gemeint ist.
+        var maps = new PhraseBook(
+        [
+            new Phrase(17, 5, "Karte", "System"), new Phrase(25, 9, "Karte", "Gold Saucer"), new Phrase(25, 10, "Karte", "Gold Saucer"),
+        ]);
+        Check.Equal(
+            "Wörterbuch: Gleiches aus zwei Kategorien",
+            string.Join("|", maps.Find("karte", 10).Select(phrase => $"{phrase.Category} {phrase.Key}")), "System 5|Gold Saucer 9");
     }
 
     private static string Hex(string text) => Convert.ToHexString(Book.Encode(text));

@@ -4,6 +4,7 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using RpCompanion.Localization;
+using RpCompanion.Models;
 
 namespace RpCompanion.Windows.Settings;
 
@@ -19,8 +20,8 @@ public static class LookPicker
     [
         (0.82f, () => ChatColors.Emote),
         (0.60f, () => ChatColors.Speech),
-        (0.74f, () => ChatColors.Get(Models.ChatColor.Party)),
-        (0.48f, () => ChatColors.Get(Models.ChatColor.Tell)),
+        (0.74f, () => ChatColors.Get(ChatColor.Party)),
+        (0.48f, () => ChatColors.Get(ChatColor.Tell)),
         (0.66f, () => ChatColors.Emote),
     ];
 
@@ -53,7 +54,7 @@ public static class LookPicker
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
             DrawTile(
-                ui, looks[i], tile, size, textHeight,
+                ui, looks[i], tile, size,
                 ui.Motion.To(ImGui.GetID("on"), looks[i] == current, 12f), ui.Motion.To(ImGui.GetID("hover"), hovered));
         }
 
@@ -61,8 +62,7 @@ public static class LookPicker
         return clicked;
     }
 
-    private static void DrawTile(
-        SettingsUi ui, Look look, Vector2 min, Vector2 size, float textHeight, float on, float hover)
+    private static void DrawTile(SettingsUi ui, Look look, Vector2 min, Vector2 size, float on, float hover)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var draw = ImGui.GetWindowDrawList();

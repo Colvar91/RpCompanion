@@ -222,7 +222,7 @@ public sealed class HistoryPane(
     }
 
     private LineHit DrawLine(ChatEntry entry, ChatTab tab) => ChatMessageRenderer.Draw(
-        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, tab.RpColors, Speaker?.Invoke(entry));
+        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, tab.RpColors, Speaker?.Invoke(entry));
 
     private int MarkerShape()
     {
@@ -323,15 +323,6 @@ public sealed class HistoryPane(
         draw.AddRectFilled(
             new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(Theme.Gold with { W = 0.12f }));
     }
-
-    private Vector4? ColorOf(ChatLink link) => link switch
-    {
-        ItemLink item => itemTooltip.ColorOf(item.ItemId, item.IsHq),
-        UrlLink => new Vector4(0.55f, 0.75f, 1f, 1f),
-        MapLink or PartyLink => Theme.Gold,
-        // Namen behalten die Farbe ihrer Zeile.
-        _ => null,
-    };
 
     // Ein weiter oben stehender Block kann den neuesten Teil enthalten.
     public long LatestId(IReadOnlyList<ChatEntry> entries)

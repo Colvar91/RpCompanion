@@ -80,7 +80,7 @@ public sealed unsafe class ChatActions(
     public void ShowPartyListing(PartyLink party) => Run(() =>
         AgentLookingForGroup.Instance()->OpenListing(party.ListingId));
 
-    public void OpenInBrowser(UrlLink link)
+    public static void OpenInBrowser(UrlLink link)
     {
         // Nur Webseiten, nie andere Protokolle.
         if (link.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
@@ -92,10 +92,7 @@ public sealed unsafe class ChatActions(
 
     private bool IsOnMyWorld(PlayerLink player) => objects.LocalPlayer?.CurrentWorld.RowId == player.WorldId;
 
-    // Welt 0: unbekannt, dann zählt der Name allein.
-    private IPlayerCharacter? Find(PlayerLink player) => objects.OfType<IPlayerCharacter>().FirstOrDefault(
-        character => (player.WorldId == 0 || character.HomeWorld.RowId == player.WorldId)
-            && character.Name.TextValue == player.Name);
+    private IPlayerCharacter? Find(PlayerLink player) => objects.FindPlayer(player.Name, player.WorldId);
 
     private bool Target(PlayerLink player)
     {

@@ -11,7 +11,8 @@ namespace RpCompanion.Services;
 /// Liest das Übersetzungswörterbuch und die Textbefehle aus den Spieldaten, in der Sprache des
 /// Spiels: In ihr versteht es die Befehle, und in ihr liest man selbst die Begriffe.
 /// </summary>
-public sealed class CompletionData(IDataManager data, ICommandManager commands, IPluginLog log)
+public sealed class CompletionData(
+    IDataManager data, ICommandManager commands, ISeStringEvaluator evaluator, IPluginLog log)
 {
     private volatile PhraseBook phrases = PhraseBook.Empty;
     private volatile IReadOnlyList<CommandEntry> gameCommands = [];
@@ -142,13 +143,13 @@ public sealed class CompletionData(IDataManager data, ICommandManager commands, 
             if (column < 0)
                 return [];
 
-            // Namen mit Beugungszeichen ("[a]") setzt nur das Spiel richtig zusammen.
             return
             [
                 .. sheet
                     .Where(row => ranges.Count == 0 || ranges.Any(range => row.RowId >= range.Item1 && row.RowId <= range.Item2))
                     .Select(row => (row.RowId, Text: row.ReadStringColumn(column).ExtractText().Trim()))
-                    .Where(entry => entry.Text.Length > 0 && !entry.Text.Contains('['))
+                    .Select(entry => entry with { Text = HasInflection(entry.Text) ? Inflect(group, entry.RowId) : entry.Text })
+                    .Where(entry => entry.Text.Length > 0 && !HasInflection(entry.Text))
                     .Select(entry => new Phrase(group, entry.RowId, entry.Text, category)),
             ];
         }
@@ -159,6 +160,9 @@ public sealed class CompletionData(IDataManager data, ICommandManager commands, 
             return [];
         }
 
+        // Im Deutschen stehen dort Platzhalter für die Endung, etwa "schwarz[a] Coeurl".
+        static bool HasInflection(string text) => text.Contains('[');
+
         static (uint, uint)? Range(string part)
         {
             var ends = part.Trim().Split('-');
@@ -166,6 +170,21 @@ public sealed class CompletionData(IDataManager data, ICommandManager commands, 
                 && uint.TryParse(ends[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var to)
                     ? (from, to)
                     : null;
+        }
+    }
+
+    /// <summary>Der Name, wie ihn das Spiel im Chat zusammensetzt, etwa "Schwarzer Coeurl".</summary>
+    private string Inflect(uint group, uint key)
+    {
+        try
+        {
+            return evaluator.EvaluateMacroString($"<fixed({group - 1},{key})>", language: data.Language).ExtractText().Trim();
+        }
+        catch (Exception ex)
+        {
+            // Dann fehlt nur dieser eine Name.
+            log.Debug(ex, $"Begriff {group}/{key} konnte nicht zusammengesetzt werden.");
+            return string.Empty;
         }
     }
 }

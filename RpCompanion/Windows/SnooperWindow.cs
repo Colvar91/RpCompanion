@@ -291,7 +291,7 @@ public sealed class SnooperWindow : ThemedWindow
             foreach (var entry in lines)
             {
                 ChatMessageRenderer.Draw(
-                    entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, rpColors);
+                    entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, rpColors);
             }
 
             ImGui.PopTextWrapPos();
@@ -387,7 +387,7 @@ public sealed class SnooperWindow : ThemedWindow
         foreach (var entry in lines)
         {
             var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, ColorOf, mask, rpColors);
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, rpColors);
             if (hit.Hovered || hit.Link is not null)
                 (hoveredEntry, hoveredLink) = (entry, hit.Link);
         }
@@ -424,12 +424,4 @@ public sealed class SnooperWindow : ThemedWindow
         var lines = (int)Math.Ceiling((characters * average + prefix) * 1.1f / usable);
         return childTop + lines * ImGui.GetTextLineHeight() + style.ItemSpacing.Y + style.WindowPadding.Y;
     }
-
-    private Vector4? ColorOf(ChatLink link) => link switch
-    {
-        ItemLink item => itemTooltip.ColorOf(item.ItemId, item.IsHq),
-        UrlLink => new Vector4(0.55f, 0.75f, 1f, 1f),
-        MapLink or PartyLink => Theme.Gold,
-        _ => null,
-    };
 }

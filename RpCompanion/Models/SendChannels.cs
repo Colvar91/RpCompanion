@@ -24,9 +24,14 @@ public static class SendChannels
         new("/p"),
         new("/a"),
         new("/fc"),
+        new("/pt"),
+        new("/b"),
         .. Enumerable.Range(1, 8).Select(i => new SendChannel($"/l{i}")),
         .. Enumerable.Range(1, 8).Select(i => new SendChannel($"/cwl{i}")),
     ];
+
+    /// <summary>Text ohne eigenen Befehl geht als Emote raus.</summary>
+    public static bool IsEmote(string command) => command == "/em";
 
     /// <summary>Ein Befehl, der an eine bestimmte Person flüstert.</summary>
     public static bool IsTell(string command) => command.StartsWith("/tell ", StringComparison.Ordinal);
@@ -68,6 +73,8 @@ public static class SendChannels
         "/p" => L.Party,
         "/a" => L.Alliance,
         "/fc" => L.FreeCompany,
+        "/pt" => L.PvpTeam,
+        "/b" => L.NoviceNetwork,
         _ when command.StartsWith("/cwl", StringComparison.Ordinal) && int.TryParse(command[4..], out var number)
             => L.CrossWorldLinkshell(number),
         _ when command.StartsWith("/l", StringComparison.Ordinal) && int.TryParse(command[2..], out var number)
@@ -95,6 +102,27 @@ public static class SendChannels
             char.IsWhiteSpace(c) || char.IsControl(c) || char.GetUnicodeCategory(c)
                 is UnicodeCategory.PrivateUse or UnicodeCategory.Format;
     }
+
+    /// <summary>
+    /// Flüstert man im Kanal des Spiels, steht der Name der Person darin. Heißt sie in der
+    /// Anzeige anders, gilt das auch hier, und die Welt dahinter fällt weg.
+    /// </summary>
+    /// <param name="tellName">An wen es geht; leer, wenn nicht geflüstert wird.</param>
+    public static string WithDisplayName(string label, string tellName, Func<string, string> displayName)
+    {
+        var at = tellName.Length == 0 ? -1 : label.IndexOf(tellName, StringComparison.Ordinal);
+        return at >= 0 && displayName(tellName) is var shown && shown != tellName ? label[..at] + shown : label;
+    }
+
+    /// <summary>
+    /// Der Text ohne den Befehl davor. Beginnt er selbst mit einem Befehl, bleibt beides stehen:
+    /// Er ginge sonst woandershin.
+    /// </summary>
+    public static string WithoutCommand(string text, string command) =>
+        command.Length > 0 && text.StartsWith($"{command} ", StringComparison.Ordinal)
+        && text[(command.Length + 1)..] is var rest && !rest.StartsWith('/')
+            ? rest
+            : text;
 
     /// <summary>Der tatsächlich zu sendende Text; eigene Befehle des Nutzers haben Vorrang.</summary>
     public static string Compose(string input, string tabCommand) =>

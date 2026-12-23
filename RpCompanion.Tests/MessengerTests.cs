@@ -24,6 +24,8 @@ public static class MessengerTests
         Recall();
         SamePerson();
         Aborts();
+        ChannelOfTheGame();
+        WithoutTheCommand();
     }
 
     private static ChatEntry Tell(long id, string name, bool own = false) =>
@@ -315,6 +317,34 @@ public static class MessengerTests
         }
     }
 
+    private static void ChannelOfTheGame()
+    {
+        static string Masked(string name) => name == "Kira Falke" ? "Person A" : name;
+        foreach (var (label, tellName, expected) in new[]
+        {
+            ("Kira Falke", "Kira Falke", "Person A"), (">> Kira Falke", "Kira Falke", ">> Person A"),
+            ("Kira FalkeOdin", "Kira Falke", "Person A"), ("Bo Stone", "Bo Stone", "Bo Stone"),
+            ("Bo StoneOdin", "Bo Stone", "Bo StoneOdin"), ("Sagen", "Kira Falke", "Sagen"), ("Sagen", "", "Sagen"), ("", "", ""),
+        })
+        {
+            Check.Equal($"Kanalname: '{label}'", SendChannels.WithDisplayName(label, tellName, Masked), expected);
+        }
+    }
+
+    private static void WithoutTheCommand()
+    {
+        foreach (var (text, command, expected) in new[]
+        {
+            ("/tell Bo Stone@Odin hallo", "/tell Bo Stone@Odin", "hallo"), ("/em winkt", "/em", "winkt"),
+            ("/tell Bo Stone@Odin /em winkt", "/tell Bo Stone@Odin", "/tell Bo Stone@Odin /em winkt"),
+            ("/tell Bo Stone@Odinson hallo", "/tell Bo Stone@Odin", "/tell Bo Stone@Odinson hallo"),
+            ("hallo", "", "hallo"), ("", "/em", ""), (" hallo", "", " hallo"),
+        })
+        {
+            Check.Equal($"Ohne Befehl: '{text}'", SendChannels.WithoutCommand(text, command), expected);
+        }
+    }
+
     private static void Aborts()
     {
         var (chat, window, sender) = Bars();
@@ -325,6 +355,28 @@ public static class MessengerTests
         Check.True("Abbruch: zieht mit um", sender.Reassign(window, chat) && sender.TakeAbort(window) is null);
         Check.Equal("Abbruch: kommt einmal an", sender.TakeAbort(chat)?.Unsent, "Rest");
         Check.True("Abbruch: danach ist er weg", sender.TakeAbort(chat) is null && !sender.Reassign(chat, window));
+
+        // Vom Rest eines abgebrochenen Tells kommt nur der Text zurück: An wen er geht, steht schon
+        // da, und der Name wäre sonst auch bei verborgenen Namen zu lesen.
+        var sentFrom = typeof(ChatInputBar).GetField("sentFrom", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var kira = new Conversation("Kira Falke", "Odin", 0).Tab;
+        foreach (var (unsent, expected) in new[]
+        {
+            ("/tell Kira Falke@Odin und der Rest", "und der Rest"),
+            ("/tell Kira Falke@Odin /em steht nicht am Anfang", "/tell Kira Falke@Odin /em steht nicht am Anfang"),
+            ("/em lächelt weiter", "/em lächelt weiter"),
+            ("/tell Bo Stone@Odin für Bo", "/tell Bo Stone@Odin für Bo"),
+        })
+        {
+            window.Reset();
+            window.Select(kira);
+            sentFrom.SetValue(window, kira.SendCommand);
+            pending.SetValue(sender, new SendAbort("Grund", unsent, window));
+            window.HandOver(kira, chat);
+            chat.Select(kira);
+            Check.Equal($"Abbruch: zurück kommt '{expected}'", chat.Draft, expected);
+            chat.Reset();
+        }
     }
 
     private static (ChatInputBar Chat, ChatInputBar Window, ChatSender Sender) Bars()

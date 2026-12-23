@@ -42,7 +42,7 @@ public static class MessageSplitter
     private static readonly HashSet<string> ChatCommands = new(
         [
             "/s", "/say", "/y", "/yell", "/sh", "/shout", "/p", "/party", "/a", "/alliance",
-            "/fc", "/freecompany", "/n", "/novice", "/beginner", "/pt", "/pvpteam", "/e", "/echo",
+            "/fc", "/freecompany", "/n", "/novice", "/b", "/beginner", "/pt", "/pvpteam", "/e", "/echo",
             "/em", "/emote", "/me",
             .. TellCommands,
             .. Enumerable.Range(1, 8).SelectMany(i => new[]

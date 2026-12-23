@@ -42,6 +42,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IGameConfig GameConfig { get; set; } = null!;
     [PluginService] private static IPartyList PartyList { get; set; } = null!;
     [PluginService] private static IPlayerState PlayerState { get; set; } = null!;
+    [PluginService] private static ISeStringEvaluator TextEvaluator { get; set; } = null!;
 
     private readonly Configuration configuration;
     private readonly CommandInfo chatCommandInfo;
@@ -90,7 +91,7 @@ public sealed class Plugin : IDalamudPlugin
             ChatGui, Log, configuration, OwnCharacter, archive, new SpeakerDistance(ObjectTable).Of);
         ForgetSavedHistory();
 
-        var completionData = new CompletionData(DataManager, CommandManager, Log);
+        var completionData = new CompletionData(DataManager, CommandManager, TextEvaluator, Log);
         completionData.Preload();
         chatSender = new ChatSender(
             Framework, ClientState, Log, () => completionData.Phrases,

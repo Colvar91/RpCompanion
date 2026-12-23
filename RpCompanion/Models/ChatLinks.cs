@@ -80,8 +80,7 @@ public static partial class ChatLinks
 
         foreach (Match match in Url().Matches(text))
         {
-            // Satzzeichen am Ende gehören zum Satz.
-            var address = match.Value.TrimEnd('.', ',', ';', ':', '!', '?', ')', ']', '"', '»', '“');
+            var address = TrimEnd(match.Value);
             var end = match.Index + address.Length;
             if (links.Any(link => match.Index < link.End && end > link.Start))
                 continue;
@@ -92,6 +91,30 @@ public static partial class ChatLinks
 
         all.Sort((a, b) => a.Start.CompareTo(b.Start));
         return all;
+    }
+
+    /// <summary>
+    /// Satzzeichen am Ende gehören zum Satz, Sternchen zur Handlung. Eine Klammer zählt nur dann
+    /// zur Adresse, wenn sie dort auch geöffnet wurde (".../wiki/Aria_(Lied)").
+    /// </summary>
+    private static string TrimEnd(string address)
+    {
+        const string marks = ".,;:!?…*\"'“”„‘’»«";
+        var end = address.Length;
+        while (end > 0 && address[end - 1] switch
+               {
+                   ')' => IsUnopened('(', ')'),
+                   ']' => IsUnopened('[', ']'),
+                   var last => marks.Contains(last),
+               })
+        {
+            end--;
+        }
+
+        return address[..end];
+
+        bool IsUnopened(char open, char close) =>
+            address.AsSpan(0, end).Count(close) > address.AsSpan(0, end).Count(open);
     }
 
     /// <summary>

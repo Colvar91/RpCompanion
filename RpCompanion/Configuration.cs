@@ -192,7 +192,7 @@ public sealed class Configuration : IPluginConfiguration
     }
 
     // Bis Version 5 standen Gehilfen, Gruppensuche und Co. zusammen unter "Übriges", Wecker und
-    // Neulingenhilfe unter "System". Was zu sehen war, bleibt es.
+    // Neulings-Chat unter "System". Was zu sehen war, bleibt es.
     private void SplitOtherMessages()
     {
         foreach (var channels in Tabs.Select(tab => tab.Channels))

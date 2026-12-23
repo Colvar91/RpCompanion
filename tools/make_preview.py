@@ -34,7 +34,7 @@ PAGE = Path(__file__).resolve().parent / "preview" / "index.html"
 OUTPUT = ROOT / "docs"
 VERSION = 1
 
-CARDS = ["hero", "write", "tells", "snooper", "range", "names", "party", "look",
+CARDS = ["hero", "write", "tells", "snooper", "range", "names", "look",
          "button-install", "button-discord", "button-kofi"]
 SCALE = 2      # für scharfe Schrift auf hochauflösenden Bildschirmen
 STEP = 50      # Millisekunden je Bild

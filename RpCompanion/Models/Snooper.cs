@@ -35,8 +35,8 @@ public sealed class Snooper
     public bool Shows(ChatEntry entry) =>
         Person is { } person
         && !entry.IsDivider
-        && ChatChannels.KindOf(entry.Type) is ChatChannelKind.Say or ChatChannelKind.Yell or ChatChannelKind.Shout
-            or ChatChannelKind.CustomEmote or ChatChannelKind.StandardEmote
-        && entry.SenderName == person.Name
-        && (person.World is null || entry.SenderWorld is null || entry.SenderWorld == person.World);
+        && ChatRange.AppliesTo(entry.Type)
+        && ChatRange.Speaker(entry) is { } speaker
+        && speaker.Name == person.Name
+        && (person.World is null || speaker.World is null || speaker.World == person.World);
 }

@@ -26,7 +26,7 @@ public static class ChatCategories
         ChatChannelKind.Echo => ChatCategory.System,
         _ when ChatChannels.IsGameMessage(type) => ChatCategory.System,
 
-        // Freie Gesellschaft, Neulingenhilfe und alle Kontaktkreise.
+        // Freie Gesellschaft, Neulings-Chat und alle Kontaktkreise.
         _ => ChatCategory.Community,
     };
 }

@@ -23,8 +23,6 @@ public static class InputAndColorTests
         Check.True("Link: <item> ist keine Handlung", !Highlighted("Schau mal: <item> schön, oder?"));
         Check.True("Link: <flag> und <t> auch nicht", !Highlighted("Treffen bei <flag>, <t> <se.3>"));
         Check.True("Link: echte Handlung bleibt", Highlighted("<item> <lächelt>"));
-        Check.True("Link: erkannt", GamePlaceholders.ContainsLink("hier <Item>"));
-        Check.True("Link: normaler Text nicht", !GamePlaceholders.ContainsLink("hallo <winkt>"));
         Check.Equal("Link: an leeren Entwurf", GamePlaceholders.Append("", "<item>"), "<item>");
         Check.Equal("Link: mit Abstand", GamePlaceholders.Append("Schau:", "<item>"), "Schau: <item>");
         Check.Equal("Link: Abstand nicht doppelt", GamePlaceholders.Append("Schau: ", "<item>"), "Schau: <item>");

@@ -31,11 +31,19 @@ public sealed unsafe class ChatSender : IDisposable
     private readonly IClientState clientState;
     private readonly IPluginLog log;
 
+    private readonly Func<PhraseBook> phrases;
+    private readonly Func<ContinuationMark> mark;
+    private readonly Func<float> pauseSeconds;
+
     private readonly Queue<OutgoingPart> queue = new();
+    private readonly PartPacing pacing = new(PartPacing.PauseOf(PartPacing.Default), Patience);
     private string queueCommand = string.Empty;
     private string queueChannel = string.Empty;
-    private readonly PartPacing pacing = new(PartPacing.PauseOf(PartPacing.Default), Patience);
     private OutgoingPart? lastSent;
+
+    // Der Name des Kanals und an wen man darin flüstert, wie sie zuletzt vom Spiel kamen.
+    private byte[] rawLabel = [];
+    private byte[] rawTellName = [];
 
     // Die Eingabe, deren langer Text gerade rausgeht.
     private object? owner;
@@ -51,10 +59,6 @@ public sealed unsafe class ChatSender : IDisposable
     private string lastSeenWhileWaiting = "nichts";
     private bool unrecognizedReported;
 
-    private readonly Func<PhraseBook> phrases;
-    private readonly Func<ContinuationMark> mark;
-    private readonly Func<float> pauseSeconds;
-
     /// <param name="phrases">Das Wörterbuch; leer, solange es noch geladen wird.</param>
     /// <param name="mark">Woran Leser ohne Plugin erkennen, dass noch ein Teil kommt.</param>
     /// <param name="pauseSeconds">Mindestpause zwischen zwei Teilen, siehe <see cref="PartPacing"/>.</param>
@@ -66,12 +70,12 @@ public sealed unsafe class ChatSender : IDisposable
         Func<ContinuationMark> mark,
         Func<float> pauseSeconds)
     {
-        this.phrases = phrases;
-        this.mark = mark;
-        this.pauseSeconds = pauseSeconds;
         this.framework = framework;
         this.clientState = clientState;
         this.log = log;
+        this.phrases = phrases;
+        this.mark = mark;
+        this.pauseSeconds = pauseSeconds;
 
         framework.Update += OnFrameworkUpdate;
     }
@@ -79,6 +83,8 @@ public sealed unsafe class ChatSender : IDisposable
     /// <summary>Name des Kanals, in den Text ohne Befehl gesendet wird.</summary>
     public string CurrentChannelLabel { get; private set; } = string.Empty;
 
+    /// <summary>Wem das Spiel zuletzt geflüstert hat; der Name steht dann auch im Namen des Kanals.</summary>
+    public string CurrentTellName { get; private set; } = string.Empty;
 
     /// <summary>Das gewählte Fortsetzungszeichen; ändert es sich, sehen die Teile anders aus.</summary>
     public ContinuationMark Mark => mark();
@@ -328,13 +334,23 @@ public sealed unsafe class ChatSender : IDisposable
 
     private void OnFrameworkUpdate(IFramework _)
     {
-        var agent = AgentChatLog.Instance();
-        CurrentChannelLabel = agent == null
-            ? string.Empty
-            : SendChannels.CleanLabel(SeString.Parse(agent->ChannelLabel.AsSpan()).TextValue);
-
+        ReadChannel();
         if (IsSending)
             SendNextPart();
+    }
+
+    private void ReadChannel()
+    {
+        var agent = AgentChatLog.Instance();
+        var label = agent == null ? default : agent->ChannelLabel.AsSpan();
+        var tellName = agent == null ? default : agent->TellPlayerName.AsSpan();
+        if (label.SequenceEqual(rawLabel) && tellName.SequenceEqual(rawTellName))
+            return;
+
+        rawLabel = label.ToArray();
+        rawTellName = tellName.ToArray();
+        CurrentChannelLabel = SendChannels.CleanLabel(SeString.Parse(rawLabel).TextValue);
+        CurrentTellName = SeString.Parse(rawTellName).TextValue;
     }
 
     private void SendNextPart()

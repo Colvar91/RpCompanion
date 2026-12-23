@@ -1,5 +1,4 @@
 using System.Numerics;
-using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Plugin.Services;
 using RpCompanion.Models;
 
@@ -20,11 +19,8 @@ public sealed class SpeakerDistance(IObjectTable objects)
             return null;
         }
 
-        // Welt 0: unbekannt, dann zählt der Name allein.
-        var character = objects.OfType<IPlayerCharacter>().FirstOrDefault(
-            character => character.Name.TextValue == speaker.Name
-                && (speaker.WorldId == 0 || character.HomeWorld.RowId == speaker.WorldId));
-
-        return character is null ? float.PositiveInfinity : Vector3.Distance(me.Position, character.Position);
+        return objects.FindPlayer(speaker.Name, speaker.WorldId) is { } character
+            ? Vector3.Distance(me.Position, character.Position)
+            : float.PositiveInfinity;
     }
 }

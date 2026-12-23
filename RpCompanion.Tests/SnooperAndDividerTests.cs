@@ -53,6 +53,17 @@ public static class SnooperAndDividerTests
 
         Check.True("Snooper: Emote", snooper.Shows(Entry(1, XivChatType.CustomEmote, "Aria Wind", "Shiva", "lächelt.")));
         Check.True("Snooper: Standard-Emote", snooper.Shows(Entry(2, XivChatType.StandardEmote, "Aria Wind", "Shiva", "Aria Wind winkt.")));
+        // Manche Versionen des Spiels nennen bei Emotes keinen Absender, der Name steht nur im Text.
+        var unsent = Entry(20, XivChatType.StandardEmote, string.Empty, null, "Aria Wind winkt Bo Stone zu.") with
+        {
+            Links = [new PlayerLink(0, 9, "Aria Wind", "Shiva", 7), new PlayerLink(16, 8, "Bo Stone", "Odin", 8)],
+        };
+        Check.True("Snooper: Emote ohne Absender", snooper.Shows(unsent));
+        Check.True("Snooper: ohne Absender nicht Gleichnamige anderer Welt", !snooper.Shows(
+            unsent with { Links = [new PlayerLink(0, 9, "Aria Wind", "Odin", 8)] }));
+        Check.True("Snooper: Angesprochene ist nicht, wer es tut", !snooper.Shows(
+            unsent with { Text = "Du winkst Aria Wind zu.", Links = [new PlayerLink(10, 9, "Aria Wind", "Shiva", 7)] }));
+
         Check.True("Snooper: Sagen", snooper.Shows(Entry(3, XivChatType.Say, "Aria Wind", "Shiva", "Hallo!")));
         Check.True("Snooper: Rufen", snooper.Shows(Entry(4, XivChatType.Yell, "Aria Wind", "Shiva", "Hey!")));
         Check.True("Snooper: ohne Welt im Chat", snooper.Shows(Entry(5, XivChatType.CustomEmote, "Aria Wind", null, "nickt.")));

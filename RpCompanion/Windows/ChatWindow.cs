@@ -13,6 +13,8 @@ namespace RpCompanion.Windows;
 /// <summary>Chatfenster mit eigenen Tabs, Optionsmenü und Eingabezeile.</summary>
 public sealed class ChatWindow : ThemedWindow, IChatInputHost
 {
+    private static readonly Vector2 SmallestSize = new(320, 200);
+
     private readonly ChatLogService chatLog;
     private readonly Configuration configuration;
     private readonly Action saveConfiguration;
@@ -43,6 +45,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     // Ob Geflüstertes im vorigen Bild im Messenger stand.
     private bool messenger;
+
+    // Die Reichweite, im Optionsmenü gewählt und im selben Bild noch außerhalb davon geöffnet.
+    private bool rangeRequested;
 
     private long lastDrawTick;
     private long lastTypingTick;
@@ -81,7 +86,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         history.Whisper = player => OpenWhisper(player.Name, player.World);
         history.Overlay = DrawGrip;
         Editor = new EditorWindow(
-            inputBar, () => configuration.UseWritingWindow, () => DrawConditions(), areas,
+            inputBar, () => configuration.UseWritingWindow, DrawConditions, areas,
             completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts)
         {
             CompactLook = () => configuration.CompactLook,
@@ -91,7 +96,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(320, 200),
+            MinimumSize = SmallestSize,
             MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
         };
 
@@ -400,7 +405,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private void DrawGrip()
     {
         if (Theme.GameLook && !configuration.LockWindow
-            && grip.Draw(DrawnPosition, DrawnSize, new Vector2(320, 200) * ImGuiHelpers.GlobalScale) is { } wanted)
+            && grip.Draw(DrawnPosition, DrawnSize, SmallestSize * ImGuiHelpers.GlobalScale) is { } wanted)
         {
             resize = wanted;
         }
@@ -583,9 +588,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (ImGui.Selectable(L.CloseWindow))
             IsOpen = false;
     }
-
-    // Im Optionsmenü gewählt, im selben Bild noch außerhalb davon geöffnet.
-    private bool rangeRequested;
 
     /// <summary>Kleines Fenster mit den Reglern der Reichweite; solange es offen ist, steht der Kreis.</summary>
     private void DrawRange()

@@ -65,7 +65,7 @@ public sealed class ChatMenu(
                 // Die ganze Adresse zeigen, bevor jemand sie öffnet.
                 ImGui.TextDisabled(url.Url);
                 if (ImGui.Selectable(L.OpenInBrowser))
-                    actions.OpenInBrowser(url);
+                    ChatActions.OpenInBrowser(url);
                 if (ImGui.Selectable(L.CopyAddress))
                     ImGui.SetClipboardText(url.Url);
                 break;

@@ -75,7 +75,7 @@ public enum ChatChannelKind
     Glamour,
     Alarm,
 
-    /// <summary>Hinweise der Neulingenhilfe, etwa wer sie betritt.</summary>
+    /// <summary>Hinweise zum Neulings-Chat, etwa wer ihn betritt.</summary>
     NoviceNotice,
 }
 

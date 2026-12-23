@@ -19,12 +19,7 @@
   --speech: rgb(247, 247, 247);
   --emote: rgb(255, 128, 64);
   --shout: rgb(255, 166, 102);
-  --party: rgb(115, 204, 242);
   --tell: rgb(255, 166, 204);
-  --damage: rgb(255, 140, 140);
-  --action: rgb(255, 235, 166);
-  --heal: rgb(140, 242, 140);
-  --buff: rgb(140, 217, 255);
   --parchment: rgb(250, 244, 232);
 }
 
@@ -91,11 +86,8 @@ body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var
 .line time { flex: none; width: 42px; color: var(--muted); font-size: 13.5px; font-weight: 400; }
 .line .mark { position: absolute; left: 3px; right: 3px; top: 0; bottom: 0; background: rgba(232, 196, 120, .20); border-left: 3px solid var(--gold); border-radius: 1px; }
 .line p { position: relative; flex: 1; }
-.line.divider p { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 14px; white-space: nowrap; }
-.line.divider p::before, .line.divider p::after { content: ""; flex: 1; height: 1px; background: rgba(232, 196, 120, .4); }
 .s { color: var(--speech); } .o { color: var(--emote); }
-.shout { color: var(--shout); } .party { color: var(--party); } .tellc { color: var(--tell); }
-.action { color: var(--action); } .damage { color: var(--damage); } .heal { color: var(--heal); } .buff { color: var(--buff); }
+.shout { color: var(--shout); } .tellc { color: var(--tell); }
 .swapped { border-radius: 4px; }
 
 .input { flex: none; display: flex; gap: 7px; height: 30px; margin: 0 8px 8px; line-height: 29px; }

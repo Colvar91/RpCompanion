@@ -33,8 +33,6 @@ public sealed record CommandEntry(IReadOnlyList<string> Names, string Descriptio
 /// <summary>Sucht Befehle zu dem, was schon getippt ist.</summary>
 public sealed class CommandList(IReadOnlyList<CommandEntry> commands)
 {
-    public static readonly CommandList Empty = new([]);
-
     /// <returns>Der Befehl und die Schreibweise, die zum Getippten passt.</returns>
     public IReadOnlyList<(CommandEntry Entry, string Name)> Find(string prefix, int limit) =>
     [

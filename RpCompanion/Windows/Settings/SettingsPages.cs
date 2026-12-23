@@ -1,6 +1,7 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
@@ -344,7 +345,7 @@ public sealed class SettingsPages(
         if (copied > 0.01f)
         {
             var middle = (ImGui.GetItemRectMin().Y + place.Y) / 2;
-            var left = place.X + 16 * Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            var left = place.X + 16 * ImGuiHelpers.GlobalScale;
             SettingsUi.Icon(new Vector2(left, middle), FontAwesomeIcon.Check, Theme.Gold with { W = copied });
             SettingsUi.Text(
                 new Vector2(left + ImGui.GetTextLineHeight() * 0.8f, middle - ImGui.GetTextLineHeight() / 2),

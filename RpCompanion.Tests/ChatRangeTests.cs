@@ -57,13 +57,13 @@ public static class ChatRangeTests
     private static void Speaker()
     {
         var say = Say(null) with { SenderWorldId = 21 };
-        Check.Equal("Sprecher: Absender", ChatRange.Speaker(say), ("Bo Stone", 21u));
+        Check.Equal("Sprecher: Absender", ChatRange.Speaker(say), ("Bo Stone", say.SenderWorld, 21u));
 
         var emote = new ChatEntry(1, DateTime.Now, XivChatType.StandardEmote, string.Empty, null, "Aria Wind winkt Bo Stone zu.")
         {
             Links = [new PlayerLink(0, 9, "Aria Wind", "Shiva", 7), new PlayerLink(15, 8, "Bo Stone", "Shiva", 7)],
         };
-        Check.Equal("Sprecher: Emote ohne Absender, Name vorne", ChatRange.Speaker(emote), ("Aria Wind", 7u));
+        Check.Equal("Sprecher: Emote ohne Absender, Name vorne", ChatRange.Speaker(emote), ("Aria Wind", "Shiva", 7u));
 
         var own = emote with { Text = "Du winkst Bo Stone zu.", Links = [new PlayerLink(10, 8, "Bo Stone", "Shiva", 7)] };
         Check.Equal("Sprecher: die Angesprochene zählt nicht", ChatRange.Speaker(own), null);

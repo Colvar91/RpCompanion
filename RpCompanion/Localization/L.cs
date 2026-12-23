@@ -51,6 +51,8 @@ public static class L
     public static string CloseWindow => T(
         "Fenster schließen (/rpchat)", "Close window (/rpchat)", "Fermer la fenêtre (/rpchat)", "ウィンドウを閉じる (/rpchat)");
 
+    public static string OptionsButton => T("Optionen", "Options", "Options", "オプション");
+
     public static string Unread(int count) => T(
         $"{count} ungelesen", $"{count} unread", $"{count} non lu(s)", $"未読 {count}件");
 
@@ -101,7 +103,7 @@ public static class L
         "Messenger ausschalten", "Turn off the messenger", "Désactiver la messagerie", "メッセンジャーをオフにする");
 
     public static string NoConversations => T(
-        "Noch keine Gespräche. Rechtsklick auf einen Namen im Chat, dann „Flüstern“.",
+        "Noch keine Gespräche. Rechtsklick auf einen Namen im Chat, dann \"Flüstern\".",
         "No conversations yet. Right-click a name in the chat, then \"Tell\".",
         "Aucune conversation. Clic droit sur un nom dans le chat, puis « Privé ».",
         "会話はまだありません。チャットの名前を右クリックして「Tell」を選んでください。");
@@ -398,10 +400,10 @@ public static class L
         "Écrire dans une fenêtre à part", "入力用のウィンドウを開く");
 
     public static string UseWritingWindowHint => T(
-        "Groß und frei verschiebbar, gut für lange Emotes.",
-        "Large and free to move, good for long emotes.",
-        "Grande et déplaçable, idéale pour les longs emotes.",
-        "大きく、自由に動かせます。長いエモートに便利です。");
+        "Groß und frei verschiebbar, gut für lange Emotes. Gilt nicht im Messenger.",
+        "Large and free to move, good for long emotes. Not used in the messenger.",
+        "Grande et déplaçable, idéale pour les longs emotes. Sans effet dans la messagerie.",
+        "大きく、自由に動かせます。長いエモートに便利です。メッセンジャーでは使われません。");
 
     public static string ShowCommandHelp => T(
         "Beim Tippen von Befehlen (/) Vorschläge und Erklärung zeigen",
@@ -734,7 +736,6 @@ public static class L
         "Plus de déplacement ni de redimensionnement accidentel.",
         "うっかり移動したりサイズを変えたりしません。");
 
-
     public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
 
     public static string MessagesInMemory => T(
@@ -889,8 +890,8 @@ public static class L
     public static string AllOfThem => T("Alle", "All", "Tous", "すべて");
 
     public static string LinkshellColorsHint => T(
-        "„Alle“ gilt für jeden Kontaktkreis, der keine eigene Farbe hat.",
-        "“All” applies to every linkshell without its own colour.",
+        "\"Alle\" gilt für jeden Kontaktkreis, der keine eigene Farbe hat.",
+        "\"All\" applies to every linkshell without its own colour.",
         "« Tous » s'applique à chaque linkshell sans couleur propre.",
         "「すべて」は、専用の色がないリンクシェルに使われます。");
 
@@ -1025,7 +1026,7 @@ public static class L
         "Freie Gesellschaft", "Free Company", "Compagnie libre", "フリーカンパニー");
 
     public static string NoviceNetwork => T(
-        "Neulingenhilfe", "Novice Network", "Réseau des novices", "ビギナーチャンネル");
+        "Neulings-Chat", "Novice Network", "Réseau des novices", "ビギナーチャンネル");
 
     public static string Linkshells => T("Kontaktkreise", "Linkshells", "Linkshells", "リンクシェル");
 
@@ -1033,10 +1034,10 @@ public static class L
         $"Kontaktkreis {number}", $"Linkshell {number}", $"Linkshell {number}", $"リンクシェル{number}");
 
     public static string CrossWorldLinkshells => T(
-        "Weltübergreifende Kontaktkreise", "Cross-world Linkshells", "Linkshells inter-Monde", "クロスワールドリンクシェル");
+        "Welten-Kontaktkreise", "Cross-world Linkshells", "Linkshells inter-Monde", "クロスワールドリンクシェル");
 
     public static string CrossWorldLinkshell(int number) => T(
-        $"Weltübergr. Kontaktkreis {number}", $"Cross-world Linkshell {number}", $"Linkshell inter-Monde {number}", $"CWLS{number}");
+        $"Welten-Kontaktkreis {number}", $"Cross-world Linkshell {number}", $"Linkshell inter-Monde {number}", $"CWLS{number}");
 
     public static string Echo => T("Echo", "Echo", "Écho", "エコー");
 
@@ -1076,7 +1077,7 @@ public static class L
     public static string AlarmMessages => T("Wecker", "Alarms", "Alarmes", "アラーム");
 
     public static string NoviceNotices => T(
-        "Neulingenhilfe: Hinweise", "Novice Network notices", "Réseau des novices : annonces", "ビギナーチャンネルのお知らせ");
+        "Neulings-Chat: Hinweise", "Novice Network notices", "Réseau des novices : annonces", "ビギナーチャンネルのお知らせ");
 
     public static string OtherMessages => T("Alles andere", "Everything else", "Tout le reste", "上記以外");
 

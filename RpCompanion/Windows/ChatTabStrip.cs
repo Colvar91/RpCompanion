@@ -103,7 +103,7 @@ public static class ChatTabStrip
             result = result with { SnooperToggled = true };
 
         ImGui.SameLine(0, gap);
-        if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, null))
+        if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, L.OptionsButton))
             result = result with { SettingsRequested = true };
 
         // Im Spiel-Look steht die Leiste ganz unten, darunter kommt nichts mehr.

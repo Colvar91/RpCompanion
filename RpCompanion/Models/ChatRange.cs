@@ -28,14 +28,14 @@ public static class ChatRange
     /// Wer gesprochen hat. Bei Emotes des Spiels steht der Name mancher Versionen nur im Text,
     /// dann als Link ganz vorne; "Du winkst Aria zu" nennt dagegen nur die Angesprochene.
     /// </summary>
-    public static (string Name, uint WorldId)? Speaker(ChatEntry entry)
+    public static (string Name, string? World, uint WorldId)? Speaker(ChatEntry entry)
     {
         if (entry.SenderName.Length > 0)
-            return (entry.SenderName, entry.SenderWorldId);
+            return (entry.SenderName, entry.SenderWorld, entry.SenderWorldId);
 
         return entry.Type == XivChatType.StandardEmote
             && entry.Links.OfType<PlayerLink>().FirstOrDefault() is { Start: 0 } first
-                ? (first.Name, first.WorldId)
+                ? (first.Name, first.World, first.WorldId)
                 : null;
     }
 

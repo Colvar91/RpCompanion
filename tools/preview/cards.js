@@ -15,8 +15,6 @@ const CARDS = {
     text: "Only see chat from nearby, 2 to 50 yalms." },
   names: { size: HALF, build: hiddenNames, tint: "#9d7bff", title: "Ready for screenshots",
     text: "One click gives everyone a stand-in name." },
-  party: { size: HALF, build: party, tint: "#5fb8f0", title: "Party and combat",
-    text: "A line for every new duty, a battle log in colour." },
   look: { size: [FULL, 452], build: look, tint: "#7d6bd6", title: "Feels like home",
     text: "RP Companion’s own night blue, or a look just like the game’s chat." },
   "button-install": { size: [190, 50], build: button("install", "Install", "main") },
@@ -449,32 +447,6 @@ function hiddenNames(stage, tl) {
   tl.hide(finder, at + 2900, 300);
 
   tl.hide(masked, 9200, 260).show(lines, 9200, 260).hide(badge, 9200, 260);
-}
-
-// --- Gruppe und Kampf ----------------------------------------------------------------
-
-function party(stage, tl) {
-  tl.duration = 10400;
-  tl.poster = 7600;
-  const { lines } = chat(stage, BOX, { active: "All", channel: '<span class="party">Party</span>' });
-  const old = [line("20:41", "@Cira Moss@: One more round, then we go?", "party"), line("20:42", "@Bo Berg@: One more round.", "party")];
-  lines.append(...old);
-  const log = [
-    [700, "21:02", "New duty: The Sunken Vault · New party", "divider"],
-    [1800, "21:02", "@Cira Moss@: Ready when you are!", "party"],
-    [2900, "21:03", "You use Ember Lance.", "action"],
-    [3400, "21:03", "The Stone Warden takes 12,480 damage.", "damage"],
-    [4200, "21:03", "You take 8,315 damage.", "damage"],
-    [5000, "21:03", "Cira Moss recovers 6,210 HP.", "heal"],
-    [5700, "21:03", "You gain the effect of Quickening.", "buff"],
-  ].map(([at, time, text, kind]) => arrive(tl, lines.appendChild(line(time, text, kind)), at, 300));
-  const mark = el("div", "mark");
-  log[0].firstChild.prepend(mark);
-  mark.style.opacity = 0;
-  tl.to(mark, 800, 1100, { opacity: 1 }, { opacity: 0 }, "ease-in");
-  tl.hide(lines, 9500, 300);
-  for (const node of log) tl.to(node, 9850, 1, {}, { height: "0px" });
-  tl.show(lines, 9950, 300);
 }
 
 // --- Aussehen -----------------------------------------------------------------------

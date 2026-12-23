@@ -77,12 +77,19 @@ public static class LinkAndConversationTests
 
         Check.Equal("Webadresse: mit Protokoll", Urls("siehe https://a.example/x?y=1."), "https://a.example/x?y=1");
         Check.Equal("Webadresse: ohne Protokoll", Urls("mein aria.carrd.co!"), "https://aria.carrd.co");
+
+        // Klammern gehören dazu, wenn sie in der Adresse geöffnet wurden.
+        Check.Equal("Webadresse: mit Klammern", Urls("https://a.example/wiki/Aria_(Lied)"), "https://a.example/wiki/Aria_(Lied)");
+        Check.Equal("Webadresse: in Klammern", Urls("(siehe https://a.example/x)."), "https://a.example/x");
+        Check.Equal("Webadresse: beides", Urls("(https://a.example/Aria_(Lied))"), "https://a.example/Aria_(Lied)");
+        foreach (var around in new[] { "*zeigt {0}*", "*zeigt {0}.*", "„{0}“", "“{0}”", "'{0}'", "‚{0}‘", "«{0}»", "[{0}]", "{0}…", "**{0}**" })
+            Check.Equal($"Webadresse: in {around}", Urls(string.Format(around, "https://a.example/x")), "https://a.example/x");
         Check.Equal("Webadresse: mit Pfad", Urls("(discord.gg/abc)"), "https://discord.gg/abc");
         Check.Equal("Webadresse: normaler Text nicht", Urls("Ende.Anfang, z.B. 2.5 und a@b.de"), "");
         Check.Equal("Webadresse: hinter Japanisch", Urls("詳細はhttps://a.example/x見てね。"), "https://a.example/x");
         Check.Equal("Webadresse: ohne Protokoll in Japanisch", Urls("詳細はaria.carrd.coまで"), "https://aria.carrd.co");
         Check.Equal("Webadresse: japanische Satzzeichen", Urls("「https://a.example/x」、https://b.example。"), "https://a.example/x https://b.example");
-        Check.Equal("Webadresse: japanischer Pfad bleibt", Urls("https://ja.example/wiki/エオルゼア_(地名) だよ"), "https://ja.example/wiki/エオルゼア_(地名");
+        Check.Equal("Webadresse: japanischer Pfad bleibt", Urls("https://ja.example/wiki/エオルゼア_(地名) だよ"), "https://ja.example/wiki/エオルゼア_(地名)");
         Check.Equal("Webadresse: japanische Domain bleibt", Urls("https://例え.example/テスト"), "https://例え.example/テスト");
         Check.Equal("Webadresse: Umlaute bleiben", Urls("https://müller.example/straße"), "https://müller.example/straße");
         Check.Equal(

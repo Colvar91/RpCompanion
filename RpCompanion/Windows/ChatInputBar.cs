@@ -192,9 +192,15 @@ public sealed class ChatInputBar(
         if (SendChannels.IsTell(tab.SendCommand))
             return L.WhisperHint(DisplayName(tab.Name));
 
+        return ChannelLabel(tab);
+    }
+
+    /// <summary>Der Kanal des Tabs, ohne eigenen der des Spiels.</summary>
+    private string ChannelLabel(ChatTab tab)
+    {
         var label = tab.SendCommand.Length > 0
             ? SendChannels.LabelFor(tab.SendCommand)
-            : chatSender.CurrentChannelLabel;
+            : SendChannels.WithDisplayName(chatSender.CurrentChannelLabel, chatSender.CurrentTellName, DisplayName);
         return label.Length > 0 ? label : L.Channel;
     }
 
@@ -495,7 +501,9 @@ public sealed class ChatInputBar(
     /// <summary>In einem kleinen Fenster passt nicht jede Meldung ganz hinein, dann scrollt sie.</summary>
     private void DrawError()
     {
-        if (error is null)
+        // Kam sie erst in diesem Bild, ist noch kein Platz für sie eingeplant: Sie schöbe die
+        // Eingabe kurz aus dem Fenster und steht deshalb ab dem nächsten da.
+        if (error is null || errorHeight <= 0)
             return;
 
         using var color = ImRaii.PushColor(ImGuiCol.Text, ChatColors.Error);
@@ -531,11 +539,7 @@ public sealed class ChatInputBar(
     {
         var isTell = SendChannels.IsTell(tab.SendCommand);
         var isFixed = tab.SendCommand.Length > 0;
-        var label = isFixed ? SendChannels.LabelFor(tab.SendCommand) : chatSender.CurrentChannelLabel;
-        if (label.Length == 0)
-            label = L.Channel;
-
-        if (ChannelButton(tab, label, isTell))
+        if (ChannelButton(tab, ChannelLabel(tab), isTell))
         {
             // Im Gespräch steht der Empfänger fest.
             if (isTell)
@@ -647,7 +651,7 @@ public sealed class ChatInputBar(
     /// <returns>true, wenn die Eingabe mit Enter abgeschlossen wurde.</returns>
     private bool DrawHighlightedInput(ChatTab tab)
     {
-        var emoteByDefault = tab.SendCommand == "/em";
+        var emoteByDefault = SendChannels.IsEmote(tab.SendCommand);
         var before = input;
 
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
@@ -858,15 +862,19 @@ public sealed class ChatInputBar(
         {
             error = abort.Reason;
 
+            // Beim Flüstern ohne den Befehl davor: An wen es geht, steht schon da, und der Name
+            // wäre sonst auch bei verborgenen Namen zu lesen.
+            var unsent = SendChannels.WithoutCommand(abort.Unsent, sentFrom);
+
             // Den Rest zurückgeben, aber nichts überschreiben, was inzwischen getippt wurde:
             // Dann wartet er im Eingabeverlauf.
             if (DraftOf(sentFrom).Length == 0)
             {
-                SetDraft(sentFrom, abort.Unsent);
+                SetDraft(sentFrom, unsent);
             }
-            else if (abort.Unsent.Length > 0)
+            else if (unsent.Length > 0)
             {
-                history.Add(abort.Unsent, sentFrom);
+                history.Add(unsent, sentFrom);
                 error = $"{abort.Reason} {L.UnsentInHistory}";
             }
         }

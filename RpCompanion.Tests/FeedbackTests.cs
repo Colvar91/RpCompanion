@@ -86,7 +86,7 @@ public static class FeedbackTests
         Case("Nachrichtenbuch", 79, ChatChannelKind.MessageBook);
         Case("Projektion", 54, ChatChannelKind.Glamour);
         Case("Wecker", 55, ChatChannelKind.Alarm);
-        Case("Neulingenhilfe", 75, ChatChannelKind.NoviceNotice);
+        Case("Neulings-Chat", 75, ChatChannelKind.NoviceNotice);
         Case("Unbekanntes", 120, ChatChannelKind.Other);
 
         // In den oberen Bits steht, wen es betrifft.
@@ -161,7 +161,7 @@ public static class FeedbackTests
 
         // Bis 0.5.22.0: Wer "Übriges" abgewählt hatte, bekommt nichts davon zurück.
         var recent = Load("{\"Version\":5,\"Tabs\":[{\"Name\":\"A\",\"Channels\":[0,28,31]},{\"Name\":\"B\",\"Channels\":[30]},{\"Name\":\"C\",\"Channels\":[0,34]}]}");
-        Check.True("Umstellung 6: Wecker und Neulingenhilfe kommen von System", recent.Tabs[0].Channels.SetEquals(
+        Check.True("Umstellung 6: Wecker und Neulings-Chat kommen von System", recent.Tabs[0].Channels.SetEquals(
             [ChatChannelKind.Say, ChatChannelKind.System, ChatChannelKind.Error, ChatChannelKind.Alarm, ChatChannelKind.NoviceNotice]));
         Check.True("Umstellung 6: der Rest kommt von Übriges", recent.Tabs[1].Channels.SetEquals(
             [

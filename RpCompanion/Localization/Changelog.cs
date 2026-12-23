@@ -22,6 +22,37 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.24.2", new DateOnly(2026, 12, 23),
+            new Change(
+                "Neu: In den Neulings-Chat und das PvP-Team kann man jetzt auch über die Kanalwahl und eigene Tabs schreiben. Bisher ging das nur mit dem Befehl.",
+                "New: you can now write to the Novice Network and your PvP team from the channel menu and your own tabs. Until now that needed the command.",
+                "Nouveau : le réseau des novices et l'équipe JcJ se choisissent aussi dans le menu des canaux et dans vos onglets. Il fallait jusqu'ici la commande.",
+                "新機能：ビギナーチャンネルとPvPチームにも、チャンネル選択や自分のタブから発言できます。これまではコマンドが必要でした。"),
+            new Change(
+                "Übersetzbare Begriffe findet man auch ohne Apostroph, Akzent und Bindestrich, etwa \"uldah\". Gibt es ein Wort in mehreren Kategorien, stehen alle zur Wahl, und im Deutschen sind die übrigen Begleiter dabei.",
+                "Auto-translate phrases are also found without apostrophes, accents and hyphens, such as \"uldah\". A word that exists in several categories is now listed for each of them.",
+                "Les expressions traduites se trouvent aussi sans apostrophe, accent ni trait d'union, par exemple « uldah ». Un mot présent dans plusieurs catégories est désormais proposé pour chacune.",
+                "定型文は、アポストロフィやアクセント記号、ハイフンなしでも見つかります（例：「uldah」）。複数のカテゴリにある言葉は、それぞれ選べるようになりました。"),
+            new Change(
+                "Behoben: Verborgene Namen waren an drei Stellen noch lesbar: im zurückgegebenen Rest eines abgebrochenen langen Flüsterns, neben der Eingabe, wenn der Kanal des Spiels auf Flüstern steht, und bei Vor- oder Nachnamen, die mehrere Personen teilen.",
+                "Fixed: hidden names could still be read in three places: in the returned rest of a cancelled long tell, next to the input while the game's channel is set to a tell, and for first or last names shared by several people.",
+                "Corrigé : les noms masqués restaient lisibles à trois endroits : dans le reste d'un long message privé annulé, à côté de la saisie quand le canal du jeu est un message privé, et pour les prénoms ou noms portés par plusieurs personnes.",
+                "修正：隠した名前が3か所で読めてしまう問題。中止した長いTellの残り、ゲームのチャンネルがTellのときの入力欄の横、複数の人に共通する名や姓。"),
+            new Change(
+                "Behoben: Webadressen in Sternchen oder Anführungszeichen führten ins Leere, und bei Adressen mit Klammern fehlte die letzte.",
+                "Fixed: web addresses inside asterisks or quotation marks led nowhere, and addresses with brackets lost the last one.",
+                "Corrigé : les adresses web entre astérisques ou guillemets ne menaient nulle part, et celles avec parenthèses perdaient la dernière.",
+                "修正：アスタリスクや引用符で囲まれたURLが正しく開かない問題と、括弧を含むURLの最後の括弧が欠ける問題。"),
+            new Change(
+                "Behoben: Eine neue Fehlermeldung ließ die Eingabe kurz springen, und der Snooper zeigt Spiel-Emotes auch dann, wenn das Spiel keinen Absender nennt.",
+                "Fixed: a new error message made the input jump for a moment, and the snooper also shows game emotes when the game names no sender.",
+                "Corrigé : un nouveau message d'erreur faisait sauter la saisie un instant, et l'espion affiche aussi les emotes du jeu sans expéditeur.",
+                "修正：エラーメッセージが出た瞬間に入力欄が動く問題。また、送信者のないゲーム内エモートもスヌーパーに表示されます。"),
+            new Change(
+                "Die deutschen Kanalnamen heißen jetzt wie im Spiel: Neulings-Chat und Welten-Kontaktkreis.",
+                "The German channel names now match the game.",
+                "Les noms allemands des canaux correspondent maintenant à ceux du jeu.",
+                "ドイツ語のチャンネル名をゲームの表記に合わせました。")),
         new("0.5.24.1", new DateOnly(2026, 12, 23),
             new Change(
                 "Entfernt: die Szene, also das Merken von Mitspielern und das Ausblenden aller anderen. Für volle Orte gibt es die Chat-Reichweite, für einzelne Personen den Snooper.",
