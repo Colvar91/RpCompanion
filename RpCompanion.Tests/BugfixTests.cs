@@ -17,6 +17,47 @@ public static class BugfixTests
         ChangelogMatchesVersion();
         JapanesePartsMerge();
         ScrolledPlaceSurvivesTrimming();
+        LastNumberEndsTheMessage();
+        ClosedWhisperLeavesItsDraft();
+    }
+
+    /// <summary>
+    /// Nach "(3/3)" ist Schluss, auch wenn die Teile davor fehlen, etwa weil das Plugin erst
+    /// danach geladen wurde. Was gleich darauf kommt, ist eine neue Nachricht.
+    /// </summary>
+    private static void LastNumberEndsTheMessage()
+    {
+        var start = new DateTime(2026, 1, 1, 20, 0, 0);
+        List<ChatEntry> Sent(params string[] texts)
+        {
+            var entries = new List<ChatEntry>();
+            foreach (var text in texts)
+            {
+                var id = entries.Count + 1;
+                MessageMerger.Append(entries, new ChatEntry(id, start.AddSeconds(3 * id), XivChatType.Say, "A B", null, text));
+            }
+
+            return entries;
+        }
+
+        var full = new string('x', 300);
+        Check.Equal("Letzte Nummer: danach etwas Neues", Sent($"{full} (3/3)", "Und sie geht.").Count, 2);
+        Check.Equal("Letzte Nummer: danach eine neue Zählung", Sent($"{full} (3/3)", $"{full} (1/2)", "Ende. (2/2)").Count, 2);
+        Check.Equal("Letzte Nummer: davor gehört es zusammen", Sent($"{full} (1/2)", $"{full} (2/2)").Count, 1);
+    }
+
+    /// <summary>Nach dem Schließen geht der Entwurf an ein neues Gespräch mit derselben Person.</summary>
+    private static void ClosedWhisperLeavesItsDraft()
+    {
+        var bar = new ChatInputBar(null!, () => { }, CompletionTests.Create(), new InputHistory());
+        var closed = new Conversation("Bo Stone", null, 0);
+        bar.Select(closed.Tab);
+        bar.Draft = "an Bo";
+        bar.Forget(closed.Tab);
+        bar.Select(new ChatTab());
+
+        bar.Select(new Conversation("Bo Stone", "Odin", 0).Tab);
+        Check.Equal("Entwurf: wartet nach dem Schließen auf dieselbe Person", bar.Draft, "an Bo");
     }
 
     private static void SameNameOnOtherWorld()

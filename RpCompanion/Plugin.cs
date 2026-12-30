@@ -331,7 +331,11 @@ public sealed class Plugin : IDalamudPlugin
 
     private (string Name, string World)? OwnCharacter()
     {
-        if (ObjectTable.LocalPlayer is { } me)
+        // Dalamud meldet das Ausloggen, bevor das Spiel es verarbeitet: Kurz danach steht der alte
+        // Charakter noch in der Objekttabelle und käme sonst zum nächsten mit.
+        if (!ClientState.IsLoggedIn)
+            ownCharacter = null;
+        else if (ObjectTable.LocalPlayer is { } me)
             ownCharacter = (me.Name.TextValue, me.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty);
 
         return ownCharacter;

@@ -312,13 +312,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (ConversationOf(strip.CloseId) is { } closed)
             Close(closed);
 
-        var conversation = TabConversation(activeTabId);
-        var activeTab = conversation?.Tab ?? tabs.First(tab => tab.Id == activeTabId);
-        if (conversation is null)
-            lastRegularTabId = activeTabId;
-        else
-            conversation.StyleLike(tabs);
-
         if (strip.SettingsRequested)
             settings.Open(SettingsWindow.Page.Chat);
 
@@ -337,6 +330,15 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         }
 
         DrawRange();
+
+        // Erst nach dem Menü: Es kann das offene Gespräch schließen.
+        var conversation = TabConversation(activeTabId);
+        var activeTab = conversation?.Tab ?? tabs.First(tab => tab.Id == activeTabId);
+        if (conversation is null)
+            lastRegularTabId = activeTabId;
+        else
+            conversation.StyleLike(tabs);
+
         inputBar.Select(activeTab);
         inputBar.ShowPreview = configuration.ShowInputPreview;
         Func<ChatEntry, bool> shows = conversation is null

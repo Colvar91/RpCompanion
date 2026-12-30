@@ -44,14 +44,12 @@ public sealed class GroupWatcher : IDisposable
         this.log = log;
 
         clientState.ZoneInit += OnZoneInit;
-        clientState.Logout += OnLogout;
         framework.Update += OnUpdate;
     }
 
     public void Dispose()
     {
         framework.Update -= OnUpdate;
-        clientState.Logout -= OnLogout;
         clientState.ZoneInit -= OnZoneInit;
     }
 
@@ -72,8 +70,6 @@ public sealed class GroupWatcher : IDisposable
         }
     }
 
-    private void OnLogout(int type, int code) => group.Reset();
-
     private void OnUpdate(IFramework framework)
     {
         var now = Environment.TickCount64;
@@ -82,8 +78,15 @@ public sealed class GroupWatcher : IDisposable
 
         lastCheck = now;
 
+        // Nicht schon, wenn Dalamud das Ausloggen meldet: Dann steht die alte Gruppe noch da.
+        if (!clientState.IsLoggedIn)
+        {
+            group.Reset();
+            return;
+        }
+
         // Während eines Ladebildschirms kann die Gruppe kurz leer erscheinen.
-        if (!clientState.IsLoggedIn || !playerState.IsLoaded
+        if (!playerState.IsLoaded
             || condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51])
         {
             return;

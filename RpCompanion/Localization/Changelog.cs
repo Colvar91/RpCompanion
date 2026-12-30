@@ -22,6 +22,22 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.25.2", new DateOnly(2026, 12, 30),
+            new Change(
+                "Behoben: Wechselst du den Charakter, konnten die ersten Nachrichten danach noch dem vorherigen zugeordnet und in seinem Verlaufsordner gespeichert werden.",
+                "Fixed: after switching characters, the first messages could still be assigned to the previous one and saved in its history folder.",
+                "Corrigé : après un changement de personnage, les premiers messages pouvaient encore être attribués au précédent et enregistrés dans son dossier d'historique.",
+                "修正：キャラクターを切り替えた直後のメッセージが、前のキャラクターのものとして扱われ、そのログフォルダーに保存されることがありました。"),
+            new Change(
+                "Behoben: Endet eine lange Nachricht auf \"(3/3)\" und fehlen die Teile davor, wird die nächste Nachricht der Person nicht mehr daran angehängt.",
+                "Fixed: when a long message ends in \"(3/3)\" and the parts before it are missing, the person's next message is no longer attached to it.",
+                "Corrigé : quand un long message se termine par « (3/3) » et que les parties précédentes manquent, le message suivant de la personne n'y est plus rattaché.",
+                "修正：長いメッセージが「(3/3)」で終わり、その前の部分がない場合に、同じ人の次のメッセージがつなげられることがなくなりました。"),
+            new Change(
+                "Behoben: Schließt du ein Flüstergespräch über das Menü, bleibt dein angefangener Text zuverlässig für das nächste Gespräch mit dieser Person erhalten.",
+                "Fixed: when you close a whisper conversation from the menu, your unfinished text is now reliably kept for the next conversation with that person.",
+                "Corrigé : si vous fermez une conversation privée depuis le menu, votre texte commencé est désormais conservé de façon fiable pour la prochaine conversation avec cette personne.",
+                "修正：メニューからTellの会話を閉じたとき、書きかけの文章がその人との次の会話に確実に引き継がれるようになりました。")),
         new("0.5.25.1", new DateOnly(2026, 12, 30),
             new Change(
                 "Das Schreibfenster hat jetzt immer den gewählten Stil. Bei \"Wie im Spiel\" sieht es aus wie ein Fenster des Spiels, bisher blieb es dort blau. Der Schalter \"Schreibfenster kompakt\" ist damit überflüssig und weg.",

@@ -90,6 +90,10 @@ public static class MessageMerger
             if (candidate.IsComplete)
                 return -1;
 
+            // "(3/3)", zu dem die Teile davor fehlen: Auch danach kommt nichts mehr.
+            if (ContinuationMarks.Find(candidate.Text) is { IsLast: true })
+                return -1;
+
             var pause = next.Time - candidate.LastTime;
             if (Announced(candidate) is { } trailer)
                 return ContinuesMarked(trailer, next, pause, latest: i == entries.Count - 1) ? i : -1;
