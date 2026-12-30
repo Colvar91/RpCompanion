@@ -9,6 +9,7 @@ namespace RpCompanion.Windows;
 /// <param name="Names">Das Wort der Decknamen, null bei sichtbaren Namen; in jeder Sprache ist es anders lang.</param>
 /// <param name="Markers">Welche RP-Zeichen fehlen, als Zahl; sie machen Zeilen kürzer.</param>
 /// <param name="GameLook">Dort bricht jede Zeile selbst um und der Zeitstempel ist breiter.</param>
+/// <param name="RpNames">Der Stand der Namen aus den Profilen, siehe <see cref="RpNames.Shape"/>.</param>
 public readonly record struct LineShape(
     float Width,
     ImFontPtr Font,
@@ -17,7 +18,8 @@ public readonly record struct LineShape(
     bool Worlds,
     string? Names = null,
     int Markers = 0,
-    bool GameLook = false);
+    bool GameLook = false,
+    int RpNames = 0);
 
 /// <summary>
 /// Merkt sich, wie hoch jede Nachricht ist. Was nicht zu sehen ist, muss dann weder

@@ -27,6 +27,9 @@ public sealed class Motion(Func<bool> reduced)
         return values[id] = value;
     }
 
+    /// <summary>Wo der Wert gerade steht, ohne ihn zu bewegen.</summary>
+    public float Peek(uint id) => values.GetValueOrDefault(id);
+
     public float To(uint id, bool on, float speed = 14f) => To(id, on ? 1f : 0f, speed);
 
     /// <summary>Ein Schritt auf das Ziel zu; bei jeder Bildrate gleich schnell.</summary>

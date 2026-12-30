@@ -30,6 +30,7 @@ ChatRangeTests.Run();
 SplitterIntelligenceTests.Run();
 SettingsWindowTests.Run();
 MessengerTests.Run();
+ProfileTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."
