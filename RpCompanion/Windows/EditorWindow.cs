@@ -199,6 +199,7 @@ public sealed class EditorWindow : FramedWindow
         var wrapWidth = size.X - style.FramePadding.X * 2 - style.ScrollbarSize - 4 * ImGuiHelpers.GlobalScale;
         static float Measure(string text) => ImGui.CalcTextSize(text).X;
 
+        var fieldId = ImGui.GetID(TextBoxId);
         var before = inputBar.Draft;
         var text = SoftWrap.Apply(before, wrapWidth, Measure);
         var replaced = ChatInputBar.ReleaseOutdatedField(TextBoxId, fieldText, before);
@@ -215,7 +216,12 @@ public sealed class EditorWindow : FramedWindow
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero).Push(ImGuiCol.FrameBg, Vector4.Zero, Theme.GameLook))
         {
+            var clipboard = ChatInputBar.PreparePaste(wasActive);
+            var beforeCopy = wasActive && IsCopying() ? ImGui.GetClipboardText() : null;
             suggestionKeys.Take(wasActive);
+
+            // Umschalt+Mausrad verschöbe sonst Auswahl und Mausklicks gegen den Text.
+            ImGuiP.SetNextWindowScroll(new Vector2(0, -1));
             ImGui.InputTextMultiline(
                 TextBoxId,
                 ref text,
@@ -224,8 +230,15 @@ public sealed class EditorWindow : FramedWindow
                 // Enter sendet; Strg+Enter ergäbe einen Umbruch, den das Spiel nicht kennt.
                 ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine
                     | ImGuiInputTextFlags.CallbackCompletion,
-                (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, wrapWidth));
+                (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, fieldId, wrapWidth));
             suggestionKeys.GiveBack();
+            if (clipboard is not null)
+                ImGui.SetClipboardText(clipboard);
+
+            // Mitkopierte Umbrüche macht nur die Breite dieses Fensters. Woanders eingefügt, stünde
+            // der Text in mehreren Zeilen.
+            if (beforeCopy is not null && ImGui.GetClipboardText() is var copied && copied != beforeCopy)
+                ImGui.SetClipboardText(copied.ReplaceLineEndings(" "));
         }
 
         var active = ImGui.IsItemActive();
@@ -239,7 +252,7 @@ public sealed class EditorWindow : FramedWindow
         inputBar.Draft = draft;
         fieldText = draft;
 
-        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, ImGui.GetID(TextBoxId), inputBar.SplitPointsFor(tab));
+        DrawText(tab, SoftWrap.Apply(draft, wrapWidth, Measure), active, fieldId, inputBar.SplitPointsFor(tab));
         DrawSuggestions(draft, active);
 
         if (cancelled)
@@ -279,7 +292,14 @@ public sealed class EditorWindow : FramedWindow
         focusRequested = true;
     }
 
-    private int OnTextEvent(ImGuiInputTextCallbackDataPtr data, float wrapWidth)
+    private static bool IsCopying()
+    {
+        var io = ImGui.GetIO();
+        return (io.KeyCtrl && (ImGui.IsKeyPressed(ImGuiKey.C) || ImGui.IsKeyPressed(ImGuiKey.X) || ImGui.IsKeyPressed(ImGuiKey.Insert)))
+            || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Delete));
+    }
+
+    private unsafe int OnTextEvent(ImGuiInputTextCallbackDataPtr data, uint fieldId, float wrapWidth)
     {
         SuggestionList.OnInputEvent(completion, data);
 
@@ -297,8 +317,16 @@ public sealed class EditorWindow : FramedWindow
             }
         }
 
-        if (SoftWrap.Apply(data.BufTextSpan, wrapWidth, text => ImGui.CalcTextSize(text).X))
-            data.BufDirty = true;
+        // Umbrüche direkt im Feld setzen. Als Änderung gemeldet, merkte ImGui sich jeden als eigenen
+        // Schritt, und Strg+Z käme nie daran vorbei.
+        if (SoftWrap.Apply(data.BufTextSpan, wrapWidth, text => ImGui.CalcTextSize(text).X) && !data.BufDirty)
+        {
+            var state = ImGuiP.GetInputTextState(fieldId);
+            SoftWrap.CopyBreaks(data.BufTextSpan, new Span<ushort>(state.TextW.Data, state.CurLenW));
+
+            // In einem schmaler gezogenen Fenster rutscht der Cursor in eine andere Zeile.
+            state.CursorFollow = true;
+        }
 
         ChatInputBar.PlaceCaret(data, ref caretTarget);
 

@@ -48,11 +48,16 @@ public sealed unsafe class TooltipMover : IDisposable
 
         // Sichtbar ist der Rahmen; die Fläche des Addons ist etwas größer.
         var node = &unit->WindowNode->AtkResNode;
-        var tooltip = new Area(
-            node->ScreenX,
-            node->ScreenY,
-            node->ScreenX + node->GetWidth() * node->ScaleX,
-            node->ScreenY + node->GetHeight() * node->ScaleY);
+        var (width, height) = ((float)node->GetWidth(), (float)node->GetHeight());
+
+        // Ist die Oberfläche vergrößert, steht das nicht am Rahmen, sondern an den Knoten darüber.
+        for (var current = node; current != null; current = current->ParentNode)
+        {
+            width *= current->ScaleX;
+            height *= current->ScaleY;
+        }
+
+        var tooltip = new Area(node->ScreenX, node->ScreenY, node->ScreenX + width, node->ScreenY + height);
 
         var size = RaptureAtkUnitManager.Instance()->LastScreenSize;
         var screen = new Area(0, 0, size.Width, size.Height);

@@ -58,6 +58,10 @@ public static class SplitterIntelligenceTests
         }
     }
 
+    /// <summary>Setzt die Teile so zusammen, wie es der Empfänger tut.</summary>
+    private static string Rejoin(IEnumerable<OutgoingPart> parts) =>
+        parts.Select(part => part.Source).Aggregate((before, next) => before + MessageSplitter.Gap(before, next) + next);
+
     /// <summary>Vorsorglich: Befehle kennen Angaben in Anführungszeichen, etwa /ac "Name".</summary>
     private static void LeadingQuote()
     {
@@ -65,7 +69,7 @@ public static class SplitterIntelligenceTests
         var parts = MessageSplitter.Split(text).Parts;
         Check.True("Anführung: kein Teil beginnt damit", parts.All(part => !part.Source.StartsWith('"')));
         Check.True("Anführung: zwei Teile am Satzende", parts.Count == 2 && parts[0].Source.EndsWith("\"Feuer?\""));
-        Check.Equal("Anführung: nichts verloren", MessageSplitter.Rejoin(parts.Select(part => part.Source)), text[4..]);
+        Check.Equal("Anführung: nichts verloren", Rejoin(parts), text[4..]);
 
         // Ohne Befehl geht der Text als Ganzes in den Kanal; dort ist das kein Problem.
         var plain = MessageSplitter.Split(text[4..]).Parts;
@@ -227,7 +231,7 @@ public static class SplitterIntelligenceTests
                 Check.True($"Zeichen {mark}: höchstens 500 Byte", Encoding.UTF8.GetByteCount(parts[i].Message) <= MessageSplitter.MaxBytes);
             }
 
-            Check.Equal($"Zeichen {mark}: Rest ohne Zeichen", MessageSplitter.Rejoin(parts.Select(part => part.Source)), body);
+            Check.Equal($"Zeichen {mark}: Rest ohne Zeichen", Rejoin(parts), body);
 
             var blocks = Receive(parts.Select(part => part.Shown), seconds: 1);
             Check.Equal($"Zeichen {mark}: beim Empfänger ein Block", blocks.Count, 1);
@@ -280,7 +284,7 @@ public static class SplitterIntelligenceTests
         [
             "Sie", "nickt.", "*lächelt*", "\"Gut so!\"", "und", "aber,", "Dr.", "z. B.", "3.", "lange", "Straße", "über",
             "…", "„Wirklich?“", "<seufzt>", "[leise]", "<t>", "👍🏽", "見つめた。", "彼女は", "、", PhraseBook.Mark("Hallo!"),
-            "+", "»", "(1/2)", "no.", "I.", "「行くよ。」", "\u3000",
+            "+", "»", "(1/2)", "//", "no.", "I.", "「行くよ。」", "\u3000",
             "https://example.com/rp", new('x', 40), "Wort", "Abend.",
         ];
         string[] prefixes = ["", "/s ", "/em ", "/p ", "/tell Aria Wind@Shiva "];
@@ -291,7 +295,7 @@ public static class SplitterIntelligenceTests
             var prefix = prefixes[random.Next(prefixes.Length)];
             var mark = marks[random.Next(marks.Length)];
             var body = string.Join(' ', Enumerable.Range(0, random.Next(1, 300)).Select(_ => pieces[random.Next(pieces.Length)])).Trim();
-            if (prefix.Length + body.Length > MessageSplitter.MaxInputChars)
+            if (prefix.Length + body.Length > MessageSplitter.MaxInputChars || (prefix.Length == 0 && body.StartsWith('/')))
                 continue;
 
             var split = MessageSplitter.Split(prefix + body, mark);
@@ -309,6 +313,7 @@ public static class SplitterIntelligenceTests
                 Check.True(
                     "Zufall: hinter dem Befehl kein Anführungszeichen",
                     prefix.Length == 0 || part == split.Parts[0] || !part.Source.StartsWith('"'));
+                Check.True("Zufall: ohne Befehl kein Schrägstrich am Anfang", prefix.Length > 0 || !part.Message.StartsWith('/'));
             }
 
             var sources = split.Parts.Select(part => part.Source).ToList();
@@ -316,7 +321,7 @@ public static class SplitterIntelligenceTests
 
             // Beim Empfänger wird es ein Block, ohne Fortsetzungszeichen.
             var blocks = Receive(split.Parts.Select(part => part.Shown), seconds: PartPacing.Longest + 0.5);
-            var joined = blocks.Count == 1 && blocks[0].Text == MessageSplitter.Rejoin(sources);
+            var joined = blocks.Count == 1 && blocks[0].Text == Rejoin(split.Parts);
             Check.True("Zufall: ein Block", joined);
             if (!joined && Check.Failed <= 3)
             {

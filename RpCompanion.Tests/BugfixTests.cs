@@ -19,6 +19,84 @@ public static class BugfixTests
         ScrolledPlaceSurvivesTrimming();
         LastNumberEndsTheMessage();
         ClosedWhisperLeavesItsDraft();
+        PartsNeverLookLikeCommands();
+        LongTextKeepsItsCommand();
+        UnsentRestIsUnchanged();
+        AddressesStartingWithHttp();
+    }
+
+    /// <summary>
+    /// Ohne Befehl davor hielte das Spiel einen Teil, der mit "/" beginnt, für einen unbekannten
+    /// Befehl, und er käme nie an. Üblich ist das vor allem bei "// bin gleich wieder da".
+    /// </summary>
+    private static void PartsNeverLookLikeCommands()
+    {
+        const string start = "Sie lehnt sich an den Tresen und wartet geduldig, bis der Wirt endlich Zeit für sie hat. "
+            + "Draußen schlägt der Regen gegen die Scheiben, und irgendwo im Haus fällt eine Tür ins Schloss. "
+            + "Niemand sagt ein Wort, nur das Feuer knistert leise im Kamin.";
+        foreach (var rest in new[] { "// bin gleich wieder da, muss kurz an die Tür, das Essen kommt gerade", "/ /  " + start, "/" + new string('x', 240) })
+        {
+            var text = $"{start} {rest}";
+            var parts = MessageSplitter.Split(text).Parts;
+            Check.True("Schrägstrich: wird geteilt", parts.Count > 1);
+            Check.True("Schrägstrich: kein Teil beginnt damit", parts.All(part => !part.Message.StartsWith('/')));
+            Check.True("Schrägstrich: hinter einem Befehl stört er nicht", MessageSplitter.Split("/em " + text).Error is null);
+        }
+    }
+
+    /// <summary>Jeder Teil geht an dieselbe Stelle wie der erste.</summary>
+    private static void LongTextKeepsItsCommand()
+    {
+        var body = string.Join(' ', Enumerable.Repeat("Sie lehnt sich an den Tresen und wartet geduldig.", 12));
+        foreach (var command in new[]
+                 {
+                     " /em ", "  /s ", "/tell  Aria Wind@Shiva ", "/tell Aria  Wind@Shiva ", "/tell Aria Wind@Shiva  ", "/t   Aria   Wind@Shiva ",
+                 })
+        {
+            var text = command + body;
+            var parts = MessageSplitter.Split(text).Parts;
+            Check.True($"Befehl \"{command}\": wird geteilt", parts.Count > 1);
+            Check.True($"Befehl \"{command}\": steht vor jedem Teil", parts.All(part => part.Message.StartsWith(command.Trim() + " ")));
+            Check.True($"Befehl \"{command}\": jeder Teil an seiner Stelle", parts.All(part => text.AsSpan(part.Start).StartsWith(part.Source)));
+        }
+
+        // An wen eine Antwort geht, kann sich zwischen zwei Teilen ändern; das soll man auch lesen.
+        foreach (var command in new[] { "/r ", "/reply ", "/tell <t> ", "/tell  <t> " })
+            Check.Equal($"Befehl \"{command}\": Name nötig", MessageSplitter.Split(command + body).Error, L.LongTellNeedsName);
+    }
+
+    /// <summary>Nach einem Abbruch kommt der Rest genau so zurück, wie er geschrieben war.</summary>
+    private static void UnsentRestIsUnchanged()
+    {
+        foreach (var body in new[]
+                 {
+                     new string('x', 600),
+                     "https://example.com/" + new string('a', 580),
+                     string.Concat(Enumerable.Repeat("彼女は\"Tavern\"で待つ。Aria笑う", 30)),
+                     string.Join("  ", Enumerable.Repeat("Sie lehnt sich an den Tresen und wartet geduldig.", 20)),
+                 })
+        {
+            var text = "/em " + body;
+            var split = MessageSplitter.Split(text);
+            Check.True("Rest: mehrere Teile", split.Parts.Count > 1);
+            Check.Equal("Rest: ab dem ersten Teil alles", MessageSplitter.Rest(text, split.Command, split.Parts[0]), text);
+
+            var last = split.Parts[^1];
+            Check.Equal("Rest: letzter Teil", MessageSplitter.Rest(text, split.Command, last), "/em " + last.Source);
+
+            var second = MessageSplitter.Rest(text, split.Command, split.Parts[1]);
+            Check.True("Rest: ab dem zweiten Teil", second.StartsWith("/em " + split.Parts[1].Source) && text.EndsWith(second[4..]));
+        }
+    }
+
+    /// <summary>"httpbin.org" beginnt nur zufällig wie ein Protokoll und braucht trotzdem eines.</summary>
+    private static void AddressesStartingWithHttp()
+    {
+        string Url(string text) => ChatLinks.WithUrls([], text).OfType<UrlLink>().Single().Url;
+        Check.Equal("Adresse: httpbin.org", Url("Siehe httpbin.org."), "https://httpbin.org");
+        Check.Equal("Adresse: https.me", Url("https.me/aria"), "https://https.me/aria");
+        Check.Equal("Adresse: mit Protokoll", Url("HTTP://example.com/a"), "HTTP://example.com/a");
+        Check.Equal("Adresse: Protokoll erst später", Url("example.de/?u=https://a.de"), "https://example.de/?u=https://a.de");
     }
 
     /// <summary>
@@ -102,9 +180,6 @@ public static class BugfixTests
         var german = string.Join(' ', Enumerable.Repeat("Sie lehnt sich an den Tresen und wartet geduldig.", 20));
         Check.Equal("Zusammenfügen: deutsch mit Leerzeichen", Merged("/em " + german).Single().Text, german);
 
-        // Ein abgebrochener Rest kommt so zurück, wie er geschrieben war.
-        Check.Equal("Rest: japanisch", MessageSplitter.Rejoin(MessageSplitter.Split("/em " + japanese).Parts.Select(p => p.Source)), japanese);
-        Check.Equal("Rest: deutsch", MessageSplitter.Rejoin(MessageSplitter.Split("/em " + german).Parts.Select(p => p.Source)), german);
         Check.Equal("Lücke: zwischen Wörtern", MessageSplitter.Gap("Tresen.", "Dann"), " ");
         Check.Equal("Lücke: Japanisch neben Lateinisch", MessageSplitter.Gap("見つめた。", "Aria"), " ");
 

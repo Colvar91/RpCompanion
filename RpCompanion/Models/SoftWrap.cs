@@ -64,4 +64,22 @@ public static class SoftWrap
             changed = true;
         }
     }
+
+    /// <summary>Überträgt die Umbrüche in den Text, wie ihn das Feld selbst hält.</summary>
+    /// <param name="field">Ein Wert je Zeichen, anders als in UTF-8.</param>
+    public static void CopyBreaks(ReadOnlySpan<byte> utf8, Span<ushort> field)
+    {
+        var index = 0;
+        foreach (var value in utf8)
+        {
+            // Folgebytes gehören zum Zeichen davor.
+            if ((value & 0xC0) == 0x80)
+                continue;
+
+            if (value is Space or Break)
+                field[index] = value;
+
+            index++;
+        }
+    }
 }

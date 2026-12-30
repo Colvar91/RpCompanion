@@ -41,6 +41,7 @@ public sealed unsafe class ChatSender : IDisposable
 
     private readonly Queue<OutgoingPart> queue = new();
     private readonly PartPacing pacing = new(PartPacing.PauseOf(PartPacing.Default), Patience);
+    private string queueText = string.Empty;
     private string queueCommand = string.Empty;
     private string queueChannel = string.Empty;
     private OutgoingPart? lastSent;
@@ -199,6 +200,7 @@ public sealed unsafe class ChatSender : IDisposable
         owner = sender;
         TotalParts = split.Parts.Count;
         SentParts = 1;
+        queueText = text;
         queueCommand = split.Command;
         queueChannel = CurrentChannelLabel;
         lastSent = split.Parts[0];
@@ -260,8 +262,8 @@ public sealed unsafe class ChatSender : IDisposable
         if (!IsSending)
             return;
 
-        var unsent = queue.Count > 0
-            ? queueCommand + MessageSplitter.Rejoin(queue.Select(part => part.Source))
+        var unsent = queue.TryPeek(out var next)
+            ? MessageSplitter.Rest(queueText, queueCommand, next)
             : string.Empty;
 
         pendingAbort = new SendAbort(L.SentSoFar(reason, SentParts, TotalParts), unsent, owner);
@@ -333,9 +335,8 @@ public sealed unsafe class ChatSender : IDisposable
     /// <summary>Gibt den abgelehnten Teil und alles danach zurück ins Eingabefeld.</summary>
     private void Reject()
     {
-        var rest = (lastSent is null ? queue : queue.Prepend(lastSent)).Select(part => part.Source);
-        pendingAbort = new SendAbort(
-            L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), queueCommand + MessageSplitter.Rejoin(rest), owner);
+        var unsent = MessageSplitter.Rest(queueText, queueCommand, lastSent ?? queue.Peek());
+        pendingAbort = new SendAbort(L.SentSoFar(L.PartRejected, SentParts - 1, TotalParts), unsent, owner);
         Finish();
     }
 

@@ -22,6 +22,42 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.25.3", new DateOnly(2026, 12, 30),
+            new Change(
+                "Behoben: In langen Nachrichten konnte ein Teil mit \"/\" beginnen, etwa bei \"// bin gleich wieder da\". Das Spiel hielt ihn für einen Befehl, und er kam nicht an.",
+                "Fixed: in long messages a part could start with \"/\", for example with \"// be right back\". The game took it for a command, and the part did not arrive.",
+                "Corrigé : dans les longs messages, une partie pouvait commencer par « / », par exemple avec « // je reviens ». Le jeu la prenait pour une commande et elle n'arrivait pas.",
+                "修正：長いメッセージを分けた一部が「// すぐ戻ります」のように「/」で始まると、ゲームにコマンドとみなされ、届かないことがありました。"),
+            new Change(
+                "Behoben: Stand vor einem Befehl wie /em ein Leerzeichen, galt er bei langen Nachrichten nur für den ersten Teil. Auch doppelte Leerzeichen hinter /tell stören jetzt nicht mehr.",
+                "Fixed: with a space before a command such as /em, the command only applied to the first part of a long message. Double spaces after /tell no longer cause trouble either.",
+                "Corrigé : avec une espace devant une commande comme /em, celle-ci ne s'appliquait qu'à la première partie d'un long message. Les doubles espaces après /tell ne posent plus de problème non plus.",
+                "修正：「/em」などのコマンドの前に空白があると、長いメッセージの最初の部分にしかコマンドが使われませんでした。「/tell」の後に空白が二つあっても問題なくなりました。"),
+            new Change(
+                "Behoben: Bricht eine lange Nachricht ab, steht der Rest jetzt genau so in der Eingabe, wie du ihn geschrieben hast. Bisher konnten Leerzeichen fehlen oder dazukommen.",
+                "Fixed: when a long message is interrupted, the rest now returns to the input exactly as you wrote it. Until now spaces could go missing or be added.",
+                "Corrigé : quand un long message est interrompu, le reste revient désormais dans la saisie exactement comme vous l'avez écrit. Des espaces pouvaient manquer ou s'ajouter.",
+                "修正：長いメッセージの送信が中断されたとき、残りの文章が書いたとおりに入力欄へ戻るようになりました。これまでは空白が消えたり増えたりすることがありました。"),
+            new Change(
+                "Behoben: Im Schreibfenster kam Strg+Z nicht über einen Zeilenumbruch hinaus. Kopierter Text enthält dort auch keine Umbrüche mehr, die nur von der Breite des Fensters stammen.",
+                "Fixed: in the writing window, Ctrl+Z got stuck at line breaks. Text copied there no longer contains breaks that only come from the width of the window.",
+                "Corrigé : dans la fenêtre d'écriture, Ctrl+Z restait bloqué aux retours à la ligne. Le texte copié ne contient plus non plus de retours dus uniquement à la largeur de la fenêtre.",
+                "修正：作成ウィンドウで、Ctrl+Zが改行の位置で止まっていました。また、コピーした文章に、ウィンドウの幅による改行が入らなくなりました。"),
+            new Change(
+                "Behoben: Nach dem Einfügen eines langen Textes in die Eingabezeile lag der Cursor hinter der Zeichenzahl versteckt. Bei \"Wie im Spiel\" schob Umschalt+Mausrad den Chattext seitlich aus dem Fenster.",
+                "Fixed: after pasting a long text into the input line, the cursor was hidden behind the character count. With \"Like the game\", Shift+mouse wheel pushed the chat text sideways out of the window.",
+                "Corrigé : après avoir collé un long texte dans la ligne de saisie, le curseur était caché derrière le nombre de caractères. Avec « Comme le jeu », Maj+molette faisait sortir le texte du chat sur le côté.",
+                "修正：入力欄に長い文章を貼り付けると、カーソルが文字数の後ろに隠れていました。「ゲーム風」では、Shift+マウスホイールでチャットの文章が横にずれて見えなくなっていました。"),
+            new Change(
+                "Behoben: Adressen ohne \"https://\" davor, die mit \"http\" beginnen, etwa httpbin.org, öffneten sich beim Anklicken nicht.",
+                "Fixed: addresses without \"https://\" that start with \"http\", such as httpbin.org, did not open when clicked.",
+                "Corrigé : les adresses sans « https:// » qui commencent par « http », comme httpbin.org, ne s'ouvraient pas au clic.",
+                "修正：httpbin.orgのように「http」で始まり「https://」の付いていないアドレスが、クリックしても開きませんでした。"),
+            new Change(
+                "Tooltips des Spiels, die neben den Chat rücken, berücksichtigen jetzt die eingestellte Größe der Spieloberfläche.",
+                "Game tooltips that move next to the chat now take the size of the game's interface into account.",
+                "Les infobulles du jeu qui se décalent à côté du chat tiennent désormais compte de la taille de l'interface du jeu.",
+                "チャットの横に移動するゲームのツールチップが、ゲームのUIサイズに合わせて動くようになりました。")),
         new("0.5.25.2", new DateOnly(2026, 12, 30),
             new Change(
                 "Behoben: Wechselst du den Charakter, konnten die ersten Nachrichten danach noch dem vorherigen zugeordnet und in seinem Verlaufsordner gespeichert werden.",

@@ -366,6 +366,11 @@ public static class GameChrome
             var size = 12 * scale;
             var corner = new Vector2(windowPosition.X + windowSize.X - 6 * scale, windowPosition.Y + 6 * scale);
 
+            // Er ragt über den Verlauf hinaus. Als Inhalt gezählt, ließe der sich mit Umschalt+Mausrad
+            // immer weiter zur Seite schieben.
+            var window = ImGuiP.GetCurrentWindow();
+            var contentEnd = window.DC.CursorMaxPos;
+
             var cursor = ImGui.GetCursorPos();
             ImGui.SetCursorScreenPos(new Vector2(corner.X - size, corner.Y));
             ImGui.InvisibleButton("##grip", new Vector2(size + 4 * scale));
@@ -378,6 +383,7 @@ public static class GameChrome
             }
 
             ImGui.SetCursorPos(cursor);
+            window.DC.CursorMaxPos = contentEnd;
 
             if (hovered || active)
                 ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeNesw);

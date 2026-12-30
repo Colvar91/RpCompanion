@@ -85,8 +85,10 @@ public static partial class ChatLinks
             if (links.Any(link => match.Index < link.End && end > link.Start))
                 continue;
 
-            var url = address.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? address : $"https://{address}";
-            all.Add(new UrlLink(match.Index, address.Length, url));
+            // Mit dem Doppelpunkt, denn auch "httpbin.org" beginnt mit "http".
+            var hasProtocol = address.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || address.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+            all.Add(new UrlLink(match.Index, address.Length, hasProtocol ? address : $"https://{address}"));
         }
 
         all.Sort((a, b) => a.Start.CompareTo(b.Start));

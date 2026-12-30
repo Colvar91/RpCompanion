@@ -59,6 +59,7 @@ public sealed class ChatInputBar(
     private int? caretTarget;
     private int caret;
     private double caretMovedAt;
+    private float fieldWidth;
     private string input = string.Empty;
     private string? error;
     private (string Text, string Draft, Task<string?> Result)? pendingSend;
@@ -657,7 +658,7 @@ public sealed class ChatInputBar(
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
         {
-            var clipboard = PreparePaste();
+            var clipboard = PreparePaste(inputActive);
             suggestionKeys.Take(inputActive);
 
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
@@ -730,10 +731,10 @@ public sealed class ChatInputBar(
     /// Vor dem Einfügen mehrzeiliger Texte die Umbrüche durch Leerzeichen ersetzen.
     /// </summary>
     /// <returns>Der ursprüngliche Inhalt der Zwischenablage zum Wiederherstellen, sonst null.</returns>
-    private string? PreparePaste()
+    public static string? PreparePaste(bool fieldActive)
     {
         var io = ImGui.GetIO();
-        var pasting = inputActive
+        var pasting = fieldActive
             && ((io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.V)) || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Insert)));
         if (!pasting)
             return null;
@@ -806,8 +807,16 @@ public sealed class ChatInputBar(
         {
             var state = ImGuiP.GetInputTextState(ImGuiP.GetItemID());
             if (!state.IsNull)
+            {
                 textOrigin.X -= state.ScrollX;
+
+                // Erscheint der Zähler, wird das Feld schmaler. Den Cursor holt ImGui sonst erst beim
+                // nächsten Tastendruck wieder ins Bild.
+                state.CursorFollow |= frameMax.X - frameMin.X != fieldWidth;
+            }
         }
+
+        fieldWidth = frameMax.X - frameMin.X;
 
         var (isEmote, segments) = HighlightSegmenter.Input(
             input, emoteByDefault, rpColors, ChatColors.QuotesEverywhere);

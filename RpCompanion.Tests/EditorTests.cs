@@ -37,6 +37,12 @@ public static class EditorTests
                 wrapped.Replace('\n', ' '), text.Replace('\n', ' '));
             Check.Equal("Schreibfenster: gleiche Bytezahl",
                 Encoding.UTF8.GetByteCount(wrapped), Encoding.UTF8.GetByteCount(text));
+
+            // Das Feld selbst hält je Zeichen einen Wert, auch wenn es in UTF-8 mehrere Bytes hat.
+            var field = text.Select(c => (ushort)c).ToArray();
+            SoftWrap.CopyBreaks(Encoding.UTF8.GetBytes(wrapped), field);
+            Check.Equal("Schreibfenster: Umbrüche im Feld an derselben Stelle",
+                new string(field.Select(c => (char)c).ToArray()), wrapped);
         }
     }
 

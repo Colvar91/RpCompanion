@@ -76,22 +76,11 @@ public static class MessageSplitter
     public static string Gap(string before, string after) =>
         before.Length > 0 && after.Length > 0 && IsCjk(before[^1]) && IsCjk(after[0]) ? string.Empty : " ";
 
-    /// <summary>Setzt geteilte Texte wieder zusammen, wie sie vor dem Teilen waren.</summary>
-    public static string Rejoin(IEnumerable<string> parts)
-    {
-        var text = new StringBuilder();
-        string? previous = null;
-        foreach (var part in parts)
-        {
-            if (previous is not null)
-                text.Append(Gap(previous, part));
-
-            text.Append(part);
-            previous = part;
-        }
-
-        return text.ToString();
-    }
+    /// <summary>
+    /// Was ab diesem Teil noch fehlt, genau wie geschrieben. Aus den Teilen selbst ginge das nicht:
+    /// Ihnen sieht man nicht an, ob dazwischen ein Leerzeichen stand, zwei oder keines.
+    /// </summary>
+    public static string Rest(string text, string command, OutgoingPart from) => command + text[from.Start..];
 
     // Satzzeichen, Kana, Kanji und Vollbreitenformen: geschrieben ohne Leerzeichen.
     public static bool IsCjk(char c) =>
@@ -109,12 +98,20 @@ public static class MessageSplitter
         if (body.Length <= PartChars && Bytes(text) <= MaxBytes)
             return new SplitResult([new OutgoingPart(text, body) { Start = prefix.Length }], prefix, null);
 
-        if (name.Length > 0 && !ChatCommands.Contains(name))
-            return Fail(L.CommandCannotSplit(prefix.TrimEnd()));
+        // Der Rand fällt beim Teilen weg. Dahinter kann ein Befehl stehen, der für alle Teile gilt.
+        if (char.IsWhiteSpace(text[0]))
+        {
+            var margin = text.Length - text.TrimStart().Length;
+            var result = Split(text[margin..], mark);
+            return result with { Parts = [.. result.Parts.Select(part => part with { Start = part.Start + margin })] };
+        }
 
         // Das Ziel könnte sich zwischen zwei Teilen ändern.
         if (name is "/r" or "/reply" || (TellCommands.Contains(name) && prefix.Contains('<')))
             return Fail(L.LongTellNeedsName);
+
+        if (name.Length > 0 && !ChatCommands.Contains(name))
+            return Fail(L.CommandCannotSplit(prefix.TrimEnd()));
 
         var offset = prefix.Length + (body.Length - body.TrimStart().Length);
         body = body.Trim();
@@ -211,6 +208,10 @@ public static class MessageSplitter
                 if (double.IsPositiveInfinity(rest))
                     continue;
 
+                // Ohne Befehl davor hielte das Spiel "// bin gleich wieder da" für einen.
+                if (!afterCommand && text[map.Resume(cut)] == '/')
+                    continue;
+
                 if (afterCommand && text[map.Resume(cut)] == '"')
                     rest += BreakMap.LastResortCost;
 
@@ -291,15 +292,24 @@ public static class MessageSplitter
         if (TellCommands.Contains(name))
         {
             // Platzhalter wie <t> sind ein Wort, Spielernamen immer zwei.
+            end = SkipSpaces(end);
             var words = end < text.Length && text[end] == '<' ? 1 : 2;
             for (var i = 0; i < words; i++)
             {
-                var next = text.IndexOf(' ', end);
+                var next = text.IndexOf(' ', SkipSpaces(end));
                 end = next < 0 ? text.Length : next + 1;
             }
         }
 
         return (name, text[..end], text[end..]);
+
+        int SkipSpaces(int at)
+        {
+            while (at < text.Length && text[at] == ' ')
+                at++;
+
+            return at;
+        }
     }
 
     private static int Bytes(string text) => Encoding.UTF8.GetByteCount(text);
