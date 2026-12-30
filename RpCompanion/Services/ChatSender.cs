@@ -13,6 +13,10 @@ namespace RpCompanion.Services;
 /// <param name="Owner">Die Eingabe, aus der er kam; nur sie bekommt ihn zurück.</param>
 public sealed record SendAbort(string Reason, string Unsent, object? Owner);
 
+/// <summary>Warum ein Befehl aus einem Menü oder Knopf nicht rauskonnte.</summary>
+/// <param name="Owner">Die Eingabe in dem Fenster, in dem er gewählt wurde.</param>
+public sealed record SendNotice(string Reason, object Owner);
+
 /// <summary>
 /// Übergibt Eingaben an das Spiel, genau so, als wären sie ins Chatfeld getippt
 /// worden. Lange Nachrichten gehen in mehreren Teilen mit Pausen raus. Jeder Versand
@@ -53,7 +57,7 @@ public sealed unsafe class ChatSender : IDisposable
     // sich erst, wenn er bis zum Ende der Wartezeit nicht im Chat erscheint.
     private bool errorSeen;
     private SendAbort? pendingAbort;
-    private string? pendingNotice;
+    private SendNotice? pendingNotice;
 
     // Was zuletzt ankam, während auf einen Teil gewartet wurde; nur fürs Protokoll.
     private string lastSeenWhileWaiting = "nichts";
@@ -123,17 +127,19 @@ public sealed unsafe class ChatSender : IDisposable
         return true;
     }
 
-    /// <summary>Liefert einmalig, warum ein Befehl aus einem Menü nicht rauskonnte, sonst null.</summary>
-    public string? TakeNotice() => Interlocked.Exchange(ref pendingNotice, null);
+    /// <summary>Liefert einmalig, warum ein Befehl aus einem Menü dieses Fensters nicht rauskonnte, sonst null.</summary>
+    public string? TakeNotice(object asking) =>
+        pendingNotice?.Owner == asking ? Interlocked.Exchange(ref pendingNotice, null)?.Reason : null;
 
     /// <summary>
     /// Ein Befehl aus einem Menü oder Knopf, etwa "/check &lt;t&gt;". Kann er nicht raus (es
     /// läuft noch ein langer Versand), erscheint der Grund unter der Eingabe.
     /// </summary>
-    public void SendCommand(string command) => _ = framework.RunOnFrameworkThread(() =>
+    /// <param name="input">Die Eingabe im selben Fenster wie das Menü.</param>
+    public void SendCommand(string command, object input) => _ = framework.RunOnFrameworkThread(() =>
     {
         if (Send(command) is { } problem)
-            pendingNotice = problem;
+            pendingNotice = new SendNotice(problem, input);
     });
 
     /// <param name="sender">Die Eingabe, die einen Abbruch später zurückbekommt.</param>
@@ -157,6 +163,7 @@ public sealed unsafe class ChatSender : IDisposable
     {
         Finish();
         pendingAbort = null;
+        pendingNotice = null;
     }
 
     public void Dispose()

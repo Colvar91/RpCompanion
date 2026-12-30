@@ -22,6 +22,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.24.4", new DateOnly(2026, 12, 30),
+            new Change(
+                "Behoben: Stellt man bei verborgenen Namen die Sprache um, wechseln auch die Decknamen von Leuten, die schon im Chat stehen. Bisher standen \"Person\" und \"Personne\" gemischt da.",
+                "Fixed: when you change the language while names are hidden, the stand-in names of people already in the chat change too. Until now \"Person\" and \"Personne\" were mixed.",
+                "Corrigé : si vous changez de langue quand les noms sont masqués, les noms de remplacement des personnes déjà présentes dans le chat changent aussi. « Person » et « Personne » étaient mélangés.",
+                "修正：名前を隠しているときに言語を変更すると、すでにチャットにいる人の仮の名前も切り替わるようになりました。これまでは「Person」と「人物」が混在していました。"),
+            new Change(
+                "Behoben: Wählt man im Messenger eine Aktion wie \"Untersuchen\", während noch eine lange Nachricht verschickt wird, steht der Hinweis dazu jetzt im Messenger und nicht mehr im Chatfenster.",
+                "Fixed: when you choose an action such as \"Examine\" in the messenger while a long message is still being sent, the notice now appears in the messenger instead of the chat window.",
+                "Corrigé : si vous choisissez une action comme « Examiner » dans la messagerie pendant l'envoi d'un long message, l'avis s'affiche désormais dans la messagerie et non plus dans la fenêtre de chat.",
+                "修正：長いメッセージの送信中にメッセンジャーで「調べる」などを選んだとき、お知らせがチャットウィンドウではなくメッセンジャーに表示されるようになりました。")),
         new("0.5.24.3", new DateOnly(2026, 12, 23),
             new Change(
                 "\"Namen verbergen\" verbirgt jetzt auch deinen eigenen Namen, als Absender und im Text. Du bist immer \"Person A\", alle anderen heißen \"Person B\", \"Person C\" und so weiter.",

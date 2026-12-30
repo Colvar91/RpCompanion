@@ -583,7 +583,7 @@ public sealed class ChatInputBar(
             else
             {
                 // Ein Kanalbefehl ohne Text wechselt nur den Kanal.
-                chatSender.SendCommand(channel.Command);
+                chatSender.SendCommand(channel.Command, this);
             }
 
             focusRequested = true;
@@ -879,8 +879,8 @@ public sealed class ChatInputBar(
             }
         }
 
-        // Ein Befehl aus einem Menü konnte nicht raus.
-        if (chatSender.TakeNotice() is { } notice)
+        // Ein Befehl aus einem Menü in diesem Fenster konnte nicht raus.
+        if (chatSender.TakeNotice(this) is { } notice)
             error = notice;
 
         if (pendingSend is not { Result.IsCompleted: true } pending)

@@ -14,7 +14,12 @@ public sealed class NameMask
     // Auch kurze Vornamen wie "Bo" verraten jemanden; gesucht wird nur mit großem Anfangsbuchstaben.
     private const int ShortestPart = 2;
 
-    private readonly Dictionary<string, string> pseudonyms = new(StringComparer.Ordinal);
+    // Die eigene Nummer.
+    private const int Own = 0;
+
+    // Je Name seine Nummer, 0 ist man selbst. Das Wort davor kommt erst beim Anzeigen dazu und
+    // wechselt so mit der Sprache.
+    private readonly Dictionary<string, int> pseudonyms = new(StringComparer.Ordinal);
 
     // Vor- und Nachnamen, die im Text vorkommen können; null, wenn mehrere Personen so heißen.
     private readonly Dictionary<string, string?> parts = new(StringComparer.Ordinal);
@@ -42,6 +47,9 @@ public sealed class NameMask
             version++;
         }
     }
+
+    /// <summary>Das Wort vor dem Buchstaben, null bei sichtbaren Namen. Davon hängt ab, wie lang Zeilen sind.</summary>
+    public string? Word => enabled ? word() : null;
 
     /// <summary>Der eigene Name; null, solange er unbekannt ist.</summary>
     public string? OwnName
@@ -91,7 +99,7 @@ public sealed class NameMask
             return name;
 
         Know(name);
-        return pseudonyms[name];
+        return Shown(name);
     }
 
     /// <summary>
@@ -109,8 +117,11 @@ public sealed class NameMask
         if (!enabled)
             return ChatLinks.WithWorldNames(entry, showWorld);
 
-        if (cache.TryGetValue(entry, out var known) && known.Version == version && known.ShowWorld == showWorld)
+        if (cache.TryGetValue(entry, out var known)
+            && known.Version == version && known.ShowWorld == showWorld && known.Word == word())
+        {
             return known.Entry;
+        }
 
         // Alle Beteiligten kennen, bevor ersetzt wird: Wer seinen Namen selbst schreibt, stünde
         // sonst beim ersten Mal lesbar da.
@@ -118,7 +129,7 @@ public sealed class NameMask
 
         // Erst die Welten an die Links hängen, damit sie mit dem Namen verschwinden.
         var masked = Mask(ChatLinks.WithWorldNames(entry, showWorld));
-        cache.AddOrUpdate(entry, new Masked(version, showWorld, masked));
+        cache.AddOrUpdate(entry, new Masked(version, showWorld, word(), masked));
         return masked;
     }
 
@@ -144,11 +155,11 @@ public sealed class NameMask
         if (IsOwn(name))
         {
             // Nur anders geschrieben, etwa "A. Wind"; die Teile sind längst bekannt.
-            pseudonyms[name] = OwnPseudonym;
+            pseudonyms[name] = Own;
             return;
         }
 
-        pseudonyms[name] = Pseudonym(++others);
+        pseudonyms[name] = ++others;
         KnowParts(name);
     }
 
@@ -160,9 +171,9 @@ public sealed class NameMask
 
         // Vielleicht stand er schon im Verlauf, bevor klar war, wer man ist.
         foreach (var known in pseudonyms.Keys.Where(IsOwn).ToList())
-            pseudonyms[known] = OwnPseudonym;
+            pseudonyms[known] = Own;
 
-        pseudonyms[ownName] = OwnPseudonym;
+        pseudonyms[ownName] = Own;
         KnowParts(ownName);
     }
 
@@ -175,9 +186,7 @@ public sealed class NameMask
         }
     }
 
-    private string OwnPseudonym => Pseudonym(0);
-
-    private string Pseudonym(int index) => $"{word()} {Letters(index)}";
+    private string Shown(string name) => $"{word()} {Letters(pseudonyms[name])}";
 
     /// <summary>A bis Z, danach AA, AB und so weiter.</summary>
     private static string Letters(int index)
@@ -220,7 +229,7 @@ public sealed class NameMask
                     continue;
 
                 // Heißen mehrere so, ist offen, wer gemeint ist: dann nur "Person".
-                var shown = owner is null ? word() : pseudonyms[owner];
+                var shown = owner is null ? word() : Shown(owner);
 
                 // "Arias Hut" wird zu "Person A's Hut"; ein bloßes s läse sich dort falsch.
                 cuts.Add((at, length, length > name.Length ? $"{shown}'s" : shown));
@@ -292,5 +301,5 @@ public sealed class NameMask
         };
     }
 
-    private sealed record Masked(int Version, bool ShowWorld, ChatEntry Entry);
+    private sealed record Masked(int Version, bool ShowWorld, string Word, ChatEntry Entry);
 }

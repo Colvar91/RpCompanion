@@ -10,8 +10,9 @@ namespace RpCompanion.Windows;
 /// Das Menü zu einem angeklickten Namen, Link oder einer Nachricht. Wer neben die
 /// Links klickt, bekommt die Aktionen zur Person, die geschrieben hat.
 /// </summary>
+/// <param name="input">Die Eingabe im selben Fenster. Kann ein Befehl nicht raus, steht dort, warum.</param>
 public sealed class ChatMenu(
-    ChatActions actions, ItemInfoService items, NameMask mask, Configuration configuration)
+    ChatActions actions, ItemInfoService items, NameMask mask, Configuration configuration, ChatInputBar input)
 {
     private const string PopupId = "##chatmenu";
 
@@ -98,7 +99,7 @@ public sealed class ChatMenu(
             whisper(player);
 
         if (possible.CanInvite && !possible.IsSelf && ImGui.Selectable(L.InviteToParty))
-            actions.Invite(player);
+            actions.Invite(player, input);
 
         if (possible.IsSelf)
         {
@@ -110,11 +111,11 @@ public sealed class ChatMenu(
             if (ImGui.Selectable(L.TargetPlayer))
                 actions.SelectTarget(player);
             if (ImGui.Selectable(L.Examine))
-                actions.Examine(player);
+                actions.Examine(player, input);
             if (ImGui.Selectable(L.AdventurerPlate))
                 actions.OpenAdventurerPlate(player);
             if (ImGui.Selectable(L.FriendRequest))
-                actions.SendFriendRequest(player);
+                actions.SendFriendRequest(player, input);
         }
 
         if (ImGui.Selectable(L.CopyName))

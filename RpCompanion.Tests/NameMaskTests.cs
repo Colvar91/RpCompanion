@@ -16,6 +16,7 @@ public static class NameMaskTests
         OwnNameHidden();
         OtherLinksStay();
         CopyKeepsNamesHidden();
+        FollowsLanguage();
     }
 
     private static void CopyKeepsNamesHidden()
@@ -36,6 +37,32 @@ public static class NameMaskTests
         Check.Equal("Kopieren: Welt in Klammern", mask.TextToCopy(emote, true), "Bo Stone (Odin) winkt.");
         Check.Equal("Kopieren: ohne Welten", mask.TextToCopy(emote, false), "Bo Stone winkt.");
 
+    }
+
+    /// <summary>Wer schon im Chat steht, wechselt mit der Sprache, behält aber seinen Buchstaben.</summary>
+    private static void FollowsLanguage()
+    {
+        var word = "Person";
+        var mask = new NameMask(() => word) { Enabled = true, OwnName = "Aria Wind" };
+        var entry = Say("Bo Stone", "Hallo Aria, Cem ist da.");
+        mask.Name("Bo Hill");
+        mask.Name("Cem Hart");
+        Check.Equal("Maske: vor dem Sprachwechsel", mask.Apply(entry, true).Text, "Hallo Person A, Person C ist da.");
+        Check.Equal("Maske: Absender vor dem Sprachwechsel", mask.Apply(entry, true).SenderName, "Person D");
+
+        word = "Personne";
+        var shown = mask.Apply(entry, true);
+        Check.Equal("Maske: nach dem Sprachwechsel", shown.Text, "Hallo Personne A, Personne C ist da.");
+        Check.Equal("Maske: Absender nach dem Sprachwechsel", shown.SenderName, "Personne D");
+        Check.Equal("Maske: Name nach dem Sprachwechsel", mask.Name("Bo Hill"), "Personne B");
+        Check.Equal("Maske: eigener Name nach dem Sprachwechsel", mask.Name("Aria Wind"), "Personne A");
+        Check.Equal("Maske: mehrdeutig nach dem Sprachwechsel", mask.Apply(Say("Cem Hart", "Bo?"), true).Text, "Personne?");
+        Check.True("Maske: bleibt gemerkt", ReferenceEquals(shown, mask.Apply(entry, true)));
+
+        // Zeilen werden mit einem längeren Wort neu gemessen.
+        Check.Equal("Maske: Wort für die Zeilenhöhe", mask.Word, "Personne");
+        mask.Enabled = false;
+        Check.Equal("Maske: kein Wort bei sichtbaren Namen", mask.Word, null);
     }
 
     private static void OwnNameHidden()

@@ -31,7 +31,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool ShowTimestamps { get; set; } = true;
 
-    /// <summary>Namen anderer durch Decknamen ersetzen, etwa für Screenshots.</summary>
+    /// <summary>Alle Namen durch Decknamen ersetzen, auch den eigenen, etwa für Screenshots.</summary>
     public bool HideNames { get; set; }
 
     /// <summary>Die Heimatwelt hinter Spielernamen zeigen.</summary>

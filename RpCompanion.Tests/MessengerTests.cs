@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Reflection;
 using Dalamud.Game.Text;
 using Dalamud.Plugin.Services;
+using RpCompanion.Localization;
 using RpCompanion.Models;
 using RpCompanion.Services;
 using RpCompanion.Windows;
@@ -24,6 +25,7 @@ public static class MessengerTests
         Recall();
         SamePerson();
         Aborts();
+        Notices();
         ChannelOfTheGame();
         WithoutTheCommand();
     }
@@ -379,14 +381,48 @@ public static class MessengerTests
         }
     }
 
-    private static (ChatInputBar Chat, ChatInputBar Window, ChatSender Sender) Bars()
+    /// <summary>Kann ein Befehl aus einem Menü nicht raus, steht der Grund im selben Fenster.</summary>
+    private static void Notices()
+    {
+        var (chat, window, sender) = Bars(DispatchProxy.Create<IFramework, Direct>());
+
+        // Ein langer Text ist noch unterwegs.
+        typeof(ChatSender).GetProperty(nameof(ChatSender.TotalParts))!.SetValue(sender, 3);
+        sender.SendCommand("/check <t>", window);
+        Check.True("Hinweis: nicht im Chat", sender.TakeNotice(chat) is null);
+        Check.Equal("Hinweis: im Fenster des Menüs", sender.TakeNotice(window), L.StillSending);
+        Check.True("Hinweis: nur einmal", sender.TakeNotice(window) is null);
+
+        sender.SendCommand("/check <t>", chat);
+        Check.True("Hinweis aus dem Chat: nicht im Messenger", sender.TakeNotice(window) is null);
+        Check.Equal("Hinweis aus dem Chat: im Chat", sender.TakeNotice(chat), L.StillSending);
+
+        sender.SendCommand("/check <t>", chat);
+        sender.Reset();
+        Check.True("Hinweis: nach dem Ausloggen weg", sender.TakeNotice(chat) is null);
+    }
+
+    private static (ChatInputBar Chat, ChatInputBar Window, ChatSender Sender) Bars(IFramework? framework = null)
     {
         var sender = new ChatSender(
-            DispatchProxy.Create<IFramework, Silent>(), DispatchProxy.Create<IClientState, Silent>(),
+            framework ?? DispatchProxy.Create<IFramework, Silent>(), DispatchProxy.Create<IClientState, Silent>(),
             DispatchProxy.Create<IPluginLog, Silent>(), () => PhraseBook.Empty, () => default, () => 1f);
         var history = new InputHistory();
         ChatInputBar Bar() => new(sender, () => { }, CompletionTests.Create(), history);
         return (Bar(), Bar(), sender);
+    }
+
+    /// <summary>Führt gleich aus, was sonst im nächsten Bild des Spiels liefe.</summary>
+    public class Direct : Silent
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (args is not [Action action, ..])
+                return base.Invoke(method, args);
+
+            action();
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>Ein Dienst des Spiels, der nichts tut.</summary>

@@ -35,27 +35,30 @@ public sealed unsafe class ChatActions(
         return new PlayerReach(self, character is not null, character is not null || IsOnMyWorld(player));
     });
 
-    public void Invite(PlayerLink player) => Run(() =>
+    /// <param name="input">Die Eingabe, unter der steht, falls der Befehl gerade nicht rauskann.</param>
+    public void Invite(PlayerLink player, object input) => Run(() =>
     {
         // Auf der eigenen Welt genügt der Name, sonst muss die Person vor einem stehen.
         if (IsOnMyWorld(player))
             InfoProxyPartyInvite.Instance()->InviteToParty(0, player.Name, (ushort)player.WorldId);
         else if (Target(player))
-            chatSender.SendCommand("/invite <t>");
+            chatSender.SendCommand("/invite <t>", input);
     });
 
     public void SelectTarget(PlayerLink player) => Run(() => Target(player));
 
-    public void Examine(PlayerLink player) => Run(() =>
+    /// <inheritdoc cref="Invite"/>
+    public void Examine(PlayerLink player, object input) => Run(() =>
     {
         if (Target(player))
-            chatSender.SendCommand("/check <t>");
+            chatSender.SendCommand("/check <t>", input);
     });
 
-    public void SendFriendRequest(PlayerLink player) => Run(() =>
+    /// <inheritdoc cref="Invite"/>
+    public void SendFriendRequest(PlayerLink player, object input) => Run(() =>
     {
         if (Target(player))
-            chatSender.SendCommand("/friendlist add <t>");
+            chatSender.SendCommand("/friendlist add <t>", input);
     });
 
     public void OpenAdventurerPlate(PlayerLink player) => Run(() =>

@@ -172,7 +172,7 @@ public sealed class HistoryPane(
             ImGui.GetFontSize(),
             configuration.ShowTimestamps,
             configuration.ShowWorldNames,
-            mask.Enabled,
+            mask.Word,
             tab.RpColors ? MarkerShape() : 0,
             Theme.GameLook);
         state.Shape = shape;

@@ -135,9 +135,9 @@ public sealed class Plugin : IDalamudPlugin
 
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
         var written = new InputHistory();
-        ChatMenu NewMenu() => new(chatActions, items, nameMask, configuration);
-        HistoryPane NewHistory(bool inWhisperWindow) => new(
-            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(), chatActions), nameMask)
+        ChatMenu NewMenu(ChatInputBar input) => new(chatActions, items, nameMask, configuration, input);
+        HistoryPane NewHistory(ChatInputBar input, bool inWhisperWindow) => new(
+            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask)
         {
             InWhisperWindow = inWhisperWindow,
         };
@@ -151,10 +151,10 @@ public sealed class Plugin : IDalamudPlugin
         var chatAreas = new ChatScreenAreas();
         tooltipMover = new TooltipMover(AddonLifecycle, GameConfig, chatAreas);
 
+        var chatInput = NewInput(inWhisperWindow: false);
         chatWindow = new ChatWindow(
-            chatLog, configuration, SaveConfiguration, settings, fonts, NewHistory(inWhisperWindow: false),
-            NewInput(inWhisperWindow: false),
-            nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            chatLog, configuration, SaveConfiguration, settings, fonts, NewHistory(chatInput, inWhisperWindow: false),
+            chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -166,7 +166,7 @@ public sealed class Plugin : IDalamudPlugin
         snooperWindow = new SnooperWindow(
             chatWindow, chatLog, configuration, SaveConfiguration, snooper, nameMask, fonts, itemTooltip,
             TargetedPlayer, chatAreas,
-            new MessageClicks(NewMenu(), chatActions));
+            new MessageClicks(NewMenu(chatInput), chatActions));
         windowSystem.AddWindow(snooperWindow);
         chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();
@@ -175,9 +175,10 @@ public sealed class Plugin : IDalamudPlugin
         titleFont = new WindowTitleFont(PluginInterface.UiBuilder);
         whisperWindows = new WhisperWindows(chatWindow, number =>
         {
+            var input = NewInput(inWhisperWindow: true);
             var window = new WhisperWindow(
-                number, chatWindow, chatLog, configuration, NewHistory(inWhisperWindow: true), NewInput(inWhisperWindow: true),
-                NewMenu(), fonts, titleFont, nameMask, chatAreas, persons.Describe, () => PluginInterface.UiBuilder.ShouldUseReducedMotion);
+                number, chatWindow, chatLog, configuration, NewHistory(input, inWhisperWindow: true), input,
+                NewMenu(input), fonts, titleFont, nameMask, chatAreas, persons.Describe, () => PluginInterface.UiBuilder.ShouldUseReducedMotion);
             windowSystem.AddWindow(window);
             return window;
         });
