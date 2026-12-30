@@ -58,6 +58,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Action saveConfiguration,
         SettingsWindow settings,
         ChatFonts fonts,
+        WindowTitleFont titleFont,
         HistoryPane history,
         ChatInputBar inputBar,
         NameMask mask,
@@ -87,10 +88,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         history.Overlay = DrawGrip;
         Editor = new EditorWindow(
             inputBar, () => configuration.UseWritingWindow, DrawConditions, areas,
-            completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts)
-        {
-            CompactLook = () => configuration.CompactLook,
-        };
+            completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts, titleFont, configuration.ChatLook);
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;

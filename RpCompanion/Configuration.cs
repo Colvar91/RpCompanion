@@ -76,13 +76,13 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Verschieben und Größenänderung des Chatfensters sperren.</summary>
     public bool LockWindow { get; set; }
 
-    /// <summary>Chat, Schreibfenster und Snooper eckig und mit kleineren Abständen.</summary>
+    /// <summary>Alle Fenster außer den Einstellungen eckig und mit kleineren Abständen.</summary>
     public bool CompactLook { get; set; }
 
-    /// <summary>Chat und Snooper sehen aus wie der Chat des Spiels; hat Vorrang vor <see cref="CompactLook"/>.</summary>
+    /// <summary>Dieselben Fenster sehen aus wie im Spiel; hat Vorrang vor <see cref="CompactLook"/>.</summary>
     public bool GameLook { get; set; }
 
-    /// <summary>Wie Chat und Snooper aussehen. Eine Methode, damit sie nicht mitgespeichert wird.</summary>
+    /// <summary>Der gewählte Stil. Eine Methode, damit sie nicht mitgespeichert wird.</summary>
     public Windows.Look ChatLook() =>
         GameLook ? Windows.Look.Game : CompactLook ? Windows.Look.Compact : Windows.Look.Standard;
 

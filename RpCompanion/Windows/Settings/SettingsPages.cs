@@ -203,19 +203,13 @@ public sealed class SettingsPages(
             && LookPicker.Draw(ui, look) is { } chosen && chosen != look)
         {
             configuration.GameLook = chosen == Look.Game;
-
-            // Im Spiel-Look betrifft es nur noch das Schreibfenster, dort bleibt es wie eingestellt.
-            if (chosen != Look.Game)
-                configuration.CompactLook = chosen == Look.Compact;
+            configuration.CompactLook = chosen == Look.Compact;
             save();
         }
 
         using var more = ui.BeginReveal("game", configuration.GameLook);
-        if (!more.Visible)
-            return;
-
-        ui.Toggle(L.CompactEditor, configuration.CompactLook, v => configuration.CompactLook = v, L.CompactEditorHint);
-        ui.Note(L.GameLookHint);
+        if (more.Visible)
+            ui.Note(L.GameLookHint);
     }
 
     private void DrawOpacity(SettingsUi ui)

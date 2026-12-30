@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.25.1", new DateOnly(2026, 12, 30),
+            new Change(
+                "Das Schreibfenster hat jetzt immer den gewählten Stil. Bei \"Wie im Spiel\" sieht es aus wie ein Fenster des Spiels, bisher blieb es dort blau. Der Schalter \"Schreibfenster kompakt\" ist damit überflüssig und weg.",
+                "The writing window now always has the chosen style. With \"Like the game\" it looks like one of the game's windows; until now it stayed blue. The \"Compact writing window\" switch is no longer needed and gone.",
+                "La fenêtre d'écriture a désormais toujours le style choisi. Avec « Comme le jeu », elle ressemble à une fenêtre du jeu ; elle restait bleue jusqu'ici. L'option « Fenêtre d'écriture compacte », devenue inutile, a disparu.",
+                "作成ウィンドウが、選んだスタイルで常に表示されるようになりました。「ゲーム風」ではゲームのウィンドウと同じ見た目になります（これまでは青いままでした）。不要になった「作成ウィンドウをコンパクトに」は削除しました。")),
         new("0.5.25.0", new DateOnly(2026, 12, 30),
             new Change(
                 "Neu: Unter \"Allgemein\" wählst du jetzt aus, von welchem deiner Charaktere du die Einstellungen übernehmen möchtest. Bisher ließen sie sich nur auf alle anderen übertragen.",

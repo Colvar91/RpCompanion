@@ -152,10 +152,11 @@ public sealed class Plugin : IDalamudPlugin
         var chatAreas = new ChatScreenAreas();
         tooltipMover = new TooltipMover(AddonLifecycle, GameConfig, chatAreas);
 
+        titleFont = new WindowTitleFont(PluginInterface.UiBuilder);
         var chatInput = NewInput(inWhisperWindow: false);
         chatWindow = new ChatWindow(
-            chatLog, configuration, SaveConfiguration, settings, fonts, NewHistory(chatInput, inWhisperWindow: false),
-            chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            chatLog, configuration, SaveConfiguration, settings, fonts, titleFont,
+            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -173,7 +174,6 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();
 
         var persons = new PersonLookup(ObjectTable);
-        titleFont = new WindowTitleFont(PluginInterface.UiBuilder);
         whisperWindows = new WhisperWindows(chatWindow, number =>
         {
             var input = NewInput(inWhisperWindow: true);

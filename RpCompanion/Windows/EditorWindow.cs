@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
@@ -15,7 +16,7 @@ namespace RpCompanion.Windows;
 /// Tippen färbt. Oben stehen Kanal und Zahl der Nachrichten, Enter sendet, Escape
 /// schließt. Es bearbeitet denselben Entwurf wie die Eingabezeile.
 /// </summary>
-public sealed class EditorWindow : ThemedWindow
+public sealed class EditorWindow : FramedWindow
 {
     private const string TextBoxId = "##editor";
 
@@ -29,6 +30,7 @@ public sealed class EditorWindow : ThemedWindow
     private readonly InputCompletion completion;
     private readonly SuggestionKeys suggestionKeys;
     private readonly ChatFonts fonts;
+    private readonly Func<Look> look;
 
     private ChatTab? target;
     private bool focusRequested;
@@ -49,8 +51,10 @@ public sealed class EditorWindow : ThemedWindow
         Func<bool> isVisible,
         ChatScreenAreas areas,
         InputCompletion completion,
-        ChatFonts fonts)
-        : base("RP Editor###RpCompanionEditor")
+        ChatFonts fonts,
+        WindowTitleFont titleFont,
+        Func<Look> look)
+        : base("RP Editor###RpCompanionEditor", titleFont)
     {
         this.inputBar = inputBar;
         this.isEnabled = isEnabled;
@@ -59,6 +63,7 @@ public sealed class EditorWindow : ThemedWindow
         this.completion = completion;
         suggestionKeys = new SuggestionKeys(completion);
         this.fonts = fonts;
+        this.look = look;
 
         Flags = BaseFlags;
         Size = new Vector2(460, 170);
@@ -90,11 +95,7 @@ public sealed class EditorWindow : ThemedWindow
 
     public override bool DrawConditions() => isVisible();
 
-    /// <summary>Eckig und kompakt wie der Chat; setzt das Chatfenster.</summary>
-    public Func<bool> CompactLook { get; init; } = () => false;
-
-    // Ein Schreibfenster hat das Spiel nicht; der Spiel-Look gilt hier deshalb nicht.
-    protected override Look Look => CompactLook() ? Look.Compact : Look.Standard;
+    protected override Look Look => look();
 
     public override void PreDraw()
     {
@@ -118,33 +119,82 @@ public sealed class EditorWindow : ThemedWindow
     /// <summary>Links wohin der Text geht, rechts wie viel es wird, dazu das Schließkreuz.</summary>
     private void DrawHeader(ChatTab tab)
     {
-        var scale = ImGuiHelpers.GlobalScale;
-        var split = inputBar.SplitFor(tab);
-        var failed = split.Error is not null && inputBar.Draft.Length > 0;
-
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextColored(ColorFor(tab, inputBar.Draft), inputBar.TargetLabel(tab));
-
+        var error = inputBar.Draft.Length > 0 ? inputBar.SplitFor(tab).Error : null;
         var counter = inputBar.CounterFor(tab);
+        if (Theme.GameLook)
+        {
+            DrawGameHeader(tab, counter, error);
+            return;
+        }
+
+        var scale = ImGuiHelpers.GlobalScale;
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextColored(IsEmote(tab) ? ChatColors.Emote : ChatColors.Speech, inputBar.TargetLabel(tab));
+
         var closeWidth = ImGui.GetFrameHeight();
         var right = ImGui.GetWindowContentRegionMax().X;
 
         ImGui.SameLine(right - closeWidth - ImGui.CalcTextSize(counter).X - 8 * scale);
         ImGui.AlignTextToFramePadding();
-        ImGui.TextColored(failed ? ChatColors.Error : Theme.Muted, counter);
-        if (failed && ImGui.IsItemHovered())
-        {
-            using var tooltip = ImRaii.Tooltip();
-            ImGui.TextUnformatted(split.Error!);
-        }
+        ImGui.TextColored(error is null ? Theme.Muted : ChatColors.Error, counter);
+        if (error is not null && ImGui.IsItemHovered())
+            ShowError(error);
 
         ImGui.SameLine(right - closeWidth);
         if (ImGui.Button("×##close", new Vector2(closeWidth, closeWidth)))
             IsOpen = false;
     }
 
+    /// <summary>Spiel-Look: dasselbe in der Titelzeile eines Fensters, wie es sie im Spiel gibt.</summary>
+    private void DrawGameHeader(ChatTab tab, string counter, string? error)
+    {
+        DrawGameFrame(ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows));
+        var (button, side, _) = GameButtons(1);
+        ImGui.SetCursorPos(button);
+        if (ChatTabStrip.DrawIconButton("##close", FontAwesomeIcon.Times, side, false, null))
+            IsOpen = false;
+
+        // Der Titel endet vor der Zahl; ein langer Name wird abgeschnitten.
+        var scale = ImGuiHelpers.GlobalScale;
+        var min = ImGui.GetWindowPos();
+        var bottom = min.Y + GameHeaderHeight;
+        var right = min.X + button.X - 9 * scale;
+        var left = right - ImGui.CalcTextSize(counter).X;
+        ImGui.PushClipRect(min, new Vector2(left - 9 * scale, bottom), true);
+        var title = inputBar.TargetLabel(tab).TrimEnd('.', ' ');
+        var (_, baseline) = DrawGameTitle(GameTitleStart, title, IsEmote(tab) ? ChatColors.Emote : GameTitle);
+        ImGui.PopClipRect();
+
+        DrawGameSubtitle(left, baseline, counter, error is null ? GameSubtitle : ChatColors.Error);
+        if (error is not null && ImGui.IsWindowHovered()
+            && ImGui.IsMouseHoveringRect(new Vector2(left, min.Y), new Vector2(right, bottom), false))
+        {
+            ShowError(error);
+        }
+
+        EndGameHeader();
+    }
+
+    private static void ShowError(string error)
+    {
+        using var tooltip = ImRaii.Tooltip();
+        ImGui.TextUnformatted(error);
+    }
+
+    /// <summary>Spiel-Look: das Feld wie die Antwortzeile im Messenger; ImGui selbst zeichnet dann keines.</summary>
+    private IDisposable? GameField(Vector2 size)
+    {
+        if (!Theme.GameLook)
+            return null;
+
+        var min = ImGui.GetCursorScreenPos();
+        GameChrome.DrawWindowField(ImGui.GetWindowDrawList(), min, min + size, wasActive);
+        return ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(9, 6) * ImGuiHelpers.GlobalScale);
+    }
+
     private void DrawTextBox(ChatTab tab, Vector2 size)
     {
+        using var field = GameField(size);
         var style = ImGui.GetStyle();
         var wrapWidth = size.X - style.FramePadding.X * 2 - style.ScrollbarSize - 4 * ImGuiHelpers.GlobalScale;
         static float Measure(string text) => ImGui.CalcTextSize(text).X;
@@ -163,7 +213,7 @@ public sealed class EditorWindow : ThemedWindow
         }
 
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
-        using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
+        using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero).Push(ImGuiCol.FrameBg, Vector4.Zero, Theme.GameLook))
         {
             suggestionKeys.Take(wasActive);
             ImGui.InputTextMultiline(
@@ -262,8 +312,8 @@ public sealed class EditorWindow : ThemedWindow
         return 0;
     }
 
-    private static Vector4 ColorFor(ChatTab tab, string draft) =>
-        HighlightSegmenter.Input(draft, SendChannels.IsEmote(tab.SendCommand)).IsEmote ? ChatColors.Emote : ChatColors.Speech;
+    private bool IsEmote(ChatTab tab) =>
+        HighlightSegmenter.Input(inputBar.Draft, SendChannels.IsEmote(tab.SendCommand)).IsEmote;
 
     /// <summary>Zeichnet Text und Cursor im selben Scrollbereich, in dem das Feld liegt.</summary>
     /// <param name="splitPoints">Wo die Teile nach dem ersten beginnen; der Umbruch ändert keine Stelle.</param>

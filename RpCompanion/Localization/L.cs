@@ -329,18 +329,6 @@ public static class L
             "夜空のような青に丸い角、金色の縁取り。"),
     };
 
-    public static string CompactEditor => T(
-        "Schreibfenster kompakt",
-        "Compact writing window",
-        "Fenêtre d'écriture compacte",
-        "作成ウィンドウをコンパクトに");
-
-    public static string CompactEditorHint => T(
-        "Es sieht nie aus wie im Spiel, kann aber eckig und dicht sein.",
-        "It never looks like the game but can be square and dense.",
-        "Elle ne prend pas l'apparence du jeu, mais peut être carrée et dense.",
-        "ゲーム風にはなりませんが、角ばった詰まった表示にできます。");
-
     public static string GameLookHint => T(
         "Die Bildlaufleiste steht links, größer gezogen wird am Griff oben rechts. Auch die Schrift des Spiels bekommst du unten mit \"Schrift aus Dalamud\".",
         "The scrollbar is on the left, and the grip in the top right corner changes the size. For the game's font as well, choose \"Font from Dalamud\" below.",

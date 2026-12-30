@@ -15,7 +15,7 @@ namespace RpCompanion.Windows;
 /// Ein Fenster des Messengers: oben die Person, darunter, was man sich geflüstert hat, und die
 /// Antwortzeile. Welches Gespräch darin steht, bestimmt <see cref="WhisperWindows"/>.
 /// </summary>
-public sealed class WhisperWindow : ThemedWindow
+public sealed class WhisperWindow : FramedWindow
 {
     // In Pixeln bei Skalierung 1.
     private static readonly Vector2 StartSize = new(400, 290);
@@ -24,10 +24,6 @@ public sealed class WhisperWindow : ThemedWindow
     // So oft wird nachgesehen, ob die Person noch in der Nähe ist.
     private const long LookupInterval = 1000;
 
-    // Spiel-Look: Fenster sind dort fast deckend, egal wie durchsichtig der Chat ist.
-    private const float GameWindowOpacity = 0.93f;
-    private static readonly Vector4 GameTitle = new(0.94f, 0.93f, 0.89f, 1f);
-
     private readonly int number;
     private readonly ChatWindow chat;
     private readonly ChatLogService chatLog;
@@ -35,7 +31,6 @@ public sealed class WhisperWindow : ThemedWindow
     private readonly HistoryPane history;
     private readonly ChatMenu personMenu;
     private readonly ChatFonts fonts;
-    private readonly WindowTitleFont titleFont;
     private readonly NameMask mask;
     private readonly ChatScreenAreas areas;
     private readonly Func<string, string?, string?> describe;
@@ -47,7 +42,6 @@ public sealed class WhisperWindow : ThemedWindow
     private (string Me, string Other) speakers = (string.Empty, string.Empty);
     private long lastDrawTick;
     private bool focused;
-    private bool gameStyle;
 
     /// <param name="number">Die wievielte es ist; davon hängt ab, wo es beim ersten Mal aufgeht.</param>
     /// <param name="describe">Kurze Angaben zu einer Person in der Nähe, sonst null.</param>
@@ -65,7 +59,7 @@ public sealed class WhisperWindow : ThemedWindow
         ChatScreenAreas areas,
         Func<string, string?, string?> describe,
         Func<bool> reducedMotion)
-        : base($"RP Messenger###RpCompanionWhisper{number}")
+        : base($"RP Messenger###RpCompanionWhisper{number}", titleFont)
     {
         this.number = number;
         this.chat = chat;
@@ -74,7 +68,6 @@ public sealed class WhisperWindow : ThemedWindow
         this.history = history;
         this.personMenu = personMenu;
         this.fonts = fonts;
-        this.titleFont = titleFont;
         this.mask = mask;
         this.areas = areas;
         this.describe = describe;
@@ -162,31 +155,6 @@ public sealed class WhisperWindow : ThemedWindow
         // Im Spiel-Look zeichnet Draw den Hintergrund selbst, mit weichem Rand.
         BgAlpha = configuration.GameLook ? 0 : configuration.WindowOpacity;
         base.PreDraw();
-
-        // Der Chat des Spiels hat keinen Rahmen, seine Fenster schon: Dafür braucht es mehr Rand.
-        gameStyle = configuration.GameLook;
-        if (!gameStyle)
-            return;
-
-        var scale = ImGuiHelpers.GlobalScale;
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(11, 11) * scale);
-        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 6) * scale);
-
-        // Die Striche in der Ecke zeichnet DrawGameFrame.
-        ImGui.PushStyleColor(ImGuiCol.ResizeGrip, Vector4.Zero);
-        ImGui.PushStyleColor(ImGuiCol.ResizeGripHovered, Vector4.Zero);
-        ImGui.PushStyleColor(ImGuiCol.ResizeGripActive, Vector4.Zero);
-    }
-
-    public override void PostDraw()
-    {
-        if (gameStyle)
-        {
-            ImGui.PopStyleColor(3);
-            ImGui.PopStyleVar(2);
-        }
-
-        base.PostDraw();
     }
 
     private Vector2 StartPosition()
@@ -291,72 +259,42 @@ public sealed class WhisperWindow : ThemedWindow
     /// </summary>
     private void DrawGameHeader(Conversation conversation, int unread)
     {
+        DrawGameFrame(focused);
+        var (buttons, side, spacing) = GameButtons(3);
+        using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, spacing))
+            DrawButtons(conversation, buttons, side);
+
         var scale = ImGuiHelpers.GlobalScale;
         var min = ImGui.GetWindowPos();
-        var size = ImGui.GetWindowSize();
-        var height = 35 * scale;
-        var draw = ImGui.GetWindowDrawList();
-        GameChrome.DrawWindow(draw, min, min + size, height, GameWindowOpacity, focused);
-
-        var corner = min + size - new Vector2(4 * scale);
-        var grip = 9 * scale;
-        var overGrip = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)
-            && ImGui.IsMouseHoveringRect(corner - new Vector2(grip), min + size, false);
-        draw.PushClipRect(min, min + size, false);
-        GameChrome.DrawResizeStripes(draw, corner, grip, overGrip);
-        draw.PopClipRect();
-
-        var side = 21 * scale;
-        var gap = 5 * scale;
-        var left = ImGui.GetStyle().WindowPadding.X + 2 * scale;
-        var buttons = size.X - 9 * scale - 3 * side - 2 * gap;
-        using (ImRaii.PushStyle(ImGuiStyleVar.ItemSpacing, new Vector2(gap, 0)))
-            DrawButtons(conversation, new Vector2(buttons, (height - side) / 2), side);
-
-        var end = min.X + buttons - 6 * scale;
+        var max = new Vector2(min.X + buttons.X - 6 * scale, min.Y + GameHeaderHeight);
         var name = mask.Enabled ? mask.Name(conversation.Name) : conversation.Name;
         var world = !mask.Enabled && configuration.ShowWorldNames ? conversation.World : null;
         var details = string.Join("  ", new[] { world, Details(conversation) }.Where(text => !string.IsNullOrEmpty(text)));
 
-        draw.PushClipRect(min, new Vector2(end, min.Y + height), true);
+        var draw = ImGui.GetWindowDrawList();
+        draw.PushClipRect(min, max, true);
         var glow = Pulse(unread);
-        var x = min.X + left;
+        var x = GameTitleStart;
         if (glow > 0)
         {
-            GameChrome.AddGlowDot(draw, new Vector2(x + 3 * scale, min.Y + height / 2), (2 + glow) * scale);
+            GameChrome.AddGlowDot(draw, new Vector2(x + 3 * scale, min.Y + GameHeaderHeight / 2), (2 + glow) * scale);
             x += 13 * scale;
         }
 
-        float baseline;
-        using (titleFont.Push(name))
-        {
-            var title = ImGui.CalcTextSize(name);
-            var position = new Vector2(x, min.Y + MathF.Round((height - title.Y) / 2));
-            baseline = position.Y + Ascent();
-            Theme.AddText(draw, position, ImGui.GetColorU32(GameTitle), name);
-            if (glow > 0)
-                GameChrome.AddGlowText(draw, position, name, glow);
-
-            x += title.X;
-        }
-
+        (x, var baseline) = DrawGameTitle(x, name, GameTitle, glow);
         if (details.Length > 0)
         {
             x += 9 * scale;
-            var muted = ImGui.GetColorU32(new Vector4(0.70f, 0.70f, 0.70f, 1f));
-            Theme.AddText(draw, new Vector2(x, MathF.Round(baseline - Ascent())), muted, details);
+            DrawGameSubtitle(x, baseline, details, GameSubtitle);
             x += ImGui.CalcTextSize(details).X;
         }
 
         draw.PopClipRect();
-        if (x > end && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(min, new Vector2(end, min.Y + height), false))
+        if (x > max.X && ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(min, max, false))
             ShowFullName(name, details);
 
-        ImGui.SetCursorPos(new Vector2(ImGui.GetStyle().WindowPadding.X, height + 6 * scale));
+        EndGameHeader();
     }
-
-    /// <summary>So weit steht die Grundlinie der jetzigen Schrift unter ihrer Oberkante.</summary>
-    private static float Ascent() => ImGui.GetFont().Ascent * ImGui.GetFontSize() / ImGui.GetFont().FontSize;
 
     private static void ShowFullName(string name, string? details)
     {
