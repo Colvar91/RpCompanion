@@ -174,8 +174,7 @@ public sealed class HistoryPane(
             configuration.ShowWorldNames,
             mask.Word,
             tab.RpColors ? MarkerShape() : 0,
-            Theme.GameLook,
-            ChatMessageRenderer.RpNames?.Shape ?? 0);
+            Theme.GameLook);
         state.Shape = shape;
 
         // 0 = Umbruch am rechten Fensterrand.

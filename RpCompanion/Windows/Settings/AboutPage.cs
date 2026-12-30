@@ -27,7 +27,6 @@ public sealed class AboutPage(ITextureProvider textures, string imageDirectory, 
             ui.Keys(L.CommandChat, null, "/rpchat");
             ui.Keys(L.CommandSettings, null, "/rpconfig");
             ui.Keys(L.CommandSnoop, null, "/rpsnoop");
-            ui.Keys(L.CommandProfile, null, "/rpprofile");
         }
     }
 

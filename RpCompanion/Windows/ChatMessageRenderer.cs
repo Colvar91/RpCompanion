@@ -17,9 +17,6 @@ public static class ChatMessageRenderer
     /// <summary>Diese RP-Zeichen im Verlauf weglassen; dieselbe Sammlung wie in den Einstellungen.</summary>
     public static IReadOnlySet<RpMark> HiddenMarkers { get; set; } = new HashSet<RpMark>();
 
-    /// <summary>Zeigt Namen aus den RP-Profilen; null, solange es keine gibt.</summary>
-    public static RpNames? RpNames { get; set; }
-
     /// <param name="speaker">
     /// Im Messenger der kurze Name vor der Nachricht; Eigenes bekommt dort einen helleren Ton.
     /// </param>
@@ -39,11 +36,6 @@ public static class ChatMessageRenderer
         var original = entry;
         entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
 
-        // Mit verborgenen Namen verriete der aus dem Profil, wer es ist.
-        var rpName = speaker is null && mask is not { Enabled: true } ? RpNames?.Of(original) : null;
-        if (rpName is { } known)
-            entry = entry with { SenderName = known.Name, SenderWorld = null };
-
         var baseColor = ChatColors.Of(entry.Type);
         if (speaker is not null && entry.Type == XivChatType.TellOutgoing)
             baseColor = Vector4.Lerp(baseColor, Vector4.One, 0.65f);
@@ -54,7 +46,6 @@ public static class ChatMessageRenderer
 
         var line = speaker is null ? ChatLine.Format(entry, showWorld) : ChatLine.Dialog(entry, speaker);
         var links = ChatLinks.ForLine(entry, line, speaker);
-        var startsWithSender = links.Count > entry.Links.Count;
         var (segments, highlightColor) = rpColors ? Highlights(entry) : ([], default);
         var highlighted = segments.Any(segment => segment.IsHighlighted);
 
@@ -90,22 +81,15 @@ public static class ChatMessageRenderer
             marked,
             baseColor,
             highlightColor,
-            number => number == 1 && startsWithSender && rpName is { Color: { } own }
-                ? ProfileStyle.NameColor(own)
-                : linkColor(links[number - 1]));
-        var lineHovered = IsLineHovered();
+            number => linkColor(links[number - 1]));
 
         var link = hovered > 0 ? links[hovered - 1] : null;
 
-        // Der Absender steht vorn; unter einem anderen Namen zählt für Aktionen die echte Person.
-        if (hovered == 1 && startsWithSender && ChatLinks.SenderOf(original) is { } sender)
-        {
+        // Der Absender steht vorn; unter einem Decknamen zählt für Aktionen die echte Person.
+        if (hovered == 1 && links.Count > entry.Links.Count && ChatLinks.SenderOf(original) is { } sender)
             link = sender;
-            if (rpName is not null)
-                Theme.Tooltip(sender.World is { Length: > 0 } world ? $"{sender.Name} ({world})" : sender.Name);
-        }
 
-        return new LineHit(lineHovered, link);
+        return new LineHit(IsLineHovered(), link);
     }
 
     private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);

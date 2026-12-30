@@ -22,22 +22,6 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
-        new("0.6.0.0", new DateOnly(2026, 12, 30),
-            new Change(
-                "Experimentelle Version: Neu sind RP-Profile. Unter \"Mein Profil\" beschreibst du deine Figur mit Name, Titel, Angaben, Texten, Wesenszügen und dem, was auf den ersten Blick auffällt. Je Charakter gehen auch mehrere Profile.",
-                "Experimental version: RP profiles are new. Under \"My profile\" you describe your character with a name, title, details, texts, traits and whatever stands out at first glance. Each character can have several profiles.",
-                "Version expérimentale : voici les profils RP. Dans « Mon profil », décrivez votre personnage : nom, titre, détails, textes, traits de caractère et ce qui saute aux yeux. Chaque personnage peut avoir plusieurs profils.",
-                "試験版：RPプロフィールを追加しました。「自分のプロフィール」で、名前、肩書き、基本情報、文章、性格の傾向、ひと目で分かる特徴を書けます。1キャラクターに複数作成できます。"),
-            new Change(
-                "Profile gibst du als Code weiter, etwa über Discord. Im \"Verzeichnis\" nimmst du die Codes anderer auf und notierst dir, was nur du siehst. Von selbst überträgt das Plugin nichts.",
-                "You share profiles as a code, over Discord for example. In the \"Directory\" you add other people's codes and keep notes only you can see. The plugin does not transfer anything on its own.",
-                "Les profils se partagent sous forme de code, par Discord par exemple. Dans l'« Annuaire », ajoutez les codes des autres et prenez des notes que vous seul voyez. Le plugin ne transmet rien de lui-même.",
-                "プロフィールはDiscordなどでコードとして渡します。「名簿」では他の人のコードを追加し、自分だけに見えるメモを残せます。プラグインが自動で送信することはありません。"),
-            new Change(
-                "Bekannte Profile erscheinen, wenn du im Spiel mit der Maus auf jemanden zeigst, nach einem Rechtsklick unter \"RP-Profil\" und mit /rpprofile. Auf Wunsch stehen die RP-Namen auch im Chat.",
-                "Known profiles appear when you point at someone in the game, after a right-click under \"RP profile\" and with /rpprofile. If you like, RP names also show up in the chat.",
-                "Les profils connus s'affichent au survol d'une personne en jeu, par un clic droit sous « Profil RP » et avec /rpprofile. Si vous le souhaitez, les noms RP apparaissent aussi dans le chat.",
-                "登録済みのプロフィールは、ゲーム内で相手にマウスを合わせたとき、右クリックの「RPプロフィール」、/rpprofile で表示されます。チャットにRP名を表示することもできます。")),
         new("0.5.25.1", new DateOnly(2026, 12, 30),
             new Change(
                 "Das Schreibfenster hat jetzt immer den gewählten Stil. Bei \"Wie im Spiel\" sieht es aus wie ein Fenster des Spiels, bisher blieb es dort blau. Der Schalter \"Schreibfenster kompakt\" ist damit überflüssig und weg.",

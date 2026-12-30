@@ -142,15 +142,6 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Die Reichweite als Kreis um den eigenen Charakter zeigen, solange sie gilt.</summary>
     public bool ShowRangeCircle { get; set; }
 
-    /// <summary>Das Profil am Mauszeiger zeigen, wenn er in der Spielwelt auf jemandem steht.</summary>
-    public bool ShowProfileTip { get; set; } = true;
-
-    /// <summary>Im Verlauf den Namen aus dem Profil zeigen statt des Charakternamens.</summary>
-    public bool ShowRpNames { get; set; }
-
-    /// <summary>"RP-Profil" ins Menü des Spiels zu einem Spieler setzen.</summary>
-    public bool ProfileInGameMenu { get; set; } = true;
-
     /// <summary>Der Snooper über dem Chat ist eingeblendet.</summary>
     public bool SnooperOpen { get; set; }
 

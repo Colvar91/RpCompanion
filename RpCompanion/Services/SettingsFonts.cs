@@ -20,11 +20,6 @@ public sealed class SettingsFonts(IUiBuilder uiBuilder, IPluginLog log, FontFile
 
     private const string Latin = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;-&()";
 
-    /// <summary>Womit sich Namen in den Sprachen Europas schreiben lassen.</summary>
-    public static readonly string NameLetters =
-        string.Concat(Enumerable.Range(0x21, 0x7F - 0x21).Concat(Enumerable.Range(0xA1, 0x180 - 0xA1)).Select(code => (char)code))
-        + "–—‘’“”„…";
-
     // Ein eigener Satz, sonst würden die großen Schriften des Chats jedes Mal mit neu gebaut.
     private readonly Lazy<IFontAtlas> atlas = new(
         () => uiBuilder.CreateFontAtlas(FontAtlasAutoRebuildMode.Async, true, "RpCompanionSettings"));
@@ -40,22 +35,6 @@ public sealed class SettingsFonts(IUiBuilder uiBuilder, IPluginLog log, FontFile
 
         return font.Available ? font.Push() : null;
     }
-
-    /// <summary>
-    /// Für Überschriften, die jemand selbst geschrieben hat; null, solange sie lädt oder wenn ihr
-    /// Zeichen fehlen, etwa bei einem japanischen Namen.
-    /// </summary>
-    public IDisposable? PushTitle(string text)
-    {
-        var pushed = PushTitle();
-        if (pushed is null || text.All(HasGlyph))
-            return pushed;
-
-        pushed.Dispose();
-        return null;
-    }
-
-    private static unsafe bool HasGlyph(char letter) => ImGui.GetFont().FindGlyphNoFallback(letter) is not null;
 
     /// <summary>Um den Namen einer Schrift in ihr selbst zu zeigen; null bei der aus Dalamud.</summary>
     public IDisposable? PushSample(ChatFont choice)

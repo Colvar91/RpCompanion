@@ -28,15 +28,13 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         Style,
         Colors,
         Messages,
-        Profile,
-        People,
         General,
         Changes,
         About,
     }
 
     /// <summary>Die feste Größe des Fensters bei Skalierung 1.</summary>
-    public static readonly Vector2 FixedSize = new(860, 750);
+    public static readonly Vector2 FixedSize = new(860, 660);
 
     private const float BannerHeight = 112;
     private const float SidebarWidth = 184;
@@ -59,8 +57,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
     private readonly AnimatedBanner banner;
     private readonly ChatPreview preview;
     private readonly TabsPage tabsPage;
-    private readonly ProfileStore profiles;
-    private readonly Func<LoggedInCharacter?> character;
+    private readonly Func<string?> characterName;
 
     private PageInfo current;
     private double pageSince;
@@ -82,15 +79,11 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         IUiBuilder uiBuilder,
         IPluginLog log,
         FontFiles fontFiles,
-        Func<LoggedInCharacter?> character,
-        ChatRangeControls range,
-        ProfileStore profiles,
-        NameMask mask,
-        Action<string, string?> showProfile)
+        Func<string?> characterName,
+        ChatRangeControls range)
         : base("RP Companion###RpCompanionSettings")
     {
-        this.profiles = profiles;
-        this.character = character;
+        this.characterName = characterName;
         motion = new Motion(() => uiBuilder.ShouldUseReducedMotion);
         ui = new SettingsUi(motion, saveConfiguration);
         fonts = new SettingsFonts(uiBuilder, log, fontFiles, Titles);
@@ -100,15 +93,6 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
 
         var content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range);
         var colors = new ColorsPage(configuration, saveConfiguration);
-
-        // Profile haben ihre eigene Datei; wer sie bearbeitet, muss die Einstellungen nicht speichern.
-        var profileUi = new SettingsUi(motion, profiles.Save);
-        var profile = new ProfilePage(profiles, character, () =>
-        {
-            if (character() is { } me)
-                showProfile(me.Name, me.World);
-        });
-        var people = new PeoplePage(profiles, configuration, mask, character, showProfile);
         var changes = new ChangesPage();
         var about = new AboutPage(textures, imageDirectory, fonts);
 
@@ -138,17 +122,6 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
                 new(Page.Messages, FontAwesomeIcon.CommentDots, () => L.PageMessages, () => L.AboutMessagesPage,
                     () => content.DrawMessages(ui), Preview: true),
             ]),
-            (() => L.GroupRoleplay,
-            [
-                new(Page.Profile, FontAwesomeIcon.IdCard, () => L.PageProfile, () => L.AboutProfilePage, () =>
-                    {
-                        profileUi.Begin(PageAge);
-                        profile.Draw(profileUi);
-                    },
-                    Keywords: () => ProfilePage.Keywords),
-                new(Page.People, FontAwesomeIcon.AddressBook, () => L.PagePeople, () => L.AboutPeoplePage,
-                    () => people.Draw(ui), Keywords: () => PeoplePage.Keywords),
-            ]),
             (() => L.GroupPlugin,
             [
                 new(Page.General, FontAwesomeIcon.SlidersH, () => L.PageGeneral, () => L.AboutGeneralPage,
@@ -156,7 +129,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
                 new(Page.Changes, FontAwesomeIcon.ClipboardList, () => L.PageChanges, () => L.AboutChangesPage,
                     () => changes.Draw(ui, PageAge), Keywords: () => [L.PageChanges]),
                 new(Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout, () => L.AboutAboutPage,
-                    () => about.Draw(ui), Keywords: () => [L.PageAbout, L.CommandsHeading, L.SupportOnKoFi, "/rpchat /rpconfig /rpsnoop /rpprofile"]),
+                    () => about.Draw(ui), Keywords: () => [L.PageAbout, L.CommandsHeading, L.SupportOnKoFi, "/rpchat /rpconfig /rpsnoop"]),
             ]),
         ];
         pages = [.. groups.SelectMany(group => group.Pages)];
@@ -178,9 +151,6 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
     private string Titles() => string.Concat(pages.Select(page => page.Title())) + L.SearchTitle;
 
     public override void OnOpen() => openSince = pageSince = ImGui.GetTime();
-
-    // Wer das Fenster beim Schreiben schließt, verlässt das Feld nicht.
-    public override void OnClose() => profiles.Save();
 
     /// <summary>Die feste Größe, auf einem kleinen Bildschirm so viel davon, wie hineinpasst.</summary>
     /// <param name="screen">Der Bildschirm in Pixeln.</param>
@@ -561,7 +531,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
     /// <summary>Jeder Charakter hat seine eigenen Einstellungen; hier sieht man, wessen man ändert.</summary>
     private void DrawCharacter(float width)
     {
-        if (character()?.Name is not { Length: > 0 } name)
+        if (characterName() is not { Length: > 0 } name)
             return;
 
         var scale = ImGuiHelpers.GlobalScale;

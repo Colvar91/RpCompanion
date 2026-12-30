@@ -115,9 +115,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public Action ToggleSnooper { get; set; } = () => { };
 
-    /// <summary>Zeigt das eigene RP-Profil; setzt das Plugin.</summary>
-    public Action ShowProfile { get; set; } = () => { };
-
     /// <summary>Die Flüstergespräche; ihre Fenster öffnet <see cref="WhisperWindows"/>.</summary>
     public ConversationList Conversations => conversations;
 
@@ -566,9 +563,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
             settings.AddTab(ChatTab.Empty());
 
         ImGui.Separator();
-        if (ImGui.Selectable(L.MyRpProfile))
-            ShowProfile();
-
         // Geöffnet wird außerhalb dieses Menüs, sonst hinge das neue daran und schlösse mit ihm.
         if (ImGui.Selectable(L.ChatRangeMenu))
             rangeRequested = true;

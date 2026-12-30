@@ -11,10 +11,8 @@ namespace RpCompanion.Windows;
 /// Links klickt, bekommt die Aktionen zur Person, die geschrieben hat.
 /// </summary>
 /// <param name="input">Die Eingabe im selben Fenster. Kann ein Befehl nicht raus, steht dort, warum.</param>
-/// <param name="showProfile">Öffnet das RP-Profil einer Person.</param>
 public sealed class ChatMenu(
-    ChatActions actions, ItemInfoService items, NameMask mask, Configuration configuration, ChatInputBar input,
-    Action<string, string?> showProfile)
+    ChatActions actions, ItemInfoService items, NameMask mask, Configuration configuration, ChatInputBar input)
 {
     private const string PopupId = "##chatmenu";
 
@@ -99,9 +97,6 @@ public sealed class ChatMenu(
             ImGui.TextDisabled(L.TellNotToSelf);
         else if (whisper is not null && ImGui.Selectable(L.PresetName(TabPreset.Tell)))
             whisper(player);
-
-        if (ImGui.Selectable(L.RpProfile))
-            showProfile(player.Name, player.World);
 
         if (possible.CanInvite && !possible.IsSelf && ImGui.Selectable(L.InviteToParty))
             actions.Invite(player, input);

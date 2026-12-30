@@ -18,7 +18,7 @@ public enum UiLanguage
 /// Alle sichtbaren Texte. Jeder Eintrag nennt die vier Sprachen des Spiels
 /// nebeneinander: Deutsch, Englisch, Französisch, Japanisch.
 /// </summary>
-public static partial class L
+public static class L
 {
     /// <summary>Die tatsächlich verwendete Sprache, nie <see cref="UiLanguage.Auto"/>.</summary>
     public static UiLanguage Current { get; set; } = UiLanguage.English;

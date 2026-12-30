@@ -1,7 +1,6 @@
 using Dalamud.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
-using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -23,7 +22,6 @@ public sealed class Plugin : IDalamudPlugin
     private const string ChatCommand = "/rpchat";
     private const string SettingsCommand = "/rpconfig";
     private const string SnoopCommand = "/rpsnoop";
-    private const string ProfileCommand = "/rpprofile";
 
     // Von Dalamud vor dem Konstruktor befüllt.
     [PluginService] private static IDalamudPluginInterface PluginInterface { get; set; } = null!;
@@ -43,7 +41,6 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] private static IAddonLifecycle AddonLifecycle { get; set; } = null!;
     [PluginService] private static IGameConfig GameConfig { get; set; } = null!;
     [PluginService] private static IPartyList PartyList { get; set; } = null!;
-    [PluginService] private static IContextMenu ContextMenu { get; set; } = null!;
     [PluginService] private static IPlayerState PlayerState { get; set; } = null!;
     [PluginService] private static ISeStringEvaluator TextEvaluator { get; set; } = null!;
 
@@ -51,7 +48,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CommandInfo chatCommandInfo;
     private readonly CommandInfo settingsCommandInfo;
     private readonly CommandInfo snoopCommandInfo;
-    private readonly CommandInfo profileCommandInfo;
     private readonly ChatLogService chatLog;
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
@@ -69,18 +65,14 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WhisperWindows whisperWindows;
     private readonly WindowTitleFont titleFont;
 
-    private readonly ProfileStore profiles;
-    private readonly SettingsFonts profileFonts;
-    private readonly ProfileWindow profileWindow;
-    private readonly ProfileTip profileTip;
-    private readonly ProfileMenu profileMenu;
-
     private readonly NameMask nameMask;
     private readonly CharacterSettingsStore characterSettings;
 
     // Aus dem Framework-Update; die Einstellungen wechseln erst vor dem nächsten Zeichnen, damit
     // kein Fenster mittendrin andere bekommt.
     private volatile LoggedInCharacter? loggedIn;
+
+    private sealed record LoggedInCharacter(ulong ContentId, string Name, string World);
 
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
@@ -121,10 +113,6 @@ public sealed class Plugin : IDalamudPlugin
             ObjectTable, GameGui, configuration, () => ClientState.IsLoggedIn && !IsInCutscene() && !ClientState.IsGPosing);
         var rangeControls = new ChatRangeControls(configuration, SaveConfiguration, rangeCircle);
 
-        nameMask = new NameMask(() => L.PseudonymWord);
-        profiles = new ProfileStore(Path.Combine(PluginInterface.ConfigDirectory.FullName, "profiles.json"), Log);
-        ChatMessageRenderer.RpNames = new RpNames(() => profiles.Book, OwnProfile, () => configuration.ShowRpNames);
-
         settings = new SettingsWindow(
             configuration,
             SaveConfiguration,
@@ -136,21 +124,19 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder,
             Log,
             fontFiles,
-            () => loggedIn,
-            rangeControls,
-            profiles,
-            nameMask,
-            ShowProfile);
+            () => loggedIn?.Name,
+            rangeControls);
         windowSystem.AddWindow(settings);
 
         items = new ItemInfoService(DataManager, Log);
         items.Preload();
         var itemTooltip = new ItemTooltip(items, TextureProvider);
         var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
+        nameMask = new NameMask(() => L.PseudonymWord);
 
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
         var written = new InputHistory();
-        ChatMenu NewMenu(ChatInputBar input) => new(chatActions, items, nameMask, configuration, input, ShowProfile);
+        ChatMenu NewMenu(ChatInputBar input) => new(chatActions, items, nameMask, configuration, input);
         HistoryPane NewHistory(ChatInputBar input, bool inWhisperWindow) => new(
             configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask)
         {
@@ -200,22 +186,6 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow.FocusedWhisper = () => whisperWindows.FocusedInput;
         chatWindow.WhisperInput = conversation => whisperWindows.InputOf(conversation);
 
-        profileFonts = new SettingsFonts(PluginInterface.UiBuilder, Log, fontFiles, () => SettingsFonts.NameLetters);
-        profileWindow = new ProfileWindow(
-            configuration, profiles, nameMask, fonts, profileFonts, titleFont, chatAreas, () => loggedIn,
-            () => ClientState.IsLoggedIn && !IsInCutscene())
-        {
-            Edit = () => settings.Open(SettingsWindow.Page.Profile),
-            OpenDirectory = () => settings.Open(SettingsWindow.Page.People),
-            Whisper = chatWindow.OpenWhisper,
-        };
-        windowSystem.AddWindow(profileWindow);
-        chatWindow.ShowProfile = profileWindow.ShowOwn;
-        profileTip = new ProfileTip(
-            configuration, profiles, fonts, () => loggedIn, PlayerUnderMouse,
-            () => ClientState.IsLoggedIn && !IsInCutscene() && !ClientState.IsGPosing && !IsBusy());
-        profileMenu = new ProfileMenu(ContextMenu, Log, () => configuration.ProfileInGameMenu, ShowProfile);
-
         groupWatcher = new GroupWatcher(ClientState, Framework, PartyList, PlayerState, Condition, chatLog, Log);
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
@@ -224,11 +194,9 @@ public sealed class Plugin : IDalamudPlugin
         chatCommandInfo = new CommandInfo(OnChatCommand) { HelpMessage = L.CommandChat };
         settingsCommandInfo = new CommandInfo((_, _) => settings.Toggle()) { HelpMessage = L.HelpSettings };
         snoopCommandInfo = new CommandInfo((_, _) => snooperWindow.Toggle()) { HelpMessage = L.CommandSnoop };
-        profileCommandInfo = new CommandInfo((_, _) => ToggleProfile()) { HelpMessage = L.CommandProfile };
         CommandManager.AddHandler(ChatCommand, chatCommandInfo);
         CommandManager.AddHandler(SettingsCommand, settingsCommandInfo);
         CommandManager.AddHandler(SnoopCommand, snoopCommandInfo);
-        CommandManager.AddHandler(ProfileCommand, profileCommandInfo);
 
         ClientState.Logout += OnLogout;
         Framework.Update += OnFrameworkUpdate;
@@ -247,12 +215,10 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.Draw -= DrawWindows;
         Framework.Update -= OnFrameworkUpdate;
         ClientState.Logout -= OnLogout;
-        CommandManager.RemoveHandler(ProfileCommand);
         CommandManager.RemoveHandler(SnoopCommand);
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
         groupWatcher.Dispose();
-        profileMenu.Dispose();
         tellRequests.Dispose();
         tooltipMover.Dispose();
         // Zuerst den Original-Chat zurückholen.
@@ -262,10 +228,7 @@ public sealed class Plugin : IDalamudPlugin
         chatSender.Dispose();
         fonts.Dispose();
         titleFont.Dispose();
-        profileFonts.Dispose();
         settings.Dispose();
-        ChatMessageRenderer.RpNames = null;
-        profiles.Save();
         chatLog.Dispose();
     }
 
@@ -286,7 +249,6 @@ public sealed class Plugin : IDalamudPlugin
 
         // Nach den Fenstern, damit der Regler den Kreis noch im selben Bild zeigt.
         rangeCircle.Draw();
-        profileTip.Draw();
         FrameTiming.End(Log);
     }
 
@@ -299,7 +261,6 @@ public sealed class Plugin : IDalamudPlugin
         whisperWindows.Reset();
         chatWindow.ResetSession();
         snooper.Clear();
-        profileWindow.Reset();
         ownCharacter = null;
         loggedIn = null;
     }
@@ -352,7 +313,6 @@ public sealed class Plugin : IDalamudPlugin
         chatCommandInfo.HelpMessage = L.CommandChat;
         settingsCommandInfo.HelpMessage = L.HelpSettings;
         snoopCommandInfo.HelpMessage = L.CommandSnoop;
-        profileCommandInfo.HelpMessage = L.CommandProfile;
 
         // Nach einem Sprachwechsel stehen die Namen der Gegenstände in anderen Dateien.
         items.Preload();
@@ -377,32 +337,9 @@ public sealed class Plugin : IDalamudPlugin
         return ownCharacter;
     }
 
-    private CharacterProfile? OwnProfile() =>
-        loggedIn is { } me ? profiles.Book.ActiveOf(me.ContentId)?.Profile : null;
-
-    private void ShowProfile(string name, string? world) => profileWindow.Show(name, world);
-
-    /// <summary>Das Profil des Ziels, ohne Ziel das eigene; steht es schon da, geht es wieder zu.</summary>
-    private void ToggleProfile()
-    {
-        var me = loggedIn is { } own ? (own.Name, (string?)own.World) : default((string, string?)?);
-        if ((TargetedPlayer() ?? me) is not var (name, world))
-            return;
-
-        if (profileWindow.Shows(name, world))
-            profileWindow.IsOpen = false;
-        else
-            profileWindow.Show(name, world);
-    }
-
     /// <summary>Der anvisierte Spieler, null bei NPCs, Objekten oder ohne Ziel.</summary>
-    private static (string Name, string? World)? TargetedPlayer() => PlayerOf(TargetManager.Target);
-
-    private static (string Name, string? World)? PlayerUnderMouse() =>
-        PlayerOf(TargetManager.MouseOverTarget ?? TargetManager.MouseOverNameplateTarget);
-
-    private static (string Name, string? World)? PlayerOf(IGameObject? thing) =>
-        thing is IPlayerCharacter player
+    private static (string Name, string? World)? TargetedPlayer() =>
+        TargetManager.Target is IPlayerCharacter player
             ? (player.Name.TextValue, player.HomeWorld.ValueNullable?.Name.ExtractText())
             : null;
 
