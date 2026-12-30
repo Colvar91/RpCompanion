@@ -1,0 +1,11 @@
+name: Question
+description: Something is unclear
+labels: ["Question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: English or German, both are fine.
+    validations:
+      required: true

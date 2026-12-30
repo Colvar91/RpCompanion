@@ -1,0 +1,36 @@
+name: Bug Report
+description: Something does not work as it should
+labels: ["Bug Report"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? English or German, both are fine.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      description: The steps that lead to it. If it only happens now and then, just say so.
+  - type: input
+    id: version
+    attributes:
+      label: Version of RP Companion
+      description: Type /rpconfig in game, it is under "About".
+      placeholder: 0.5.25.3
+    validations:
+      required: true
+  - type: input
+    id: plugins
+    attributes:
+      label: Other chat plugins
+      description: For example Chat 2. Leave empty if you use none.
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshot, recording or log
+      description: >-
+        Drag files in here if you have any. Everything on this page is public, so leave out private chat.
+        "Hide names" in the settings covers the names in screenshots. The log opens in game with /xllog.

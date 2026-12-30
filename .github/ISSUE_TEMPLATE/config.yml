@@ -1,0 +1,6 @@
+# Jedes neue Issue soll über eine Vorlage laufen, damit es sein Label bekommt.
+blank_issues_enabled: false
+contact_links:
+  - name: Discord
+    url: https://discord.gg/qP6JB7nsZZ
+    about: For quick questions and a chat
