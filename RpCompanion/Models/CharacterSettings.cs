@@ -10,6 +10,11 @@ public sealed class CharacterSettings
     /// <summary>Nummer des Charakters; bleibt auch nach Umbenennen oder Weltenwechsel gleich.</summary>
     public ulong ContentId { get; set; }
 
+    /// <summary>Leer, bis man sich ab Version 0.5.25.0 einmal mit ihm eingeloggt hat.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    public string World { get; set; } = string.Empty;
+
     public JObject Settings { get; set; } = [];
 }
 
@@ -34,60 +39,93 @@ public sealed class CharacterSettingsStore(Configuration configuration)
     // Unabhängig davon, wie Dalamud gerade speichert.
     private static readonly JsonSerializer Serializer = JsonSerializer.Create(new JsonSerializerSettings());
 
+    private ulong? takeOverFrom;
+
     /// <summary>In der Konfiguration stehen jetzt die Einstellungen eines anderen Charakters.</summary>
     public event Action? Switched;
+
+    /// <summary>Der angemeldete Charakter hat einen neuen Namen oder überhaupt erst einen.</summary>
+    public event Action? Named;
+
+    /// <summary>Alle anderen Charaktere mit eigenen Einstellungen, nach Namen sortiert.</summary>
+    public IReadOnlyList<CharacterSettings> Others =>
+    [
+        .. configuration.Characters
+            .Where(entry => entry.ContentId != configuration.ActiveCharacter)
+            .OrderBy(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(entry => entry.World, StringComparer.CurrentCultureIgnoreCase),
+    ];
 
     /// <summary>
     /// Beim Einloggen. Wer zum ersten Mal kommt, übernimmt die zuletzt benutzten
     /// Einstellungen und hat ab dann seine eigenen.
     /// </summary>
-    public void LogIn(ulong contentId)
+    public void LogIn(ulong contentId, string name, string world)
     {
-        if (contentId == 0 || contentId == configuration.ActiveCharacter)
+        if (contentId == 0)
             return;
 
-        Store();
-        configuration.ActiveCharacter = contentId;
-        if (Find(contentId) is { } known)
-            Restore(configuration, known.Settings);
+        var switched = contentId != configuration.ActiveCharacter;
+        if (switched)
+        {
+            Store();
+            configuration.ActiveCharacter = contentId;
+            if (Find(contentId) is { } known)
+                Restore(configuration, known.Settings);
+        }
 
-        Switched?.Invoke();
+        // Auch wer angemeldet bleibt, kann nach einem Update noch ohne Namen sein.
+        var own = Own();
+        var named = name.Length > 0 && (own.Name, own.World) != (name, world);
+        if (named)
+            (own.Name, own.World) = (name, world);
+
+        if (switched)
+            Switched?.Invoke();
+        else if (named)
+            Named?.Invoke();
     }
 
     /// <summary>Merkt sich die aktuellen Einstellungen für den Charakter; vor jedem Speichern aufrufen.</summary>
     public void Store()
     {
         // Vor dem allerersten Einloggen gehören sie noch niemandem.
-        if (configuration.ActiveCharacter == 0)
-            return;
-
-        var entry = Find(configuration.ActiveCharacter);
-        if (entry is null)
-            configuration.Characters.Add(entry = new CharacterSettings { ContentId = configuration.ActiveCharacter });
-
-        entry.Settings = Snapshot(configuration);
+        if (configuration.ActiveCharacter != 0)
+            Own().Settings = Snapshot(configuration);
     }
 
-    /// <summary>Wie viele andere Charaktere eigene Einstellungen haben.</summary>
-    public int OtherCount => configuration.Characters.Count(entry => entry.ContentId != configuration.ActiveCharacter);
-
     /// <summary>
-    /// Überschreibt die Einstellungen aller anderen mit den jetzigen. Die Namen, auf die der
-    /// Chat achtet, behält jeder: Das sind meist Spitznamen des Charakters.
+    /// Ersetzt die jetzigen Einstellungen durch die eines anderen Charakters, aber erst mit
+    /// <see cref="ApplyTakeOver"/>.
     /// </summary>
-    public void CopyToOthers()
+    public void TakeOver(CharacterSettings other) => takeOverFrom = other.ContentId;
+
+    /// <summary>Vor dem Zeichnen aufrufen, damit kein Fenster mittendrin andere Einstellungen bekommt.</summary>
+    public void ApplyTakeOver()
     {
-        Store();
-        if (Find(configuration.ActiveCharacter) is not { } own)
+        if (takeOverFrom is not { } from)
             return;
 
-        const string Words = nameof(Configuration.MentionWords);
-        foreach (var other in configuration.Characters.Where(entry => entry != own))
-        {
-            var words = other.Settings[Words]?.DeepClone() ?? string.Empty;
-            other.Settings = (JObject)own.Settings.DeepClone();
-            other.Settings[Words] = words;
-        }
+        takeOverFrom = null;
+        if (from == configuration.ActiveCharacter || Find(from) is not { } other)
+            return;
+
+        // Die Namen, auf die der Chat achtet, sind meist Spitznamen des Charakters. Und kein
+        // Fenster soll dabei auf- oder zugehen.
+        var (words, snooper) = (configuration.MentionWords, configuration.SnooperOpen);
+        Restore(configuration, other.Settings);
+        (configuration.MentionWords, configuration.SnooperOpen) = (words, snooper);
+        Switched?.Invoke();
+    }
+
+    private CharacterSettings Own()
+    {
+        if (Find(configuration.ActiveCharacter) is { } own)
+            return own;
+
+        own = new CharacterSettings { ContentId = configuration.ActiveCharacter, Settings = Snapshot(configuration) };
+        configuration.Characters.Add(own);
+        return own;
     }
 
     private CharacterSettings? Find(ulong contentId) =>

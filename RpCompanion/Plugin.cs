@@ -72,7 +72,7 @@ public sealed class Plugin : IDalamudPlugin
     // kein Fenster mittendrin andere bekommt.
     private volatile LoggedInCharacter? loggedIn;
 
-    private sealed record LoggedInCharacter(ulong ContentId, string Name);
+    private sealed record LoggedInCharacter(ulong ContentId, string Name, string World);
 
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
@@ -85,6 +85,7 @@ public sealed class Plugin : IDalamudPlugin
         ChatColors.Chosen = configuration.Colors;
         characterSettings = new CharacterSettingsStore(configuration);
         characterSettings.Switched += OnSettingsSwitched;
+        characterSettings.Named += SaveConfiguration;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
         chatLog = new ChatLogService(
@@ -237,8 +238,11 @@ public sealed class Plugin : IDalamudPlugin
     private void DrawWindows()
     {
         FrameTiming.Begin();
+
+        // Erst übernehmen, was gewählt wurde: Es gilt noch dem bisherigen Charakter.
+        characterSettings.ApplyTakeOver();
         if (loggedIn is { } character)
-            characterSettings.LogIn(character.ContentId);
+            characterSettings.LogIn(character.ContentId, character.Name, character.World);
 
         whisperWindows.Sync();
         windowSystem.Draw();
@@ -277,7 +281,8 @@ public sealed class Plugin : IDalamudPlugin
         if (ClientState.IsLoggedIn && PlayerState.IsLoaded
             && PlayerState.ContentId is not 0 and var contentId && contentId != loggedIn?.ContentId)
         {
-            loggedIn = new LoggedInCharacter(contentId, PlayerState.CharacterName);
+            loggedIn = new LoggedInCharacter(
+                contentId, PlayerState.CharacterName, PlayerState.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty);
         }
     }
 

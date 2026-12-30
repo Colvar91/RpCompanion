@@ -17,7 +17,9 @@ public sealed class SettingsPages(
     SettingsFonts fonts,
     ChatRangeControls range)
 {
-    private long copiedAt = long.MinValue / 2;
+    // Von wem die Einstellungen kommen sollen und wann sie zuletzt übernommen wurden.
+    private ulong chosenCharacter;
+    private long takenOverAt = long.MinValue / 2;
 
     /// <summary>Verhalten des Chatfensters.</summary>
     public void DrawChat(SettingsUi ui)
@@ -319,40 +321,60 @@ public sealed class SettingsPages(
         };
     }
 
-    /// <summary>Jeder Charakter hat eigene Einstellungen; hier bekommen alle dieselben.</summary>
+    /// <summary>Jeder Charakter hat eigene Einstellungen; hier übernimmt man die eines anderen.</summary>
     private void DrawCharacters(SettingsUi ui)
     {
-        var others = characterSettings.OtherCount;
-        if (others == 0)
+        var others = characterSettings.Others;
+        if (others.Count == 0)
             return;
 
         using var card = ui.BeginCard(FontAwesomeIcon.UserFriends, L.CharactersHeading);
-        if (!ui.Shows(L.CopyToCharacters(others), L.CopyToCharactersHint))
-            return;
+        var named = others.Where(character => character.Name.Length > 0).ToList();
+        if (named.Count > 0 && ui.Shows(L.TakeOverFrom, L.TakeOverFromHint))
+            DrawTakeOver(ui, named);
+
+        if (named.Count < others.Count)
+            ui.Note(L.CharactersWithoutName(others.Count - named.Count), FontAwesomeIcon.InfoCircle);
+    }
+
+    private void DrawTakeOver(SettingsUi ui, List<CharacterSettings> characters)
+    {
+        // Gibt es nur einen, muss man ihn nicht erst wählen.
+        var chosen = characters.Find(character => character.ContentId == chosenCharacter)
+            ?? (characters.Count == 1 ? characters[0] : null);
+        ui.Combo(
+            L.TakeOverFrom,
+            chosen is null ? L.ChooseCharacter : Name(chosen),
+            characters.Select(character => (
+                $"{Name(character)}##{character.ContentId}",
+                character == chosen,
+                (Action)(() => chosenCharacter = character.ContentId))),
+            L.TakeOverFromHint);
 
         ui.PlaceButton();
 
-        // Strg verhindert, dass ein Fehlklick die Einstellungen der anderen überschreibt.
-        if (ui.Button(L.CopyToCharacters(others), FontAwesomeIcon.Copy, enabled: ImGui.GetIO().KeyCtrl))
+        // Strg verhindert, dass ein Fehlklick die eigenen Einstellungen überschreibt.
+        if (ui.Button(L.TakeOver, FontAwesomeIcon.Copy, enabled: chosen is not null && ImGui.GetIO().KeyCtrl))
         {
-            characterSettings.CopyToOthers();
-            save();
-            copiedAt = Environment.TickCount64;
+            characterSettings.TakeOver(chosen!);
+            takenOverAt = Environment.TickCount64;
         }
 
         var place = ImGui.GetItemRectMax();
-        var copied = ui.Motion.To(ImGui.GetID("copied"), Environment.TickCount64 - copiedAt < 4000);
-        if (copied > 0.01f)
+        var done = ui.Motion.To(ImGui.GetID("takenover"), Environment.TickCount64 - takenOverAt < 4000);
+        if (done > 0.01f)
         {
             var middle = (ImGui.GetItemRectMin().Y + place.Y) / 2;
             var left = place.X + 16 * ImGuiHelpers.GlobalScale;
-            SettingsUi.Icon(new Vector2(left, middle), FontAwesomeIcon.Check, Theme.Gold with { W = copied });
+            SettingsUi.Icon(new Vector2(left, middle), FontAwesomeIcon.Check, Theme.Gold with { W = done });
             SettingsUi.Text(
                 new Vector2(left + ImGui.GetTextLineHeight() * 0.8f, middle - ImGui.GetTextLineHeight() / 2),
-                Theme.Gold with { W = copied }, L.CopiedToCharacters);
+                Theme.Gold with { W = done }, L.TakenOver);
         }
 
         ui.AfterButton();
-        ui.Note(L.CopyToCharactersHint, FontAwesomeIcon.InfoCircle);
+
+        static string Name(CharacterSettings character) =>
+            character.World.Length > 0 ? $"{character.Name} ({character.World})" : character.Name;
     }
 }

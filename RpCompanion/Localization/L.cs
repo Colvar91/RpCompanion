@@ -272,17 +272,33 @@ public static class L
 
     public static string CharactersHeading => T("Charaktere", "Characters", "Personnages", "キャラクター");
 
-    public static string CopyToCharacters(int count) => T(
-        $"Für alle anderen übernehmen: {count} (Strg)", $"Apply to all others: {count} (Ctrl)",
-        $"Appliquer à tous les autres : {count} (Ctrl)", $"他の全キャラクターに適用：{count} (Ctrl)");
+    public static string TakeOverFrom => T(
+        "Einstellungen übernehmen von", "Copy settings from", "Reprendre les réglages de", "設定のコピー元");
 
-    public static string CopiedToCharacters => T("Übernommen", "Applied", "Appliqué", "適用しました");
+    public static string TakeOverFromHint => T(
+        "Ersetzt alle Einstellungen dieses Charakters, auch Tabs und Farben. Die Namen, auf die der Chat achtet, bleiben.",
+        "Replaces this character's settings with those of the chosen one, including tabs and colours. The names the chat looks out for stay.",
+        "Remplace les réglages de ce personnage par ceux du personnage choisi, onglets et couleurs compris. Les noms que le chat surveille restent.",
+        "タブや色を含め、このキャラクターの設定を選んだキャラクターの設定で置き換えます。チャットが反応する名前はそのまま残ります。");
 
-    public static string CopyToCharactersHint => T(
-        "Überschreibt die Einstellungen deiner anderen Charaktere mit diesen, Tabs und Farben eingeschlossen. Die Namen, auf die der Chat achtet, behält jeder.",
-        "Replaces the settings of your other characters with these, including tabs and colours. Each keeps the names the chat looks out for.",
-        "Remplace les réglages de vos autres personnages par ceux-ci, onglets et couleurs compris. Chacun garde les noms que le chat surveille.",
-        "タブや色を含め、他のキャラクターの設定を現在の設定で上書きします。チャットが反応する名前はそれぞれのまま残ります。");
+    public static string ChooseCharacter => T(
+        "Charakter wählen", "Choose a character", "Choisir un personnage", "キャラクターを選択");
+
+    public static string TakeOver => T("Übernehmen (Strg)", "Apply (Ctrl)", "Appliquer (Ctrl)", "適用 (Ctrl)");
+
+    public static string TakenOver => T("Übernommen", "Applied", "Appliqué", "適用しました");
+
+    public static string CharactersWithoutName(int count) => count == 1
+        ? T(
+            "Ein weiterer Charakter fehlt hier noch. Er erscheint, sobald du dich einmal mit ihm eingeloggt hast.",
+            "One more character is not listed yet. It appears once you have logged in with it.",
+            "Un autre personnage ne figure pas encore ici. Il apparaîtra dès que vous vous serez connecté avec lui.",
+            "まだ表示されていないキャラクターが1人います。そのキャラクターで一度ログインすると表示されます。")
+        : T(
+            $"{count} weitere Charaktere fehlen hier noch. Sie erscheinen, sobald du dich einmal mit ihnen eingeloggt hast.",
+            $"{count} more characters are not listed yet. They appear once you have logged in with them.",
+            $"{count} autres personnages ne figurent pas encore ici. Ils apparaîtront dès que vous vous serez connecté avec eux.",
+            $"まだ表示されていないキャラクターが{count}人います。それぞれのキャラクターで一度ログインすると表示されます。");
 
     public static string SettingsFor => T(
         "Einstellungen für", "Settings for", "Réglages de", "設定の対象：");

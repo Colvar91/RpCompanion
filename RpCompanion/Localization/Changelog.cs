@@ -22,6 +22,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.25.0", new DateOnly(2026, 12, 30),
+            new Change(
+                "Neu: Unter \"Allgemein\" wählst du jetzt aus, von welchem deiner Charaktere du die Einstellungen übernehmen möchtest. Bisher ließen sie sich nur auf alle anderen übertragen.",
+                "New: on the \"General\" page you now choose which of your characters to copy the settings from. Until now you could only apply them to all others.",
+                "Nouveau : à la page « Général », vous choisissez désormais de quel personnage reprendre les réglages. Jusqu'ici, on ne pouvait que les appliquer à tous les autres.",
+                "新機能：「一般」のページで、どのキャラクターから設定をコピーするかを選べるようになりました。これまでは他の全キャラクターに適用することしかできませんでした。"),
+            new Change(
+                "Damit dort Namen stehen, merkt sich das Plugin ab jetzt Name und Welt deiner Charaktere. Jeder erscheint, sobald du dich einmal mit ihm eingeloggt hast.",
+                "To show names there, the plugin now remembers the name and world of your characters. Each appears once you have logged in with it.",
+                "Pour y afficher des noms, le plugin retient désormais le nom et le monde de vos personnages. Chacun apparaît dès que vous vous êtes connecté avec lui.",
+                "名前を表示するため、キャラクターの名前とワールドを記憶するようになりました。一度ログインしたキャラクターから順に表示されます。")),
         new("0.5.24.4", new DateOnly(2026, 12, 30),
             new Change(
                 "Behoben: Stellt man bei verborgenen Namen die Sprache um, wechseln auch die Decknamen von Leuten, die schon im Chat stehen. Bisher standen \"Person\" und \"Personne\" gemischt da.",
