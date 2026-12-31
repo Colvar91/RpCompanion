@@ -52,6 +52,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
     private readonly TellRequestWatcher tellRequests;
+    private readonly PersonIds personIds;
+    private readonly NamePlaceholder namePlaceholder;
     private readonly WindowSystem windowSystem = new("RpCompanion");
     private readonly ChatWindow chatWindow;
     private readonly SnooperWindow snooperWindow;
@@ -131,7 +133,10 @@ public sealed class Plugin : IDalamudPlugin
         items = new ItemInfoService(DataManager, Log);
         items.Preload();
         var itemTooltip = new ItemTooltip(items, TextureProvider);
-        var chatActions = new ChatActions(Framework, ObjectTable, TargetManager, GameGui, chatSender, Log);
+        personIds = new PersonIds(ChatGui, GameInterop, PlayerState, Log);
+        namePlaceholder = new NamePlaceholder(GameInterop, Log);
+        var chatActions = new ChatActions(
+            Framework, ObjectTable, TargetManager, GameGui, chatSender, personIds, namePlaceholder, Log);
         nameMask = new NameMask(() => L.PseudonymWord);
 
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
@@ -220,6 +225,8 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(ChatCommand);
         groupWatcher.Dispose();
         tellRequests.Dispose();
+        namePlaceholder.Dispose();
+        personIds.Dispose();
         tooltipMover.Dispose();
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
@@ -257,6 +264,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         chatSender.Reset();
         chatLog.Clear();
+        personIds.Clear();
         // Zuerst die Fenster, sonst reichten sie ihre Entwürfe an den Chat weiter.
         whisperWindows.Reset();
         chatWindow.ResetSession();

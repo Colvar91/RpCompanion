@@ -22,6 +22,22 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.26.0", new DateOnly(2026, 12, 31),
+            new Change(
+                "Neu: Der Abenteurerpass öffnet sich im Menü zu einem Namen jetzt in jedem Chat, etwa in Gesellschaft, Kontaktkreis und Flüstern, auch wenn die Person weit weg ist. Sie muss nur etwas geschrieben haben, seit du angemeldet bist.",
+                "New: the menu of a name now opens the adventurer plate in every chat, such as free company, linkshell and tell, even when that person is far away. They only need to have written something since you logged in.",
+                "Nouveau : le menu d'un nom ouvre désormais la carte de personnage dans tous les canaux (compagnie libre, linkshell, message privé, etc.), même si la personne est loin. Il suffit qu'elle ait écrit quelque chose depuis votre connexion.",
+                "新機能：名前のメニューから、フリーカンパニー、リンクシェル、Tellなどすべてのチャットでアドベンチャラープレートを開けるようになりました。相手が遠くにいても、ログイン後に発言していれば表示できます。"),
+            new Change(
+                "Neu: \"Melden\" im Menü zu einem Namen. Es öffnet den Kundendienst des Spiels und kopiert Name, Welt, Uhrzeit und Nachricht, damit du sie dort einfügen kannst.",
+                "New: \"Report\" in the menu of a name. It opens the game's Support Desk and copies name, world, time and message, so you can paste them there.",
+                "Nouveau : « Signaler » dans le menu d'un nom. Cela ouvre « Services et aide » du jeu et copie le nom, le Monde, l'heure et le message pour que vous puissiez les y coller.",
+                "新機能：名前のメニューに「報告」を追加しました。ゲームのサポートデスクを開き、名前、ワールド、時刻、メッセージをコピーするので、そのまま貼り付けられます。"),
+            new Change(
+                "Neu: Blockfunktionen im Menü zu einem Namen, also Schwarze Liste, Stumme Liste und Wortfilter. Einladungen und Freundschaftsanfragen gehen jetzt auch bei Personen, die nicht in deiner Nähe sind.",
+                "New: block functions in the menu of a name: blacklist, mute list and term filters. Party invites and friend requests now also work for people who are not near you.",
+                "Nouveau : les fonctions de blocage dans le menu d'un nom : liste noire, liste muette et filtre de mots. Les invitations en équipe et les requêtes d'ami fonctionnent aussi pour les personnes éloignées.",
+                "新機能：名前のメニューにブロック機能（ブラックリスト、ミュートリスト、ワードフィルター）を追加しました。パーティへの誘いとフレンド申請は、近くにいない相手にも送れるようになりました。")),
         new("0.5.25.4", new DateOnly(2026, 12, 31),
             new Change(
                 "Der Filter für Gil-Werbung blendet jetzt auch Werbung für gekaufte Carries aus, etwa für Ultimates und Raids. Einladungen in Casinos und andere Etablissements bleiben sichtbar.",

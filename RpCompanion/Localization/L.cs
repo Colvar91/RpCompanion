@@ -456,7 +456,37 @@ public static class L
         "Untersuchen", "Examine", "Examiner", "調べる");
 
     public static string AdventurerPlate => T(
-        "Abenteurerplakette", "Adventurer plate", "Plaque d'aventurier", "アドベンチャラープレート");
+        "Abenteurerpass", "Adventurer plate", "Carte de personnage", "アドベンチャラープレート");
+
+    public static string AdventurerPlateNotYet => T(
+        "Geht, sobald die Person etwas schreibt oder in deiner Nähe ist.",
+        "Available once this person writes something or is near you.",
+        "Disponible dès que cette personne écrit quelque chose ou se trouve près de vous.",
+        "相手が発言するか、近くに来ると開けます。");
+
+    public static string BlockFunctions => T(
+        "Blockfunktionen", "Block functions", "Fonctions de blocage", "ブロック機能");
+
+    public static string AddToBlacklist => T(
+        "Auf die Schwarze Liste", "Add to blacklist", "Ajouter à la liste noire", "ブラックリストに登録する");
+
+    public static string AddToMuteList => T(
+        "Auf die Stumme Liste", "Add to mute list", "Ajouter à la liste muette", "ミュートリストに登録する");
+
+    public static string RemoveFromMuteList => T(
+        "Von Stummer Liste entfernen", "Remove from mute list", "Enlever de la liste muette", "ミュートリストの登録解除");
+
+    public static string AddToTermFilter => T(
+        "Zum Wortfilter hinzufügen", "Add to term filters", "Ajouter au filtre de mots", "ワードフィルターに登録する");
+
+    public static string Report => T(
+        "Melden", "Report", "Signaler", "報告");
+
+    public static string ReportHint => T(
+        "Öffnet den Kundendienst des Spiels. Name, Welt, Uhrzeit und Nachricht werden kopiert, dort kannst du sie mit Strg+V einfügen.",
+        "Opens the game's Support Desk. Name, world, time and message are copied, so you can paste them there with Ctrl+V.",
+        "Ouvre « Services et aide » du jeu. Nom, Monde, heure et message sont copiés : collez-les avec Ctrl+V.",
+        "ゲームのサポートデスクを開きます。名前、ワールド、時刻、メッセージがコピーされるので、Ctrl+Vで貼り付けられます。");
 
     public static string FriendRequest => T(
         "Freundschaftsanfrage senden", "Send friend request", "Envoyer une demande d'ami", "フレンド申請");

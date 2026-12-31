@@ -46,6 +46,7 @@
 - The snooper includes earlier messages. Pin it to stay with one person.
 - The chat range covers say, yell, shout and emotes.
 - Hidden names include your own: you are always Person A.
+- Right-click a name to whisper, invite, open the adventurer plate, block or report, even when that person is far away.
 
 **Combat**
 - Damage, healing, buffs and more, each colour adjustable.

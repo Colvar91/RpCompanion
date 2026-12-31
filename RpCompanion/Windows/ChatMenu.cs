@@ -101,25 +101,74 @@ public sealed class ChatMenu(
         if (possible.CanInvite && !possible.IsSelf && ImGui.Selectable(L.InviteToParty))
             actions.Invite(player, input);
 
-        if (possible.IsSelf)
+        if (possible.HasPlate)
         {
             if (ImGui.Selectable(L.AdventurerPlate))
                 actions.OpenAdventurerPlate(player);
         }
-        else if (possible.IsNearby)
+        else
+        {
+            ImGui.TextDisabled(L.AdventurerPlate);
+            Explain(L.AdventurerPlateNotYet);
+        }
+
+        if (!possible.IsSelf)
+            DrawOthers(player, possible);
+
+        if (ImGui.Selectable(L.CopyName))
+            ImGui.SetClipboardText(mask.Enabled ? mask.Name(player.Name) : fullName);
+    }
+
+    /// <summary>Was nur bei anderen Sinn ergibt.</summary>
+    private void DrawOthers(PlayerLink player, PlayerReach possible)
+    {
+        if (possible is { CanName: true, IsFriend: false } && ImGui.Selectable(L.FriendRequest))
+            actions.SendFriendRequest(player, input);
+
+        if (possible.IsNearby)
         {
             if (ImGui.Selectable(L.TargetPlayer))
                 actions.SelectTarget(player);
             if (ImGui.Selectable(L.Examine))
                 actions.Examine(player, input);
-            if (ImGui.Selectable(L.AdventurerPlate))
-                actions.OpenAdventurerPlate(player);
-            if (ImGui.Selectable(L.FriendRequest))
-                actions.SendFriendRequest(player, input);
         }
 
-        if (ImGui.Selectable(L.CopyName))
-            ImGui.SetClipboardText(mask.Enabled ? mask.Name(player.Name) : fullName);
+        ImGui.Separator();
+        DrawBlocking(player, possible);
+
+        // Mit echtem Namen, auch wenn er gerade verborgen ist: Sonst hilft die Meldung niemandem.
+        var report = ImGui.Selectable(L.Report);
+        Explain(L.ReportHint);
+        if (report)
+        {
+            ImGui.SetClipboardText(ReportText.For(player, entry));
+            actions.OpenSupportDesk();
+        }
+
+        ImGui.Separator();
+    }
+
+    private void DrawBlocking(PlayerLink player, PlayerReach possible)
+    {
+        if (!possible.CanName && !possible.CanMute && entry is null)
+            return;
+
+        using var menu = ImRaii.Menu(L.BlockFunctions);
+        if (!menu.Success)
+            return;
+
+        if (possible.CanName && ImGui.Selectable(L.AddToBlacklist))
+            actions.Blacklist(player, input);
+        if (possible.CanMute && ImGui.Selectable(possible.IsMuted ? L.RemoveFromMuteList : L.AddToMuteList))
+            actions.Mute(player, !possible.IsMuted);
+        if (entry is not null && ImGui.Selectable(L.AddToTermFilter))
+            actions.FilterTerm(entry.Text);
+    }
+
+    private static void Explain(string text)
+    {
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(text);
     }
 
     private void DrawItem(ItemLink item)
