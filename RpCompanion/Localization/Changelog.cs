@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.25.4", new DateOnly(2026, 12, 31),
+            new Change(
+                "Der Filter für Gil-Werbung blendet jetzt auch Werbung für gekaufte Carries aus, etwa für Ultimates und Raids. Einladungen in Casinos und andere Etablissements bleiben sichtbar.",
+                "The gil advert filter now also hides adverts for paid carries, for example for ultimates and raids. Invitations to casinos and other venues stay visible.",
+                "Le filtre des pubs de gils masque désormais aussi les pubs de carries payants, par exemple pour les raids fatals et les raids. Les invitations aux casinos et autres établissements restent visibles.",
+                "ギル販売の宣伝フィルターが、絶やレイドなどの攻略代行の宣伝も隠すようになりました。カジノなどのお店への招待はこれまでどおり表示されます。")),
         new("0.5.25.3", new DateOnly(2026, 12, 30),
             new Change(
                 "Behoben: In langen Nachrichten konnte ein Teil mit \"/\" beginnen, etwa bei \"// bin gleich wieder da\". Das Spiel hielt ihn für einen Befehl, und er kam nicht an.",

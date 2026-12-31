@@ -119,7 +119,7 @@ public sealed class ChatLogService : IDisposable
 
             if (configuration.HideGilAdverts && AdvertFilter.IsAdvert(message.LogKind, text))
             {
-                log.Debug($"Gil-Werbung ausgeblendet ({message.LogKind}).");
+                log.Debug($"Werbung ausgeblendet ({message.LogKind}).");
                 return;
             }
 

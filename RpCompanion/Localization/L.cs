@@ -155,8 +155,8 @@ public static class L
         "Das Spiel hat einen Teil abgelehnt", "The game rejected a part", "Le jeu a refusé une partie", "ゲームが一部を受け付けませんでした");
 
     public static string HideGilAdverts => T(
-        "Werbung von Gil-Händlern ausblenden", "Hide gil seller adverts",
-        "Masquer les pubs des vendeurs de gils", "ギル販売の宣伝を隠す");
+        "Werbung für Gil und Carries ausblenden", "Hide gil and carry adverts",
+        "Masquer les pubs de gils et de carries", "ギル販売や代行業者の宣伝を隠す");
 
     // Verlauf und Ansprache
     public static string SaveHistory => T(

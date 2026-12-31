@@ -5,9 +5,9 @@ using Dalamud.Game.Text;
 namespace RpCompanion.Models;
 
 /// <summary>
-/// Erkennt Werbung von Gil-Händlern. Bewusst vorsichtig: Es braucht ein Verkaufswort
-/// und dazu eine Webadresse oder einen Preis in echtem Geld, damit Handel um Gil und
-/// Einladungen in Etablissements durchkommen.
+/// Erkennt Werbung von Gil-Händlern und Carry-Anbietern. Bewusst vorsichtig: Es braucht
+/// ein Verkaufswort und dazu eine Webadresse oder einen Preis in echtem Geld, damit Handel
+/// um Gil und Einladungen in Etablissements durchkommen.
 /// </summary>
 public static partial class AdvertFilter
 {
@@ -21,12 +21,24 @@ public static partial class AdvertFilter
     public static bool IsAdvert(XivChatType type, string text) =>
         type is XivChatType.Say or XivChatType.Yell or XivChatType.Shout or XivChatType.CustomEmote
             or XivChatType.TellIncoming or XivChatType.NoviceNetwork
-        && LooksLikeGilSeller(text);
+        && Normalize(text) is var plain
+        && (LooksLikeGilSeller(plain) || LooksLikeCarrySeller(plain));
 
-    private static bool LooksLikeGilSeller(string text)
+    /// <summary>
+    /// Verkaufte Raid-Clears. Glücksspiel, Verlosungen und Discord allein reichen nicht,
+    /// damit werben auch Etablissements.
+    /// </summary>
+    private static bool LooksLikeCarrySeller(string plain)
     {
-        var plain = Normalize(text);
+        var carryShop = CarryShop().IsMatch(plain);
 
+        return (carryShop || CarryOffer().IsMatch(plain))
+               && (carryShop || Website().IsMatch(plain) || Discord().IsMatch(plain))
+               && (CarryBait().IsMatch(plain) || Gil().IsMatch(plain) || RealMoney().IsMatch(plain));
+    }
+
+    private static bool LooksLikeGilSeller(string plain)
+    {
         var offers = Offer().Matches(plain).Select(match => match.Value).Distinct().Count();
         if (offers == 0)
             return false;
@@ -87,6 +99,19 @@ public static partial class AdvertFilter
     // Auch gesperrt geschrieben: "X Y Z G O L D . C O M".
     [GeneratedRegex("(g[o0]ld|g[i1]l|mmo)[a-z0-9]{0,8}[.,·]c[o0]m")]
     private static partial Regex GoldShop();
+
+    // "Ultimate / Raid / Trial Carries": der Inhalt steht direkt vor dem Angebot.
+    [GeneratedRegex("(?<![a-z])(ultimate|savage|extreme|raid|trial|dungeon)s?[^a-z0-9]{1,3}(carry|carries|carrys|boosts?|boosting)(?![a-z])")]
+    private static partial Regex CarryOffer();
+
+    [GeneratedRegex("(carry|carries|boost)[a-z0-9]{0,8} ?[.,·] ?c[o0]m(?![a-z0-9])")]
+    private static partial Regex CarryShop();
+
+    [GeneratedRegex("discord ?[.,·] ?gg(?![a-z0-9])")]
+    private static partial Regex Discord();
+
+    [GeneratedRegex("(?<![a-z])(gambling|giveaways?|vip|buy|sell(ing)?|cheap|discount)(?![a-z])")]
+    private static partial Regex CarryBait();
 
     [GeneratedRegex(@"[\s\-_*~=]+")]
     private static partial Regex Separators();

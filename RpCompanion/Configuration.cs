@@ -43,7 +43,7 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Nach dem Senden im Eingabefeld bleiben, statt es zu verlassen.</summary>
     public bool KeepInputFocus { get; set; }
 
-    /// <summary>Werbung von Gil-Händlern nicht anzeigen.</summary>
+    /// <summary>Werbung für Gil und Carries nicht anzeigen.</summary>
     public bool HideGilAdverts { get; set; } = true;
 
     /// <summary>Zum Schreiben das große, verschiebbare Fenster öffnen.</summary>

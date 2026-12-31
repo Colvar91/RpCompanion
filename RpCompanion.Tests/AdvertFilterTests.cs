@@ -3,7 +3,7 @@ using RpCompanion.Models;
 
 namespace RpCompanion.Tests;
 
-/// <summary>Gil-Werbung erkennen, ohne normale Nachrichten zu treffen.</summary>
+/// <summary>Werbung für Gil und Carries erkennen, ohne normale Nachrichten zu treffen.</summary>
 public static class AdvertFilterTests
 {
     public static void Run()
@@ -15,6 +15,9 @@ public static class AdvertFilterTests
             "CHEAP GIL fast delivery, only 3$ per million",
             "B U Y  cheap G I L at X Y Z G O L D . C O M fast",
             "ｃｈｅａｐ ｇｉｌ ｆａｓｔ ｘｙｚｇｏｌｄ．ｃｏｍ",
+            "Gambling & XIV Ultimate / Raid / Trial Carries  - Weekly Giveaways - VIP daily gil & more! DISCORD.GG/XYZDICE & Website @ XYZCARRY.COM",
+            "Savage carries, weekly giveaways! discord.gg/xyzdice",
+            "Gambling, VIP daily gil & more @ XYZCARRY.COM",
         ];
 
         string[] normal =
@@ -26,6 +29,10 @@ public static class AdvertFilterTests
             "Ich schenke dir mein Gold, sagt sie leise.",
             "Sure, come with me, we can buy it fast.",
             "Venue open tonight! aria.carrd.co - first drink free",
+            "Casino night! Gambling, VIP lounge and weekly giveaways, win 5m gil! discord.gg/silverstag",
+            "Raid giveaways tonight, she carries the VIP drinks. discord.gg/silverstag",
+            "Static for savage raids, no carries please. discord.gg/silverstag",
+            "Can someone carry me through the extreme trial? Paying in gil",
         ];
 
         foreach (var text in adverts)
