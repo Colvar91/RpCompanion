@@ -1,18 +1,24 @@
-"""Musik und Geräusche des Videos (siehe make_video.py), vollständig berechnet.
+"""Musik, Geräusche und Stimme des Videos (siehe make_video.py), alles berechnet.
 
 120 Schläge je Minute, ein Takt dauert also zwei Sekunden; die Szenen wechseln auf dem Takt.
-Welche Geräusche wann kommen, meldet das Video selbst (cue() in tools/video/video.js).
+Welche Geräusche wann kommen, meldet das Video selbst (cue() in tools/video/video.js). Die Stimme
+liegt fertig in tools/video/narration.ogg (make_narration.py).
 
-Benötigt NumPy.
+Benötigt NumPy sowie ffmpeg.
 """
 
+import subprocess
 import wave
+from pathlib import Path
 
 import numpy as np
+
+NARRATION = Path(__file__).resolve().parent / "video" / "narration.ogg"
 
 RATE = 48000
 BEAT = 0.5
 BAR = 4 * BEAT
+VOICE = 1.75    # Lautstärke der Stimme über der Musik
 
 rng = np.random.default_rng(14)
 
@@ -166,29 +172,30 @@ CHORDS = {   # Grundton im Bass und Töne der Begleitung
 PIECES = {   # je Szene ihre Takte: Akkord und Melodie aus Ton und Länge in Schlägen; None ist eine Pause
     "logo": [
         ("Dm", [(69, .5), (74, .5), (77, 1), (76, .5), (74, .5), (81, 1)]),
-        ("Bb", [(77, 1.5), (74, .5), (70, .5), (74, .5), (77, 1)])],
+        ("Bb", [(77, 1.5), (74, .5), (70, .5), (74, .5), (77, 1)]),
+        ("C", [(79, 1), (76, .5), (79, .5), (84, 2)])],
     "write": [
         ("F", [(81, 1), (79, .5), (77, .5), (72, 1), (77, 1)]),
         ("C", [(76, 1.5), (74, .5), (76, .5), (79, .5), (76, 1)]),
         ("Dm", [(74, .5), (76, .5), (77, .5), (81, .5), (86, 1), (81, 1)])],
     "tells": [
         ("Bb", [(82, 1), (81, .5), (79, .5), (77, 1), (74, 1)]),
-        ("F", [(84, 1), (81, .5), (77, .5), (81, 1), (79, .5), (77, .5)])],
+        ("F", [(84, 1), (81, .5), (77, .5), (81, 1), (79, .5), (77, .5)]),
+        ("C", [(79, 1), (76, .5), (72, .5), (76, .5), (79, .5), (84, 1)])],
     "messenger": [
         ("Bb", [(74, .5), (77, .5), (82, 1), (81, .5), (77, .5), (74, 1)]),
         ("Gm", [(79, 1), (82, .5), (81, .5), (79, 1), (74, 1)])],
     "snooper": [
         ("C", [(None, 2), (79, .5), (76, .5), (72, .5), (76, .5)]),
-        ("Dm", [(81, 1), (77, .5), (74, .5), (76, .5), (77, .5), (81, 1)])],
+        ("Dm", [(81, 1), (77, .5), (74, .5), (76, .5), (77, .5), (81, 1)]),
+        ("Gm", [(82, 1), (81, .5), (79, .5), (77, 1), (79, 1)])],
     "range": [
         ("Bb", [(86, 1.5), (84, .5), (82, 1), (77, 1)]),
         ("F", [(81, 1), (84, 1), (81, .5), (79, .5), (77, 1)])],
-    "people": [
-        ("C", [(76, .5), (79, .5), (84, 1), (79, .5), (76, .5), (79, 1)]),
-        ("Dm", [(81, 1.5), (79, .5), (77, .5), (76, .5), (77, 1)])],
     "names": [
         ("C", [(79, 1.5), (76, .5), (72, .5), (76, .5), (79, 1)]),
-        ("Bb", [(77, .5), (79, .5), (81, .5), (82, .5), (86, 1), (82, 1)])],
+        ("Bb", [(77, .5), (79, .5), (81, .5), (82, .5), (86, 1), (82, 1)]),
+        ("F", [(84, 1), (81, .5), (77, .5), (81, 1), (84, 1)])],
     "look": [
         ("Gm", [(82, 1), (81, .5), (79, .5), (74, 1), (79, 1)]),
         ("A", [(81, 1), (79, .5), (76, .5), (73, .5), (76, .5), (81, 1)])],
@@ -249,7 +256,7 @@ def music(mix, scenes):
             for beat in (1, 3):
                 if not (quiet and beat == 1):
                     mix.add(tap(), start + beat * BEAT, 0.27 * power, pan=0.12, reverb=0.25)
-                    if scene in ("tells", "messenger", "people", "names", "end") or scene == "look" and not final:
+                    if scene in ("tells", "messenger", "names", "end") or scene == "look" and not final:
                         mix.add(clap(), start + beat * BEAT, 0.27, pan=-0.1, reverb=0.35)
             for step in range(16):
                 if not quiet and scene != "logo":
@@ -373,18 +380,54 @@ def effects(mix, cues, morning):
             raise ValueError(f"Unbekanntes Geräusch: {name}")
 
 
+def limit(sound, ceiling):
+    """Nimmt Spitzen kurz vorher zurück, statt sie abzuschneiden."""
+    step = 48
+    peaks = np.abs(np.resize(sound, -(-len(sound) // step) * step)).reshape(-1, step).max(1)
+    for _ in range(3):   # auch die Nachbarn, damit die Lautstärke rechtzeitig unten ist
+        peaks = np.maximum(peaks, np.maximum(np.roll(peaks, 1), np.roll(peaks, -1)))
+    gain = np.convolve(np.minimum(1, ceiling / np.maximum(peaks, 1e-6)), np.hanning(9) / np.hanning(9).sum(), "same")
+    return sound * np.interp(np.arange(len(sound)), np.arange(len(gain)) * step + step / 2, gain)
+
+
+def speech(video, length):
+    """Die Stimme, an ihre Stellen gesetzt, und wie stark sie gerade zu hören ist (0 bis 1)."""
+    track, presence = np.zeros(length), np.zeros(length)
+    if not video["voice"]:
+        return track, presence
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(NARRATION), "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"], capture_output=True, check=True).stdout
+    source = np.frombuffer(raw, np.float32).astype(float)
+    for line in video["voice"]:
+        start, first, count = (int(line[key] / 1000 * RATE) for key in ("at", "from", "length"))
+        part = source[first:first + count]
+        track[start:start + len(part)] += part
+        presence[start:start + len(part)] = 1
+    # Näher und klarer: Brummen weg, etwas mehr Glanz, laute und leise Silben angeglichen.
+    track = band(track, 85, 15000)
+    track = track + 0.35 * band(track, 2600, 7500)
+    size = int(0.03 * RATE)
+    level = np.sqrt(np.convolve(track ** 2, np.ones(size) / size, "same") + 1e-9)
+    track = limit(track * (np.maximum(level, 0.03) / 0.09) ** -0.45, 0.33)
+    fade = int(0.16 * RATE)
+    return track, np.convolve(presence, np.hanning(fade) / np.hanning(fade).sum(), "same")
+
+
 def write_soundtrack(path, video):
     duration = video["duration"] / 1000
     tune, noises = Mix(duration), Mix(duration)
     music(tune, video["scenes"])
     effects(noises, video["cues"], video["scenes"][-1]["start"] / 1000)
-    result = tune.dry * 1.0 + noises.dry * 0.95 + room(tune.wet + noises.wet) * 0.85
+    voice, presence = speech(video, tune.dry.shape[1])
+    # Spricht sie, treten Musik und Geräusche zurück.
+    hush, calm = 1 - 0.70 * presence, 1 - 0.55 * presence
+    result = tune.dry * hush + noises.dry * 0.95 * calm + room(tune.wet * hush + noises.wet * calm) * 0.85
     result = result[:, :int(duration * RATE)]
     fade = int(0.5 * RATE)
     result[:, -fade:] *= np.linspace(1, 0, fade) ** 1.5
     result = np.array([band(side, 28, 19000) for side in result])
     # Spitzen weich begrenzen; das ergibt rund -14 LUFS, wie es TikTok und X erwarten.
-    result /= np.percentile(np.abs(result), 99.7) / 0.62
+    result /= np.percentile(np.abs(result), 99.7) / (0.50 if video["voice"] else 0.62)
+    result = result + voice[:result.shape[1]] * VOICE
     result = np.tanh(result * 1.05) * 0.93
     with wave.open(str(path), "wb") as file:
         file.setnchannels(2)

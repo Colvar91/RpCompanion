@@ -5,11 +5,13 @@
     python tools/make_video.py --sheet            # statt dessen Übersichten zum Prüfen
     python tools/make_video.py --sheet x 9 12.5   # einzelne Augenblicke (Sekunden)
 
-Gezeichnete Darstellungen mit erfundenen Figuren, keine Aufnahmen aus dem Spiel. Die Szenen
-stehen in tools/video/video.js und lassen sich auch direkt im Browser ansehen:
+Gezeichnete Darstellungen mit erfundenen Figuren. Durch die hochkante Fassung führt eine Viera,
+freigestellt aus einem Bildschirmfoto (presenter.js); in der queren kommt sie noch nicht vor. Die
+Szenen stehen in tools/video/video.js und lassen sich auch direkt im Browser ansehen:
 tools/video/index.html?format=tiktok&play
 
-Die Musik ist eigens dafür berechnet (make_soundtrack.py), es gibt also keine fremden Rechte.
+Musik und Stimme sind eigens dafür berechnet (make_soundtrack.py, make_narration.py), es gibt
+also keine fremden Aufnahmen.
 
 Benötigt Pillow, Playwright und NumPy (pip install pillow playwright numpy) sowie ffmpeg.
 Zum Browser siehe make_preview.py. Das Ergebnis liegt in tools/video/out und gehört nicht ins

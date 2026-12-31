@@ -42,11 +42,13 @@ STEP = 50      # Millisekunden je Bild
 
 def launch(playwright):
     """Der erste Browser, der da ist."""
+    # Ohne diesen Schalter nimmt der Browser manchmal auf, bevor alles gezeichnet ist: Dann fehlt Text.
+    options = {"args": ["--run-all-compositor-stages-before-draw"]}
     if path := os.environ.get("PREVIEW_BROWSER"):
-        return playwright.chromium.launch(executable_path=path)
+        return playwright.chromium.launch(executable_path=path, **options)
     for channel in ("msedge", "chrome", None):
         try:
-            return playwright.chromium.launch(channel=channel)
+            return playwright.chromium.launch(channel=channel, **options)
         except Error:
             continue
     sys.exit('Kein Browser gefunden. Einmal "playwright install chromium" ausführen.')

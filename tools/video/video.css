@@ -62,12 +62,13 @@
 .photo span { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font: italic 400 21px/28px "Title", serif; color: #4a3527; }
 .big-slider { font-size: 15px; }
 
-/* --- Abenteurerpass --- */
+/* --- Die Viera und ihre Sprechblase --- */
 
-.plate.large > div { padding: 20px 20px; }
-.plate.large small { font-size: 14px; line-height: 19px; }
-.plate.large h4 { font-size: 32px; line-height: 42px; }
-.plate.large hr { margin: 6px 0 10px; }
-.plate.large p { font-size: 16px; line-height: 24px; }
-.plate.large p span { font-size: 15px; line-height: 25px; }
-.plate.large { z-index: 10; }
+#video > canvas.viera { inset: auto; filter: drop-shadow(0 0 16px rgba(255, 176, 96, .36)) drop-shadow(0 10px 26px rgba(4, 3, 10, .55)); }
+.speech { position: absolute; box-sizing: border-box; padding: 24px 32px 28px; border-radius: 34px; transform-origin: -30px 60%; background: rgba(250, 244, 232, .97); box-shadow: 0 14px 44px rgba(4, 3, 10, .5); font: 600 48px/1.2 "UI", sans-serif; color: #241c2e; text-wrap: balance; }
+.speech::before { content: ""; position: absolute; left: -30px; top: 58%; border: solid transparent; border-width: 10px 36px 26px 0; border-right-color: rgba(250, 244, 232, .97); }
+.speech.aside { transform-origin: 50% 50%; }
+.speech.aside::before { display: none; }
+.speech span { display: inline-block; margin: 0 .035em; }
+.speech .now { color: #d9531e; }
+.speech .later { opacity: .34; }

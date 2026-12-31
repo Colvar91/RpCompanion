@@ -211,7 +211,7 @@ class World {
   moon(seconds, tilt, alpha) {
     if (alpha <= 0) return;
     const { ctx, W, H, tall } = this;
-    const x = (tall ? .84 : .26) * W - seconds * 1.6, y = (tall ? .085 : .1) * H + tilt * .2 + seconds * .6;
+    const x = (tall ? .84 : .26) * W - seconds * 1.6, y = (tall ? .045 : .1) * H + tilt * .2 + seconds * .6;
     const r = tall ? 50 : 46;
     this.glow(x, y, r * 5.2, "#ffe6b8", .30 * alpha);
     ctx.globalAlpha = alpha;

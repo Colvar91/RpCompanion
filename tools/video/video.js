@@ -1,6 +1,8 @@
 // Das Vorstellungsvideo für TikTok (hochkant) und X (quer). Jede Funktion baut eine Szene;
 // Zeiten sind Millisekunden ab ihrem Beginn. Fenster, Texte und Figuren sind dieselben wie in
 // den README-Bildern (../preview). 120 Schläge je Minute: Alle 500 ms fällt ein Schlag der Musik.
+// Durch das Video führt die Viera (presenter.js); was sie sagt, steht in narration.js, und die
+// Szenen richten sich mit said() nach ihren Worten.
 //
 // Was klingen soll, meldet eine Szene mit cue(); tools/make_soundtrack.py macht daraus den Ton.
 
@@ -10,8 +12,10 @@ const FORMATS = {
   tiktok: {
     size: [1080, 1920], ground: 1560, spacing: 1500, props: 0,
     // Oben und unten liegen auf TikTok die Bedienelemente, dort steht nichts Wichtiges.
-    title: [66, 236, 960], big: 85, small: 45, underline: 430,
-    rig: [60, 548], ui: [400, 344], scale: 2.4,
+    title: [66, 172, 960], big: 85, small: 45, underline: 430,
+    rig: [60, 352], ui: [400, 344], scale: 2.4,
+    // Unter dem Fenster steht die Viera, neben ihrem Mund die Sprechblase.
+    presenter: { box: [0, 900, 1080, 1020], x: 262, floor: 2060, scale: .86 }, speech: [508, 1330, 462],
   },
   x: {
     size: [1920, 1080], ground: 948, spacing: 2300, props: -545,
@@ -20,8 +24,9 @@ const FORMATS = {
   },
 };
 
-const PLAN = [["hook", 4000], ["logo", 4000], ["write", 6000], ["tells", 4000], ["messenger", 4000], ["snooper", 4000],
-  ["range", 4000], ["people", 4000], ["names", 4000], ["look", 4000], ["end", 6000]];
+// Szene, Länge und wann sie darin zu sprechen beginnt.
+const PLAN = [["hook", 4000, 150], ["logo", 6000, 300], ["write", 6000, 150], ["tells", 6000, 350], ["messenger", 4000, 100], ["snooper", 6000, 250],
+  ["range", 4000, 250], ["names", 6000, 350], ["look", 4000, 250], ["end", 6000, 700]];
 
 // --- Bewegung ---------------------------------------------------------------------
 
@@ -122,6 +127,15 @@ class Scene {
   burst(at, x, y, options = {}) { this.movie.bursts.push({ at: this.start + at, x, y, ...options }); return this; }
   wave(at, x, y, radius, colour = "#e8c478") { this.movie.waves.push({ at: this.start + at, x, y, radius, colour }); return this; }
   flash(at, strength, duration = 380) { this.movie.flashes.push([this.start + at, strength, duration]); return this; }
+
+  /** Wann sie dieses Wort ausspricht. */
+  said(word) {
+    const found = NARRATION[this.name].words.find(([entry]) => entry.replace(/[^\w']/g, "") === word);
+    if (!found) throw new Error(`${this.name}: "${word}" sagt sie nicht`);
+    return this.speaks + found[1];
+  }
+  /** Haltung der Viera, siehe Presenter.act(). */
+  act(at, duration, goals) { this.movie.presenter?.act(this.start + at, duration, goals); return this; }
 }
 
 /** Überschrift: Die Wörter steigen auf, die Feder zieht den Strich darunter. */
@@ -129,11 +143,12 @@ function title(scene, heading, text, at = 60) {
   const { L } = scene, [left, top, width] = L.title;
   const box = el("div", "title", `<h2>${heading.split(" ").map(word => `<span><b>${word}</b></span>`).join(" ")}</h2>
     <svg class="stroke" width="${L.underline}" height="26"><path d="M3 13C${L.underline * .3} 3 ${L.underline * .62} 22 ${L.underline - 4} 9" fill="none" stroke="#e8c478" stroke-width="6" stroke-linecap="round"/></svg>
-    <p>${text}</p>`);
+    ${L.presenter ? "" : `<p>${text}</p>`}`);   // mit Sprecherin erklärt sie es selbst
   Object.assign(box.style, { left: px(left), top: px(top), width: px(width) });
   scene.root.append(box);
   box.querySelectorAll("b").forEach((word, i) => scene.enter(word, at + i * 80, 720, { transform: "translateY(118%) rotate(5deg)" }, { transform: "none" }));
-  scene.enter(box.querySelector("p"), at + 420, 600, { opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" });
+  const explanation = box.querySelector("p");
+  if (explanation) scene.enter(explanation, at + 420, 600, { opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" });
 
   const stroke = box.querySelector("path"), length = stroke.getTotalLength();
   const [sx, sy] = [left, top + box.querySelector("h2").offsetHeight + parseFloat(getComputedStyle(box.querySelector(".stroke")).marginTop)];
@@ -158,12 +173,12 @@ function title(scene, heading, text, at = 60) {
 }
 
 /** Ein Fenster, das im Raum schwebt. come: right, up, zoom; go: left, up, zoom, drop, stay. */
-function rig(scene, { come = "right", go = "left", at = -120, until = scene.length - 340, left = scene.L.rig[0], top = scene.L.rig[1], size = scene.L.ui } = {}) {
+function rig(scene, { come = "right", go = "left", at = -120, until = scene.length - 340, left = scene.L.rig[0], top = scene.L.rig[1], size = scene.L.ui, scale: zoom = scene.L.scale } = {}) {
   const { L } = scene, [W, H] = L.size, [width, height] = size;
   const node = el("div", "rig"), ui = el("div", "ui");
-  Object.assign(node.style, { left: px(left), top: px(top), width: px(width * L.scale), height: px(height * L.scale) });
+  Object.assign(node.style, { left: px(left), top: px(top), width: px(width * zoom), height: px(height * zoom) });
   // zoom statt scale(): Sonst zeichnet der Browser die Schrift klein und vergrößert sie unscharf.
-  Object.assign(ui.style, { width: px(width), height: px(height), zoom: L.scale });
+  Object.assign(ui.style, { width: px(width), height: px(height), zoom });
   node.append(ui);
   scene.root.append(node);
   const box = { node, ui, width, height, pose: () => ({}) };   // pose: was eine Szene noch dazugibt
@@ -183,7 +198,45 @@ function rig(scene, { come = "right", go = "left", at = -120, until = scene.leng
   });
   return Object.assign(box, {
     spot: (inner, x, y) => within(inner, ui, x, y),
-    screen: ([x, y]) => [left + x * L.scale, top + y * L.scale],
+    screen: ([x, y]) => [left + x * zoom, top + y * zoom],
+  });
+}
+
+/** Die Sprechblase: Satzteil für Satzteil, das Wort, das sie gerade sagt, leuchtet auf.
+    Was sie vor aside sagt, spricht sie aus dem Off: Dann steht die Blase vor allem anderen und in der Mitte. */
+function subtitles(front, tl, [left, middle, width], words, at, last, aside = 0) {
+  const parts = [[]];
+  words.forEach((word, i) => {
+    parts.at(-1).push(word);
+    if (/[.,!?]$/.test(word[0]) && words[i + 1]) parts.push([]);
+  });
+  const halved = parts.flatMap(part => part.map(([word]) => word).join(" ").length < 40 ? [part] : [part.slice(0, part.length * .4), part.slice(part.length * .4)]);
+  halved.forEach((part, index) => {
+    const bubble = el("div", "speech", part.map(([word]) => `<span>${word}</span>`).join(" ")), spans = [...bubble.children];
+    Object.assign(bubble.style, { left: px(left), top: px(middle), maxWidth: px(width) });
+    front.before(bubble);
+    // So schmal wie die längste Zeile.
+    bubble.style.width = px(Math.max(...spans.map(span => span.offsetLeft + span.offsetWidth)) + 38);
+    const start = at + part[0][1] - 70, next = halved[index + 1], end = next ? at + next[0][1] - 70 : Math.min(last - 80, at + part.at(-1)[2] + 380);
+    if (at + part.at(-1)[1] < aside) {
+      bubble.classList.add("aside");
+      front.after(bubble);
+      bubble.style.left = px((front.width - bubble.offsetWidth) / 2);
+      bubble.style.top = px(front.height * .72);
+    }
+    tl.each(time => {
+      const shown = time >= start && time < end;
+      bubble.style.display = shown ? "" : "none";
+      if (!shown) return;
+      const pop = spring((time - start) / 420), go = next ? 0 : inCubic((time - end + 160) / 160 < 0 ? 0 : (time - end + 160) / 160);
+      bubble.style.transform = `translateY(-50%) scale(${((index ? .93 + .07 * pop : .6 + .4 * pop) * (1 - .3 * go)).toFixed(4)})`;
+      bubble.style.opacity = (index ? 1 : clamp((time - start) / 90, 0, 1)) * (1 - go);
+      spans.forEach((span, i) => {
+        const from = at + part[i][1] - 40, until = i + 1 < part.length ? at + part[i + 1][1] - 40 : at + part[i][2] + 120;
+        span.className = time < from ? "later" : time < until ? "now" : "";
+        span.style.transform = time >= from && time < until + 200 ? `scale(${(1 + .06 * Math.sin(Math.PI * clamp((time - from) / 260, 0, 1))).toFixed(4)})` : "";
+      });
+    });
   });
 }
 
@@ -193,9 +246,9 @@ function hook(scene) {
   const { root, L, movie } = scene, [W, H] = L.size, tall = H > W;
   const top = el("h1", "", "<small>POV: roleplaying in FFXIV</small>Your best line hits<br>the chat limit …");
   const rest = el("h1", "", "<i>… and the rest</i><br><i>is just gone.</i>");
-  const box = tall ? [60, 890, 960, 200] : [150, 560, 1620, 176];
-  Object.assign(top.style, tall ? { left: "70px", top: "270px" } : { left: "150px", top: "196px" });
-  Object.assign(rest.style, tall ? { left: "70px", top: "566px" } : { left: "1060px", top: "247px" });
+  const box = tall ? [60, 812, 960, 190] : [150, 560, 1620, 176];
+  Object.assign(top.style, tall ? { left: "70px", top: "196px" } : { left: "150px", top: "196px" });
+  Object.assign(rest.style, tall ? { left: "70px", top: "488px" } : { left: "1060px", top: "247px" });
   const frame = place(el("div", "box"), ...box), run = el("div", "run");
   frame.append(run, el("div", "veil"));
   const meter = place(el("div", "meter"), box[0] + 8, box[1] + box[3] + 30, box[2] - 300, 14), fill = el("i");
@@ -240,7 +293,7 @@ function hook(scene) {
 
   // Die Flugbahn jedes Buchstabens wird vorab berechnet.
   const chars = [...POST.slice(stop, stop + 46)].filter(char => char !== " ");
-  const floor = tall ? 1500 : 985, STEP = 1000 / 120, letters = [];
+  const floor = tall ? 1760 : 985, STEP = 1000 / 120, letters = [];
   chars.slice(0, 32).forEach((char, i) => {
     const born = LIMIT + 60 + i * 46;
     let x = box[0] + box[2] - 62, y = box[1] + box[3] * .5, vx = -430 + 520 * rnd(i, 61), vy = -620 - 420 * rnd(i, 62), angle = 0, spin = -6 + 12 * rnd(i, 63), hits = 0;
@@ -290,6 +343,8 @@ function hook(scene) {
 
   for (let i = 0; i < stop - first; i++) scene.cue("type", i * LIMIT / (stop - first), .6 + .4 * rnd(i, 67));
   scene.cue("limit", LIMIT).cue("rise", 3000, 1000);
+  scene.act(-10, 1, { x: 470, floor: 2090, scale: .95, lean: 14, shade: .8, y: .1, brow: 1.5, lookY: -1 }).act(0, 420, { y: 0 });
+  scene.act(LIMIT - 60, 200, { brow: 5, ears: -9, head: -4 }).act(LIMIT + 300, 500, { arm: 34, wrist: -18, elbow: 12 }).act(LIMIT + 420, 400, { lookX: 2 });
 }
 
 // --- 2: Zeichen und Schriftzug ----------------------------------------------------------
@@ -317,36 +372,40 @@ function logo(scene) {
   Object.assign(mark.style, { left: px(hx - size * .48), top: px(hy - size * .46) });
   const big = tall ? 122 : 146, line = tall ? 600 : 700, left = tall ? 0 : 700;
   const parts = brand(scene, { mark, big,
-    name: { top: px(tall ? 772 : 238), left: px(left) },
-    rule: { top: px(tall ? 944 : 424), left: px(tall ? W / 2 - line / 2 : left + 6), width: px(line) },
-    slogan: { top: px(tall ? 962 : 440), left: px(left + 6) } });
+    name: { top: px(tall ? 640 : 238), left: px(left) },
+    rule: { top: px(tall ? 812 : 424), left: px(tall ? W / 2 - line / 2 : left + 6), width: px(line) },
+    slogan: { top: px(tall ? 830 : 440), left: px(left + 6) } });
   const text = el("p", "", "The chat window for roleplayers<br>in FINAL FANTASY XIV");
   text.style.setProperty("--small", px(tall ? 48 : 42));
-  Object.assign(text.style, { top: px(tall ? 1076 : 540), left: px(left + 8) });
+  Object.assign(text.style, { top: px(tall ? 926 : 540), left: px(left + 8) });
   root.append(text);
   if (tall) {
     text.style.textAlign = "center";
     for (const node of [parts.name, parts.slogan, text]) centred(node, node.offsetWidth, W / 2);
   }
 
+  const NAME = scene.said("RP") - 260;
   scene.each(time => {
     const pop = spring(part(time, 0, 700));
     mark.style.transform = `translateY(${px(7 * Math.sin(time / 500))}) scale(${pop.toFixed(4)}) rotate(${(-14 * (1 - pop)).toFixed(2)}deg)`;
     mark.style.transformOrigin = "48% 50%";
     mark.write(time, 260);
-    const out = inCubic(part(time, 3560, 420));
-    root.style.transform = `scale(${(1 + .02 * part(time, 0, 3600) + .5 * out).toFixed(4)})`;
+    const out = inCubic(part(time, scene.length - 440, 420));
+    root.style.transform = `scale(${(1 + .02 * part(time, 0, scene.length - 400) + .5 * out).toFixed(4)})`;
     root.style.transformOrigin = `50% ${tall ? 38 : 45}%`;
     root.style.opacity = 1 - out;
   });
-  [...parts.name.children].forEach((char, i) => scene.enter(char, 420 + i * 38, 800, { opacity: 0, transform: "translateY(70px) rotate(9deg)" }, { opacity: 1, transform: "none" }, SPRING));
-  scene.enter(parts.rule, 1000, 700, { transform: "scaleX(0)" }, { transform: "scaleX(1)" });
-  scene.enter(parts.slogan, 1150, 800, { opacity: 0, clipPath: "inset(-20% 100% -20% 0)" }, { opacity: 1, clipPath: "inset(-20% -5% -20% 0)" });
-  scene.enter(text, 1700, 700, { opacity: 0, transform: "translateY(34px)" }, { opacity: 1, transform: "none" });
+  [...parts.name.children].forEach((char, i) => scene.enter(char, NAME + i * 38, 800, { opacity: 0, transform: "translateY(70px) rotate(9deg)" }, { opacity: 1, transform: "none" }, SPRING));
+  scene.enter(parts.rule, NAME + 580, 700, { transform: "scaleX(0)" }, { transform: "scaleX(1)" });
+  scene.enter(parts.slogan, NAME + 730, 800, { opacity: 0, clipPath: "inset(-20% 100% -20% 0)" }, { opacity: 1, clipPath: "inset(-20% -5% -20% 0)" });
+  scene.enter(text, scene.said("chat") - 120, 700, { opacity: 0, transform: "translateY(34px)" }, { opacity: 1, transform: "none" });
 
   scene.flash(0, .8, 520).burst(0, hx, hy, { count: 110, speed: tall ? 1500 : 1700, life: 1500, size: 1.5 })
     .wave(0, hx, hy, tall ? 900 : 1100).wave(130, hx, hy, tall ? 620 : 760, "#ff9d4a")
-    .cue("boom", 0).cue("quill", 640, 500).cue("sparkle", 1250);
+    .cue("boom", 0).cue("quill", 640, 500).cue("sparkle", NAME + 700);
+  const { x, floor, scale } = L.presenter ?? {};
+  scene.act(-300, 700, { x, floor, scale, shade: 1 }).act(-60, 220, { brow: 3, ears: 8, head: 3, arm: 0, wrist: 0, elbow: 0, lookX: 0, lookY: 0 }).act(500, 500, { brow: 1, ears: 0, head: 0 });
+  scene.act(NAME - 60, 460, { arm: 92, wrist: 14, elbow: 8, lookX: 1.5, lookY: -2.2, head: 3 }).act(scene.said("chat"), 600, { arm: 0, wrist: 0, elbow: 0, lookX: 0, lookY: 0, head: 0 });
 }
 
 // --- 3: Schreiben ---------------------------------------------------------------------
@@ -365,7 +424,7 @@ function writing(scene) {
   const fullHeight = block.offsetHeight;
   block.style.height = block.style.opacity = second.style.opacity = 0;
 
-  const start = 620, pace = 4.4, press = 3500, wide = { height: height - 56, top: 28 };
+  const start = 620, pace = 4.4, press = scene.said("Enter") + 180, wide = { height: height - 56, top: 28 };
   scene.to(block, press + 180, 420, { height: "0px" }, { height: px(firstHeight) }, EXPO).show(block, press + 220, 260);
   scene.to(block, press + 700, 460, { height: px(firstHeight) }, { height: px(fullHeight) }, EXPO).show(second, press + 780, 300);
 
@@ -408,6 +467,8 @@ function writing(scene) {
 
   for (let at = start; at < typed; at += 46) scene.cue("type", at, .35 + .3 * rnd(at, 68));
   scene.cue("window", 300).cue("cut", typed - 100).cue("key", press).cue("send", press + 200).cue("send", press + 720, 1.2).cue("sparkle", press + 1200, .6);
+  scene.act(120, 460, { arm: 84, wrist: 12, lookX: 1.5, lookY: -2.2, head: 3 }).act(1700, 550, { arm: 8, wrist: 0, lookX: 0, lookY: 0, head: 0 });
+  scene.act(press - 260, 180, { arm: 60, wrist: 24, brow: 3 }).act(press - 60, 110, { arm: 46, wrist: -16 }).act(press + 300, 500, { arm: 0, wrist: 0, brow: 1 });
 }
 
 // --- 4: Ansprache und Flüstern ------------------------------------------------------------
@@ -422,18 +483,19 @@ function mentions(scene) {
   const mention = lines.appendChild(line("20:16", '<span class="own">Aria</span>, save me a seat!', "say", { mention: true }));
   mention.querySelector("p").innerHTML = 'Cira Moss: <span class="own" style="display:inline-block">Aria</span>, save me a seat! <span class="o">&lt;waves&gt;</span>';
   const mark = mention.querySelector(".mark"), own = mention.querySelector(".own");
-  const AT = 500, [mx, my] = box.screen(box.spot(own));
+  const AT = scene.said("says"), LIGHT = scene.said("lights"), [mx, my] = box.screen(box.spot(own));
   arrive(scene, mention, AT);
-  scene.to(mark, AT + 60, 1100, { backgroundColor: "rgba(255, 214, 130, .95)" }, { backgroundColor: "rgba(232, 196, 120, .22)" }, "ease-out");
-  scene.to(own, AT + 60, 900, { transform: "scale(1.55)", color: "#fff3cf" }, { transform: "none", color: "#ffe9b8" }, SPRING);
-  scene.burst(AT + 80, mx, my, { count: 54, speed: 1000, life: 1000 }).wave(AT + 60, mx, my, 420).cue("bell", AT);
+  mark.style.opacity = 0;
+  scene.show(mark, LIGHT, 60).to(mark, LIGHT, 1100, { backgroundColor: "rgba(255, 214, 130, .95)" }, { backgroundColor: "rgba(232, 196, 120, .22)" }, "ease-out");
+  scene.to(own, LIGHT, 900, { transform: "scale(1.55)", color: "#fff3cf" }, { transform: "none", color: "#ffe9b8" }, SPRING);
+  scene.burst(LIGHT + 20, mx, my, { count: 54, speed: 1000, life: 1000 }).wave(LIGHT, mx, my, 420).cue("pop", AT).cue("bell", LIGHT - 40);
 
   const whisper = el("div", "tab tell"), face = el("i"), dot = el("div", "unread"), shut = el("div", "shut", icon("close")), divider = el("div", "split");
   face.style.opacity = shut.style.opacity = divider.style.opacity = 0;
   whisper.append(face, el("b", "", "Cira"), dot, shut);
   strip.insertBefore(divider, push);
   strip.insertBefore(whisper, push);
-  const TAB = 1400;
+  const TAB = scene.said("tell") - 80;
   scene.enter(whisper, TAB, 480, { opacity: 0, transform: "translateX(-26px) scale(.7)" }, { opacity: 1, transform: "none" }, SPRING).to(divider, TAB, 300, { opacity: 0 }, { opacity: .6 });
   scene.to(dot, TAB + 200, 500, { transform: "scale(3.4)" }, { transform: "scale(1)" });
   const [tx, ty] = box.screen(box.spot(whisper));
@@ -447,22 +509,24 @@ function mentions(scene) {
   const reply = talk.appendChild(line("20:17", "&gt;&gt; Cira Moss: It is. Act natural.", "tellc"));
   const answer = talk.appendChild(line("20:17", "Cira Moss &gt;&gt; Too late, they are waving at us!", "tellc"));
 
-  const pointer = new Pointer(ui, scene), click = 2000;
+  const pointer = new Pointer(ui, scene), click = TAB + 860;
   pointer.move(box.spot(whisper, .4), click - 440, 420);
   pointer.click(click);
   pointer.leave(click + 350);
   scene.hide(dot, click, 80).show(face, click, 120).show(shut, click, 120).hide(tabs.RP.face, click, 120).hide(tabs.RP.label, click, 120);
   scene.hide(lines, click, 120).show(talk, click + 80, 160).cue("click", click);
-  arrive(scene, reply, 2850);
-  arrive(scene, answer, 3250);
+  arrive(scene, reply, click + 850);
+  arrive(scene, answer, click + 1350);
   const draft = "It is. Act natural.";
   scene.each(time => {
-    const open = time >= click + 60, length = clamp(Math.floor((time - 2180) / 32), 0, draft.length);
+    const open = time >= click + 60, length = clamp(Math.floor((time - click - 180) / 32), 0, draft.length);
     channel.innerHTML = open ? '<span class="tellc">Tell</span>' : "Say";
-    field.innerHTML = !open ? "Write a message ..." : length && time < 2840 ? `<span class="tellc">${draft.slice(0, length)}</span><i class="caret"></i>` : "To Cira ...";
+    field.innerHTML = !open ? "Write a message ..." : length && time < click + 840 ? `<span class="tellc">${draft.slice(0, length)}</span><i class="caret"></i>` : "To Cira ...";
   });
-  for (let i = 0; i < draft.length; i += 2) scene.cue("type", 2180 + i * 32, .4);
-  scene.cue("send", 2850, .8).cue("tab", 3250, .7);
+  for (let i = 0; i < draft.length; i += 2) scene.cue("type", click + 180 + i * 32, .4);
+  scene.cue("send", click + 850, .8).cue("tab", click + 1350, .7);
+  scene.act(AT + 200, 200, { ears: 10, brow: 4, lookX: 1.5, lookY: -2 }).act(LIGHT + 700, 500, { ears: 0, brow: 1, lookX: 0, lookY: 0 });
+  scene.act(TAB - 200, 400, { arm: 88, wrist: 12, lookX: 1.5, lookY: -2.2, head: 3 }).act(click + 500, 600, { arm: 0, wrist: 0, lookX: 0, lookY: 0, head: 0 });
 }
 
 // --- 5: Messenger -----------------------------------------------------------------------
@@ -470,7 +534,7 @@ function mentions(scene) {
 function windows(scene) {
   title(scene, "Tells like a messenger", "Turn it on, and everyone you talk to gets <em>their own window</em>.");
   const { L } = scene, tall = !L.props, [width] = L.ui;
-  const box = rig(scene, { size: [width, 428], top: tall ? 530 : 44 }), { ui } = box;
+  const box = rig(scene, tall ? { size: [width, 428], left: 122, top: 344, scale: 2.02 } : { size: [width, 428], top: 44 }), { ui } = box;
   const { lines, icons } = chat(ui, [0, 0, width, 300], { icons: ["comments", "binoculars", "gear"] });
   lines.append(line("20:13", '@Cira Moss@ hums a tune. "What a night."', "em"), line("20:14", JUG), line("20:15", FISH, "shout"),
     line("20:15", '@Aria Wind@ leans against the counter. "One mead, please."', "em"), line("20:16", MUGS, "em"), line("20:17", "@Dex Rowe@: Last crate, half price!", "shout"));
@@ -505,6 +569,7 @@ function windows(scene) {
   arrive(scene, reply, SEND);
   arrive(scene, answer, 3000);
   scene.cue("send", SEND, .8).cue("pop", 3000);
+  scene.act(300, 300, { brow: 3, lookX: 1.5, lookY: -2, ears: 5 }).act(scene.said("everyone") - 200, 420, { arm: 80, wrist: 12, head: 3 }).act(3300, 500, { arm: 0, wrist: 0, brow: 1, lookX: 0, lookY: 0, ears: 0, head: 0 });
 }
 
 // --- 6: Snooper -----------------------------------------------------------------------
@@ -512,7 +577,7 @@ function windows(scene) {
 const CROWD = { "Cira Moss": "#8a84b8", "Bo Berg": "#b8733f", "Dex Rowe": "#5f8f9f", "Nia Vale": "#9a6f8c", You: "#e98d49" };
 
 function snooping(scene) {
-  const { L, movie } = scene, OPEN = 1000;
+  const { L, movie } = scene, OPEN = scene.said("snooper") - 180, NEWS = scene.said("target") - 500;
   title(scene, "The snooper", "See only what <em>your target</em> says and does.", OPEN + 160);
   const box = rig(scene, { come: "up", at: OPEN + 170 }), { ui, width, height } = box, half = 146;
 
@@ -528,18 +593,18 @@ function snooping(scene) {
   own.append(line("20:14", JUG));
 
   const both = [below.lines.appendChild(line("20:16", MUGS, "em")), own.appendChild(line("20:16", MUGS, "em"))];
-  for (const node of both) arrive(scene, node, 2000);
+  for (const node of both) arrive(scene, node, NEWS);
   const flash = el("div", "mark");
   flash.style.opacity = 0;
   both[1].firstChild.prepend(flash);
-  scene.to(flash, 2060, 1300, { opacity: 1 }, { opacity: 0 }, "ease-in");
-  arrive(scene, below.lines.appendChild(line("20:16", "@Cira Moss@: Is it always this loud in here?")), 2500);
-  arrive(scene, below.lines.appendChild(line("20:17", "@Dex Rowe@: Last crate, half price!", "shout")), 3000);
-  scene.cue("tab", 2000).cue("pop", 2500).cue("pop", 3000);
+  scene.to(flash, NEWS + 60, 1300, { opacity: 1 }, { opacity: 0 }, "ease-in");
+  arrive(scene, below.lines.appendChild(line("20:16", "@Cira Moss@: Is it always this loud in here?")), NEWS + 600);
+  arrive(scene, below.lines.appendChild(line("20:17", "@Dex Rowe@: Last crate, half price!", "shout")), NEWS + 1200);
+  scene.cue("tab", NEWS).cue("pop", NEWS + 600).cue("pop", NEWS + 1200);
 
   // Auf dem Platz: durch das Fernglas von einem zum anderen, bis die Zielperson gefunden ist.
   const spots = [["Dex Rowe", 250], ["Cira Moss", -250], ["Bo Berg", 0]];
-  const LOCK = 800;
+  const LOCK = OPEN - 260;
   movie.world.props.push([scene.place + 405, PROPS.stall]);
   movie.world.flats.push([scene.place, 700]);
   movie.world.props.push([scene.place, (ctx, now) => {
@@ -561,9 +626,10 @@ function snooping(scene) {
     }
   }]);
   const [W, H] = L.size;
+  scene.open = OPEN;
   scene.lens = time => {
     // Welche Stelle der Welt gerade in der Mitte des Fernglases steht.
-    const x = track(time, 250, [[120, 330, -250], [500, 300, 0]]) , open = inOut(part(time, OPEN, 620));
+    const x = track(time, 250, [[200, 480, -250], [LOCK - 420, 360, 0]]) , open = inOut(part(time, OPEN, 620));
     const focus = [W / 2 + L.props + x - movie.drift(time + scene.start), L.ground - 74];
     return { zoom: lerp(2.1, 1, open), focus, aim: [lerp(W / 2, focus[0], open), lerp(H / 2, focus[1], open)] };
   };
@@ -608,7 +674,10 @@ function snooping(scene) {
     }
     ctx.restore();
   });
-  scene.cue("lens", 120).cue("lens", 480).cue("lock", LOCK - 20).cue("whoosh", OPEN, .7);
+  scene.cue("lens", 220).cue("lens", LOCK - 400).cue("lock", LOCK - 20).cue("whoosh", OPEN, .7);
+  // Durch das Fernglas schaut sie selbst, darum ist sie so lange nicht zu sehen.
+  scene.act(-330, 300, { y: 1 }).act(OPEN + 20, 560, { y: 0 }).act(OPEN, 1, { lids: .3, brow: 3, head: 5, ears: 7 }).act(OPEN + 1500, 400, { lids: 0, head: 0, ears: 0, brow: 1 });
+  scene.act(NEWS - 100, 420, { arm: 86, wrist: 12, lookX: 1.5, lookY: -2.2 }).act(NEWS + 1300, 550, { arm: 0, wrist: 0, lookX: 0, lookY: 0 });
 }
 
 // --- 7: Reichweite ----------------------------------------------------------------------
@@ -616,7 +685,7 @@ function snooping(scene) {
 function earshot(scene) {
   const { L, movie } = scene, [W, H] = L.size, tall = H > W;
   title(scene, "Within earshot", "Only see chat from people nearby, <em>2 to 50 yalms</em>.");
-  const box = rig(scene, { come: "up", left: L.rig[0], top: tall ? 1086 : 686, size: [L.ui[0], 160] }), { ui, width } = box;
+  const box = rig(scene, { come: "up", left: L.rig[0], top: tall ? 774 : 686, size: [L.ui[0], tall ? 150 : 160] }), { ui, width } = box;
 
   const crowd = [
     ["Dex Rowe", -15.5, -5, ["20:14", FISH, "shout"]],
@@ -630,24 +699,25 @@ function earshot(scene) {
   slider.append(grab, value);
   const caption = el("div", "", "Range");
   caption.style.cssText = `position: absolute; left: ${width - 46}px; top: 3px; text-shadow: 0 1px 4px #000`;
-  const frame = place(el("div", "window"), 0, 38, width, 122), log = el("div", "log"), lines = el("div", "lines");
+  const frame = place(el("div", "window"), 0, 38, width, box.height - 38), log = el("div", "log"), lines = el("div", "lines");
   log.style.margin = "0";
   log.append(lines);
   frame.append(log);
   ui.append(slider, caption, frame);
 
-  const radius = time => 19 - 10 * inOut(part(time, 900, 1300)) + .25 * Math.sin(time / 300);
+  const SHRINK = scene.said("Just") - 200;
+  const radius = time => 19 - 10 * inOut(part(time, SHRINK, 1300)) + .25 * Math.sin(time / 300);
   for (const [, x, y, said] of crowd) {
     const node = lines.appendChild(line(...said)), far = Math.hypot(x, y);
     if (far < 9) continue;
-    let out = 900;
+    let out = SHRINK;
     while (radius(out) > far) out += 10;
     leave(scene, node, out, 420);
     scene.cue("fade", out);
   }
 
-  const SIZE = 22, FLAT = .35, centre = tall ? [540, 838] : [1310, 462];
-  const ground = scene.ground = tall ? 640 : 352;
+  const SIZE = 22, FLAT = .35, centre = tall ? [540, 572] : [1310, 462];
+  const ground = scene.ground = tall ? 390 : 352;
   movie.world.flats.push([scene.camera, tall ? 1500 : 2600]);
   movie.world.props.push([scene.camera + centre[0] - W / 2, (ctx, now) => {
     const time = now - scene.start, yalms = radius(time), rx = yalms * SIZE, ry = rx * FLAT, enter = outExpo(part(time, 60, 800));
@@ -688,58 +758,18 @@ function earshot(scene) {
 
   const pointer = el("div", "pointer", new Pointer(el("div"), scene).node.innerHTML);
   ui.append(pointer);
-  scene.show(pointer, 480, 160).hide(pointer, 2500, 250);
+  scene.show(pointer, 480, 160).hide(pointer, SHRINK + 1600, 250);
   scene.each(time => {
     const yalms = radius(time), at = (yalms - 2) / 48 * (width - 56 - 16);
     value.textContent = `${Math.round(yalms)} yalms`;
     grab.style.transform = `translateX(${px(at + 2)})`;
     pointer.style.transform = `translate(${px(at + 7)}, 15px)`;
   });
-  for (let at = 960; at < 2180; at += 95) scene.cue("notch", at, .5);
+  for (let at = SHRINK + 60; at < SHRINK + 1280; at += 95) scene.cue("notch", at, .5);
+  scene.act(200, 300, { brow: 4, head: -5, ears: -8, lookY: -2 }).act(SHRINK, 500, { ears: 11, head: 5, brow: 2, lookX: 1.5 }).act(3300, 500, { ears: 0, head: 0, brow: 1, lookX: 0, lookY: 0 });
 }
 
-// --- 8: Das Menü zu einem Namen ----------------------------------------------------------------
-
-function contact(scene) {
-  title(scene, "Right-click a name", "Plate, invite, block, report. Even <em>from afar</em>.");
-  const box = rig(scene, { come: "right", go: "up" }), { ui, width, height } = box;
-  const { lines } = chat(ui, [0, 0, width, height], { tabs: ["RP", "All", "FC"], active: "FC", channel: "FC" });
-  const talk = [["20:09", "Bo Berg: Kitchen is open."], ["20:10", "Dex Rowe: Two crates left!"], ["20:11", "Bo Berg: Bring one over."], ...FC_TALK];
-  lines.append(...talk.map(([time, text]) => line(time, text.replace(/^[^:]+/, '<span class="who">$&</span>'), "fc")));
-  const nia = lines.children[4].querySelector(".who"), [nx, ny] = box.spot(nia);
-
-  const menu = el("div", "menu tight", PERSON_MENU), blocks = el("div", "menu tight", BLOCK_MENU);
-  ui.append(menu, blocks);
-  menu.style.cssText = `left: ${px(nx - 4)}; top: ${px(height - menu.offsetHeight - 14)}; transform-origin: 0 100%; z-index: 8`;
-  const [plates, blocking] = [menu.querySelector(".plates"), menu.querySelector(".blocks")], [mx, my] = box.spot(blocking, 1, 0);
-  blocks.style.cssText = `left: ${px(mx + 3)}; top: ${px(my - 6)}; width: 146px; z-index: 9`;
-
-  const OPEN = 640, BLOCK = 1280, PLATE = 1960, CLICK = 2200;
-  const pointer = new Pointer(ui, scene);
-  pointer.move([nx, ny], 180, 420);
-  pointer.click(OPEN);
-  pointer.move(box.spot(blocking, .4), OPEN + 260, 380);
-  pointer.move(box.spot(plates, .5), BLOCK + 420, 260);
-  pointer.click(CLICK);
-  pointer.leave(CLICK + 260);
-  scene.enter(menu, OPEN + 40, 260, { opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }, SPRING);
-  scene.enter(blocks, BLOCK, 260, { opacity: 0, transform: "translateX(-16px)" }, { opacity: 1, transform: "none" }).hide(blocks, PLATE - 130, 110);
-  scene.hide(menu, CLICK + 40, 130);
-  scene.each(time => {
-    blocking.style.setProperty("--on", smooth((time - BLOCK + 100) / 100) * (1 - smooth((time - PLATE + 160) / 100)));
-    plates.style.setProperty("--on", smooth((time - PLATE + 100) / 100));
-  });
-
-  const pass = plate([-8, height * .5 - 118, width + 16, 236]);
-  pass.classList.add("large");
-  ui.append(pass);
-  scene.enter(pass, CLICK + 80, 760, { opacity: 0, transform: "perspective(900px) rotateY(-95deg) scale(.6)" }, { opacity: 1, transform: "perspective(900px) rotateY(0deg) scale(1)" }, SPRING);
-  const at = box.screen([width / 2, height / 2]);
-  scene.burst(CLICK + 200, ...at, { count: 64, speed: 1300, life: 1100, wide: 1.4 }).wave(CLICK + 120, ...at, 620);
-  scene.cue("click", OPEN).cue("window", OPEN + 40).cue("pop", BLOCK).cue("click", CLICK).cue("swap", CLICK + 80);
-}
-
-// --- 9: Verborgene Namen --------------------------------------------------------------------
+// --- 8: Verborgene Namen --------------------------------------------------------------------
 
 function screenshot(scene) {
   title(scene, "Ready for screenshots", "One click hides <em>every name</em>, even your own.");
@@ -764,13 +794,13 @@ function screenshot(scene) {
     <div class="hover">Hide names (screenshot)</div><div>Clear chat</div><div>Close window</div>`);
   menu.style.cssText = "left: 34px; top: 34px; transform-origin: 0 0; z-index: 8";
   ui.append(menu);
-  const entry = menu.querySelector(".hover"), CLICK = 1000, SHOT = 2000;
-  scene.enter(menu, 330, 260, { opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }, SPRING);
+  const entry = menu.querySelector(".hover"), CLICK = scene.said("click") + 60, SHOT = scene.said("yours") + 620;
+  scene.enter(menu, CLICK - 760, 260, { opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }, SPRING);
   const pointer = new Pointer(ui, scene);
-  pointer.move(box.spot(entry, .5), 420, 480);
+  pointer.move(box.spot(entry, .5), CLICK - 640, 480);
   pointer.click(CLICK);
   pointer.leave(CLICK + 260);
-  scene.each(time => entry.style.setProperty("--on", smooth((time - 780) / 120)));
+  scene.each(time => entry.style.setProperty("--on", smooth((time - CLICK + 220) / 120)));
   scene.hide(menu, CLICK + 40, 130).enter(badge, CLICK + 60, 400, { opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }, SPRING);
   scene.hide(lines, CLICK + 60, 160).show(masked, CLICK + 60, 160).cue("click", CLICK).cue("swap", CLICK + 40);
   masked.querySelectorAll(".swapped").forEach((name, i) => {
@@ -793,15 +823,18 @@ function screenshot(scene) {
   scene.show(photo, SHOT + 20, 30).flash(SHOT, 1, 620).cue("shutter", SHOT);
   box.pose = time => {
     const after = spring(part(time, SHOT + 20, 800));
-    return { turn: -4.5 * after, scale: 1 - .1 * after, y: (tall ? 34 : 6) * after };
+    return { turn: -4.5 * after, scale: 1 - .1 * after, y: (tall ? -28 : 6) * after };
   };
+  scene.act(200, 400, { brow: 3, head: 3 }).act(CLICK - 500, 420, { arm: 84, wrist: 20, lookX: 1.5, lookY: -2.2 }).act(CLICK - 60, 110, { wrist: -12, arm: 74 }).act(CLICK + 700, 550, { arm: 0, wrist: 0, lookX: 0, lookY: 0, head: 0 });
+  // Fürs Foto wirft sie sich in Pose.
+  scene.act(SHOT - 420, 340, { head: -7, lean: 10, ears: 9, brow: 4 }).act(SHOT + 900, 600, { head: 0, lean: 14, ears: 0, brow: 1 });
 }
 
-// --- 10: Aussehen ------------------------------------------------------------------------
+// --- 9: Aussehen ------------------------------------------------------------------------
 
 function looks(scene) {
   title(scene, "Feels like home", "Our own <em>night blue</em>, or a look just like the game’s chat.");
-  const { L } = scene, box = rig(scene, { come: "zoom", go: "zoom" }), { ui, width, height } = box;
+  const { L } = scene, box = rig(scene, { come: "zoom", go: "zoom", size: [L.ui[0], L.props ? L.ui[1] : 284] }), { ui, width, height } = box, OTHER = scene.said("or") - 60;
   const content = () => [
     line("20:14", '@Aria Wind@ leans against the counter. "A mead, please."', "em"),
     line("20:15", FISH, "shout"),
@@ -827,48 +860,49 @@ function looks(scene) {
     return pill;
   });
   scene.each(time => {
-    const x = track(time, width + 16, [[600, 1100, -8], [2050, 1000, width * .5]]) + 3 * Math.sin(time / 260) * part(time, 3000, 300);
+    const x = track(time, width + 16, [[OTHER, 900, -8], [OTHER + 1250, 600, width * .5]]) + 3 * Math.sin(time / 260) * part(time, OTHER + 1800, 300);
     front.style.clipPath = `inset(-40px ${px(width - x)} -40px -40px)`;
     game.style.clipPath = `inset(-40px -40px -40px ${px(x)})`;
     wipe.style.left = px(x);
-    wipe.style.opacity = part(time, 380, 200);
+    wipe.style.opacity = part(time, OTHER - 220, 200);
     pills[0].style.opacity = .3 + .7 * smooth((x / width - .1) / .35);
     pills[1].style.opacity = .3 + .7 * smooth((.9 - x / width) / .35);
   });
-  scene.cue("wipe", 650, 1000).cue("wipe", 2100, 900);
+  scene.cue("wipe", OTHER, 900).cue("wipe", OTHER + 1250, 600);
+  scene.act(120, 460, { arm: 84, wrist: 12, lookX: 1.5, lookY: -2.2, head: 3 }).act(OTHER, 800, { arm: 58 }).act(OTHER + 1000, 600, { arm: 0, wrist: 0, lookX: 0, lookY: 0, head: 0 });
 }
 
-// --- 11: Morgen --------------------------------------------------------------------------
+// --- 10: Morgen --------------------------------------------------------------------------
 
 function finale(scene) {
   const { root, L } = scene, [W, H] = L.size, tall = H > W;
-  const size = tall ? 290 : 260, big = tall ? 118 : 128, line = tall ? 600 : 620, left = tall ? 0 : 640;
+  const size = tall ? 250 : 260, big = tall ? 112 : 128, line = tall ? 600 : 620, left = tall ? 0 : 640;
   const mark = emblem(size, "end");
-  Object.assign(mark.style, { left: px(tall ? W / 2 - size * .49 : 330), top: px(tall ? 214 : 116) });
+  Object.assign(mark.style, { left: px(tall ? W / 2 - size * .49 : 330), top: px(tall ? 166 : 116) });
   const parts = brand(scene, { mark, big,
-    name: { top: px(tall ? 518 : 108), left: px(left) },
-    rule: { top: px(tall ? 676 : 270), left: px(tall ? W / 2 - line / 2 : left + 6), width: px(line) },
-    slogan: { top: px(tall ? 690 : 284), left: px(left + 6) } });
+    name: { top: px(tall ? 424 : 108), left: px(left) },
+    rule: { top: px(tall ? 574 : 270), left: px(tall ? W / 2 - line / 2 : left + 6), width: px(line) },
+    slogan: { top: px(tall ? 588 : 284), left: px(left + 6) } });
   const text = el("p", "", "Free plugin for FINAL FANTASY XIV");
   text.style.setProperty("--small", px(tall ? 48 : 42));
-  text.style.top = px(tall ? 822 : 428);
+  text.style.top = px(tall ? 704 : 428);
   text.style.whiteSpace = "nowrap";
 
   const address = "github.com/Colvar91/RpCompanion";
   const offer = el("div", "offer", `${icon("install").replace("<svg", `<svg width="${tall ? 50 : 44}" height="${tall ? 50 : 44}"`)}<span></span>`), typed = offer.lastChild;
   offer.style.setProperty("--type", px(tall ? 52 : 46));
-  const box = tall ? [60, 916, 960, 116] : [W / 2 - 440, 504, 880, 104];
+  const box = tall ? [60, 788, 960, 112] : [W / 2 - 440, 504, 880, 104];
   place(offer, ...box);
   offer.style.padding = `0 ${tall ? 38 : 34}px`;
   offer.style.gap = "26px";
   const chips = el("div", "chips", ["English", "Deutsch", "Français", "日本語"].map(name => `<span>${name}</span>`).join(""));
   chips.style.setProperty("--chip", px(tall ? 36 : 31));
-  chips.style.top = px(tall ? 1072 : 638);
-  const fine = el("div", "fine", tall ? "Early version. Fan project for Dalamud, not affiliated with Square Enix.<br>Illustrated with fictional characters."
-    : "Early version. Fan project for Dalamud, not affiliated with Square Enix. Illustrated with fictional characters.");
+  chips.style.top = px(tall ? 932 : 638);
+  const fine = el("div", "fine", tall ? "Early version. Fan project for Dalamud, not affiliated with Square Enix.<br>FINAL FANTASY XIV © SQUARE ENIX"
+    : "Early version. Fan project for Dalamud, not affiliated with Square Enix. FINAL FANTASY XIV © SQUARE ENIX");
   fine.style.setProperty("--fine", px(tall ? 26 : 24));
   fine.style.textAlign = "center";
-  fine.style.top = px(tall ? 1586 : 1022);
+  fine.style.top = px(tall ? 1034 : 1022);
   root.append(text, offer, chips, fine);
   for (const node of [text, chips, fine]) centred(node, node.offsetWidth, W / 2);
   if (tall) for (const node of [parts.name, parts.slogan]) centred(node, node.offsetWidth, W / 2);
@@ -893,13 +927,20 @@ function finale(scene) {
   const [ox, oy] = [box[0] + box[2] / 2, box[1] + box[3] / 2];
   scene.burst(2620, ox, oy, { count: 60, speed: 1200, life: 1300, wide: 1.7 }).cue("quill", 640, 500).cue("sparkle", 2620);
   for (let i = 0; i < address.length; i++) scene.cue("type", 1500 + i * 36, .5);
+
+  // Zum Abschied winkt sie.
+  const BYE = scene.said("See");
+  scene.act(-200, 1400, { shade: .3 }).act(scene.said("free") - 200, 300, { brow: 4, ears: 8 }).act(scene.said("on") - 100, 420, { arm: 88, wrist: 12, lookX: 1.5, lookY: -2.2, head: 3, ears: 0 });
+  scene.act(BYE - 220, 480, { arm: 128, wrist: 6, lookX: 0, lookY: 0, head: -4, brow: 3 });
+  for (let i = 0; i < 9; i++) scene.act(BYE + 260 + i * 210, 210, { elbow: i % 2 ? -13 : 17, wrist: i % 2 ? -10 : 16 });
+  scene.act(BYE + 2250, 700, { arm: 0, elbow: 0, wrist: 0, brow: 1, head: 0 });
 }
 
 // --- Zusammenbau ----------------------------------------------------------------------------
 
-const BUILD = { hook, logo, write: writing, tells: mentions, messenger: windows, snooper: snooping, range: earshot, people: contact, names: screenshot, look: looks, end: finale };
+const BUILD = { hook, logo, write: writing, tells: mentions, messenger: windows, snooper: snooping, range: earshot, names: screenshot, look: looks, end: finale };
 const TINTS = { hook: ["#e67833", .1], logo: ["#e67833", .08], write: ["#e67833", .2], tells: ["#e8c478", .18], messenger: ["#ff6fae", .24], snooper: ["#e8c478", .16],
-  range: ["#3fc2a3", .2], people: ["#8fc46b", .18], names: ["#8c68f5", .3], look: ["#5d7bff", .2], end: ["#ff9d4a", 0] };
+  range: ["#3fc2a3", .2], names: ["#8c68f5", .3], look: ["#5d7bff", .2], end: ["#ff9d4a", 0] };
 
 window.setupVideo = async format => {
   await Promise.all([400, 500, 600].map(weight => document.fonts.load(`${weight} 15px UI`)));
@@ -918,11 +959,13 @@ window.setupVideo = async format => {
 
   const tl = new Timeline(), world = new World(backdrop, W, H);
   world.home = L.ground;
-  const movie = { L, tl, world, stage, cues: [], bursts: [], waves: [], flashes: [], ink: [], drift: time => 24 * Math.sin(time / 1700), heart: tall ? [540, 540] : [480, 400] };
+  const presenter = L.presenter && new Presenter(L.presenter.box);
+  const movie = { L, tl, world, stage, presenter, cues: [], bursts: [], waves: [], flashes: [], ink: [], drift: time => 24 * Math.sin(time / 1700), heart: tall ? [540, 420] : [480, 400] };
 
   let start = 0;
-  const scenes = PLAN.map(([name, length], index) => {
+  const scenes = PLAN.map(([name, length, speaks], index) => {
     const scene = new Scene(movie, name, start, start + length);
+    scene.speaks = speaks;
     scene.camera = Math.max(0, index - 1) * L.spacing;
     scene.place = scene.camera + L.props;   // wo in der Welt die Kulisse der Szene steht
     start += length;
@@ -931,6 +974,14 @@ window.setupVideo = async format => {
   tl.duration = start;
   for (const scene of scenes) BUILD[scene.name](scene);
   const by = Object.fromEntries(scenes.map(scene => [scene.name, scene]));
+  if (presenter) {
+    front.before(presenter.canvas);
+    await presenter.load();
+    for (const scene of scenes) presenter.say(NARRATION[scene.name].sounds, scene.start + scene.speaks);
+    tl.each(time => presenter.draw(time));
+    // Im Auftakt steht schon groß da, was sie sagt.
+    for (const scene of scenes.slice(1)) subtitles(front, tl, L.speech, NARRATION[scene.name].words, scene.start + scene.speaks, scene.end, scene.open && scene.start + scene.open);
+  }
 
   // Die Kulisse.
   const put = (scene, offset, draw) => world.props.push([scene.place + offset, draw]);
@@ -943,9 +994,6 @@ window.setupVideo = async format => {
   put(by.tells, 300, PROPS.cottage(.8, -1));
   put(by.messenger, tall ? 300 : 230, PROPS.windmill(.85));
   put(by.messenger, -230, PROPS.cottage(1, -1));
-  put(by.people, tall ? -300 : -250, PROPS.lamp(165));
-  put(by.people, tall ? -30 : -80, PROPS.cottage(.9));
-  put(by.people, tall ? 290 : 190, PROPS.stall);
   put(by.names, tall ? 0 : 60, PROPS.crystals);
   put(by.look, -210, PROPS.lamp(165));
   put(by.look, 130, PROPS.cottage(1));
@@ -959,12 +1007,12 @@ window.setupVideo = async format => {
     const moves = scenes.slice(2).map(({ start, camera }) => [start - 420, 1000, camera]);
     // Zum Auftakt sieht man nur Himmel, dann senkt sich der Blick auf die Taverne.
     const ground = track(time, L.ground + H * .75, [[by.logo.start - 120, 1500, L.ground - (tall ? 60 : 0)], [by.write.start - 300, 900, L.ground],
-      [by.range.start - 420, 1000, by.range.ground], [by.people.start - 420, 1000, L.ground], [by.end.start - 300, 1300, tall ? 1480 : 960]]);
-    const dim = track(time, .12, [[by.logo.start - 100, 300, 0], [by.write.start - 200, 600, .3], [by.snooper.start - 300, 200, 0], [by.snooper.start + 1000, 600, .22], [by.range.start - 200, 600, .1],
-      [by.people.start - 200, 600, .3], [by.end.start - 300, 900, 0]]);
+      [by.range.start - 420, 1000, by.range.ground], [by.names.start - 420, 1000, L.ground], [by.end.start - 300, 1300, tall ? 1480 : 960]]);
+    const dim = track(time, .12, [[by.logo.start - 100, 300, 0], [by.write.start - 200, 600, .3], [by.snooper.start - 300, 200, 0], [by.snooper.start + by.snooper.open, 600, .22], [by.range.start - 200, 600, .1],
+      [by.names.start - 200, 600, .3], [by.end.start - 300, 900, 0]]);
     const scene = scenes.findLast(({ start }) => time >= start - 200) ?? scenes[0], before = scenes[Math.max(0, scenes.indexOf(scene) - 1)];
     const blend = part(time, scene.start - 200, 600), [tint, alpha] = TINTS[scene.name], [old, faded] = TINTS[before.name];
-    const lens = scene.name === "snooper" && time >= scene.start - 60 && time < scene.start + 1700 ? by.snooper.lens(time - scene.start) : {};
+    const lens = scene.name === "snooper" && time >= scene.start - 60 && time < scene.start + by.snooper.open + 700 ? by.snooper.lens(time - scene.start) : {};
     return { x: track(time, 0, moves) + movie.drift(time), ground, dim, dawn: smooth((time - by.look.start - 1200) / 5200),
       tint: scene === before ? tint : mixHex(old, tint, blend), tintAlpha: lerp(faded, alpha, blend), ...lens };
   };
@@ -1003,7 +1051,8 @@ window.setupVideo = async format => {
 
   window.seek = time => tl.seek(time);
   seek(0);
-  return { size: L.size, duration: tl.duration, cues: movie.cues.sort((a, b) => a[1] - b[1]), scenes: scenes.map(({ name, start, end }) => ({ name, start, end })) };
+  const voice = presenter ? scenes.map(({ name, start, speaks }) => ({ at: start + speaks, from: NARRATION[name].from, length: NARRATION[name].length })) : [];
+  return { size: L.size, duration: tl.duration, voice, cues: movie.cues.sort((a, b) => a[1] - b[1]), scenes: scenes.map(({ name, start, end }) => ({ name, start, end })) };
 };
 
 // Im Browser ansehen: ?format=tiktok&play oder ?format=x&at=9000
