@@ -7,16 +7,20 @@ const CARDS = {
   hero: { size: [FULL, 312], build: hero },
   write: { size: [FULL, 492], build: write, tint: "#e67833", title: "Write freely",
     text: "Coloured as you type. Up to 10,000 characters, sent with a single press of Enter." },
+  messenger: { size: [FULL, 482], build: messenger, tint: "#ff8fc0", title: "Tells like a messenger",
+    text: "Turn it on, and every conversation gets a window of its own, out of the chat." },
   tells: { size: HALF, build: tells, tint: "#ff8fc0", title: "Never miss your name",
     text: "Mentions light up, and every tell gets its own tab." },
   snooper: { size: HALF, build: snooper, tint: "#e8c478", title: "The snooper",
     text: "A window for what your target says and does." },
   range: { size: HALF, build: range, tint: "#59c2a8", title: "Within earshot",
     text: "Only see chat from nearby, 2 to 50 yalms." },
+  people: { size: HALF, build: people, tint: "#8fc46b", title: "Right-click a name",
+    text: "Plate, invite, block, report. Even from afar." },
   names: { size: HALF, build: hiddenNames, tint: "#9d7bff", title: "Ready for screenshots",
     text: "One click gives everyone a stand-in name." },
-  look: { size: [FULL, 452], build: look, tint: "#7d6bd6", title: "Feels like home",
-    text: "RP Companion’s own night blue, or a look just like the game’s chat." },
+  look: { size: HALF, build: look, tint: "#7d6bd6", title: "Feels like home",
+    text: "Our night blue, or just like the game’s chat." },
   "button-install": { size: [190, 50], build: button("install", "Install", "main") },
   "button-discord": { size: [190, 50], build: button("discord", "Discord") },
   "button-kofi": { size: [190, 50], build: button("kofi", "Ko-fi") },
@@ -269,6 +273,85 @@ function tells(stage, tl) {
   tl.show(lines, 11250, 250);
 }
 
+// --- Messenger ----------------------------------------------------------------------
+
+/** Ein Fenster des Messengers (Windows/WhisperWindow.cs). Ungelesenes färbt Symbol und Namen rosa. */
+function dialog(stage, box, name, details) {
+  const window = place(el("div", "window dialog"), ...box);
+  const top = el("div", "tabs", `<div class="who">${icon("commentDots")}<b>${name}</b></div><div class="who fresh">${icon("commentDots")}<b>${name}</b></div>
+    <span class="details">${details}</span><div class="push"></div>`);
+  const [icons, fresh] = [{}, top.querySelector(".fresh")];
+  for (const entry of ["more", "minus", "close"]) top.append(icons[entry] = el("div", "icon", icon(entry)));
+  const log = el("div", "log"), lines = log.appendChild(el("div", "lines")), input = el("div", "input");
+  const field = el("div", "field", `To ${name.split(" ")[0]} ...`);
+  input.append(el("div", "channel", '<span class="tellc">Tell</span>'), field);
+  window.append(top, log, input);
+  stage.append(window);
+  return { window, lines, field, fresh, icons };
+}
+
+/** Der Knopf mit den Sprechblasen bekommt eine kleine Zahl. */
+function badge(button, count = 1) {
+  const node = el("div", "badge", `${count}`);
+  button.append(node);
+  return node;
+}
+
+function messenger(stage, tl) {
+  tl.duration = 12600;
+  tl.poster = 8300;
+  const { lines, icons } = chat(stage, [28, 100, 372, 342], { icons: ["comments", "binoculars", "gear"] });
+  lines.append(line("20:13", '@Cira Moss@ hums a tune. "What a night."', "em"), line("20:14", JUG),
+    line("20:15", '@Aria Wind@ leans against the counter. "One mead, please."', "em"));
+  const said = [lines.appendChild(line("20:17", FISH, "shout")), lines.appendChild(line("20:18", MUGS, "em"))];
+
+  const cira = dialog(stage, [412, 100, 368, 187], "Cira Moss", "WHM 100 «Hearth»");
+  cira.lines.append(line("19:59", "Aria: Packed. Hurry!", "owntell"), line("20:16", "Cira: Psst. Is that the captain?", "tellc"));
+  const reply = cira.lines.appendChild(line("20:17", "Aria: It is. Act natural.", "owntell"));
+  const answer = cira.lines.appendChild(line("20:17", "Cira: Too late, they are waving at us!", "tellc"));
+  const bo = dialog(stage, [412, 297, 368, 145], "Bo Berg", "CUL 100");
+  bo.lines.append(line("20:18", "Bo: Your mead is getting warm.", "tellc"));
+
+  // Die Fenster kommen aus dem Knopf im Chat, zugeklappt verschwinden sie wieder darin.
+  const button = icons.comments, [bx, by] = tl.spot(button, 0);
+  const inside = ({ window }) => {
+    const [x, y] = tl.spot(window, 0);
+    return { opacity: 0, transform: `translate(${bx - x}px, ${by - y}px) scale(.08)` };
+  };
+  const there = { opacity: 1, transform: "none" };
+  const [fromCira, fromBo] = [inside(cira), inside(bo)];
+  for (const { window } of [cira, bo]) window.style.opacity = 0;
+  const count = badge(button);
+  count.style.opacity = button.lit.style.opacity = cira.fresh.style.opacity = bo.fresh.style.opacity = 0;
+  const news = (talk, from, at, read) => {
+    tl.to(count, at, 260, { opacity: 0, transform: "scale(2.4)" }, { opacity: 1, transform: "none" }).show(button.lit, at, 160);
+    tl.to(talk.window, at + 260, 520, from, there).show(talk.fresh, at, 1);
+    tl.hide(count, read, 200).hide(button.lit, read, 200).hide(talk.fresh, read, 260);
+  };
+  const pointer = new Pointer(stage, tl), draft = "It is. Act natural.";
+  let at = pointer.click(pointer.move(tl.spot(cira.field, 0, .4), 1900, 600));
+  news(cira, fromCira, 700, at);
+  pointer.leave(at + 400);
+  arrive(tl, reply, 4300);
+  arrive(tl, said[0], 5000);
+  arrive(tl, answer, 5700);
+  news(bo, fromBo, 6500, 9700);
+  arrive(tl, said[1], 7900);
+  tl.each(time => {
+    const length = clamp(Math.floor((time - 2900) / 65), 0, draft.length);
+    cira.field.innerHTML = time < 2600 || time > 4250 ? "To Cira ..." : `<span class="owntell">${draft.slice(0, length)}</span><i class="caret"></i>`;
+  });
+
+  // Der Strich oben klappt das Gespräch zu.
+  at = pointer.click(pointer.move(tl.spot(cira.icons.minus, 0), 9500, 600));
+  tl.to(cira.window, at, 480, there, fromCira, INOUT);
+  pointer.leave(at + 300);
+  tl.to(bo.window, 11700, 480, there, fromBo, INOUT);
+  tl.hide(lines, 11900, 250);
+  for (const node of [...said, reply, answer]) tl.to(node, 12250, 1, {}, { height: "0px" });
+  tl.show(lines, 12300, 250);
+}
+
 // --- Snooper ----------------------------------------------------------------------
 
 function snooper(stage, tl) {
@@ -393,6 +476,70 @@ function range(stage, tl) {
   });
 }
 
+// --- Das Menü zu einem Namen ----------------------------------------------------------
+
+/** Ein Abenteurerpass, frei gezeichnet. */
+function plate(box) {
+  const stars = Array.from({ length: 26 }, (_, i) => {
+    const at = seed => { const value = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.547; return value - Math.floor(value); };
+    return `<circle cx="${(at(1) * 120).toFixed(1)}" cy="${(at(2) * 110).toFixed(1)}" r="${(.4 + at(3)).toFixed(2)}" fill="#fff5de" opacity="${(.3 + .6 * at(4)).toFixed(2)}"/>`;
+  }).join("");
+  return place(el("div", "plate", `<svg viewBox="0 0 120 168" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#231c44"/>
+      <stop offset=".65" stop-color="#6d3f5c"/><stop offset="1" stop-color="#d9815a"/></linearGradient></defs>
+      <rect width="120" height="168" fill="url(#dusk)"/>${stars}<circle cx="92" cy="30" r="11" fill="#ffeecb"/><circle cx="97" cy="27" r="10" fill="#2b2149"/>
+      <path d="M0 128L28 100 52 120 84 92 120 122V168H0z" fill="#33264a"/>
+      <g transform="translate(9 46) scale(3)"><path d="M3 45c0-15 5-24 14-24s14 9 14 24c-8 2.5-20 2.5-28 0z" fill="#9a6f8c"/><circle cx="17" cy="12" r="9.5" fill="#d9a78c"/>
+        <path d="M7 14a10.2 10.2 0 0 1 20 0c-3-3-5-7.5-9-7.5s-7 4-11 7.5z" fill="#4a2b3d"/></g></svg>
+    <div><small>Adventurer plate</small><h4>Nia Vale</h4><hr><p>«Hearth»</p><p>Around in the evenings</p><p><span>Roleplay</span><span>Taverns</span></p></div>`), ...box);
+}
+
+/** Dieselben Einträge wie in Windows/ChatMenu.cs, bei jemandem, der weit weg ist. */
+const PERSON_MENU = `<div class="name">Nia Vale</div><div>Tell</div><div>Invite to party</div><div class="hover plates">Adventurer plate</div><div>Send friend request</div><hr>
+  <div class="hover blocks">Block functions<em>›</em></div><div>Report</div><hr><div>Copy name</div><hr><div>Copy message</div>`;
+const BLOCK_MENU = `<div>Add to blacklist</div><div>Add to mute list</div><div>Add to term filters</div>`;
+
+const FC_TALK = [["20:12", "Dex Rowe: Sold out, at last!"], ["20:14", "Nia Vale: Home again. Who wants soup?"], ["20:15", "Bo Berg: Save me a bowl!"]];
+
+function people(stage, tl) {
+  tl.duration = 10800;
+  tl.poster = 3700;
+  const { lines } = chat(stage, BOX, { tabs: ["RP", "All", "FC"], active: "FC", channel: "FC" });
+  lines.append(...FC_TALK.map(([time, text]) => line(time, text.replace(/^[^:]+/, '<span class="who">$&</span>'), "fc")));
+  const nia = lines.children[1].querySelector(".who");
+
+  const menu = el("div", "menu tight", PERSON_MENU), blocks = el("div", "menu tight", BLOCK_MENU);
+  menu.style.cssText = "left: 68px; top: 106px";
+  stage.append(menu, blocks);
+  const entries = [menu.querySelector(".plates"), menu.querySelector(".blocks")];
+  const [mx, my] = tl.spot(entries[1], 0, 1, 0);
+  blocks.style.cssText = `left: ${mx + 3}px; top: ${my - 6}px; width: 146px`;
+  menu.style.opacity = blocks.style.opacity = 0;
+
+  const pointer = new Pointer(stage, tl), over = [0, 0];
+  let at = pointer.click(pointer.move(tl.spot(nia, 0, .55), 500, 600));
+  tl.show(menu, at, 150);
+  over[0] = pointer.move(tl.spot(entries[0], 0, .5), at + 400, 450);
+  at = pointer.click(over[0] + 350);
+  tl.hide(menu, at + 40, 150);
+  pointer.leave(at + 250);
+  const pass = plate([36, 122, 324, 190]);
+  stage.append(pass);
+  pass.style.opacity = 0;
+  tl.to(pass, at + 120, 520, { opacity: 0, transform: "perspective(900px) rotateY(-70deg) scale(.8)" }, { opacity: 1, transform: "perspective(900px) rotateY(0deg) scale(1)" });
+  tl.to(pass, 5200, 300, { opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" });
+
+  at = pointer.click(pointer.move(tl.spot(nia, 0, .55), 5600, 600));
+  tl.show(menu, at, 150);
+  over[1] = pointer.move(tl.spot(entries[1], 0, .4), at + 350, 550);
+  tl.to(blocks, over[1] + 80, 220, { opacity: 0, transform: "translateX(-12px)" }, { opacity: 1, transform: "none" });
+  tl.each(time => {
+    entries[0].style.setProperty("--on", smooth((time - over[0] + 120) / 120) * (time < 5000));
+    entries[1].style.setProperty("--on", smooth((time - over[1] + 120) / 120));
+  });
+  pointer.leave(9700);
+  tl.hide(menu, 9900, 220).hide(blocks, 9900, 220);
+}
+
 // --- Verborgene Namen ---------------------------------------------------------------
 
 function hiddenNames(stage, tl) {
@@ -454,49 +601,53 @@ function hiddenNames(stage, tl) {
 function look(stage, tl) {
   tl.duration = 9000;
   tl.poster = 0;
-  const height = 440, left = 132, top = 106, width = 544, tall = 312;
+  const [left, top, width] = BOX, tall = 286, side = 396;
   const back = el("div", "stage"), front = el("div", "stage"), game = el("div", "stage");
   stage.append(back, front, game);
-  scenery(back, height, 404);
+  // Ein Ausschnitt, in dem der Mond rechts neben der Überschrift steht.
+  scenery(back, side + 26, 300);
+  back.firstChild.firstChild.setAttribute("viewBox", `390 26 396 ${side}`);
+  for (const node of back.querySelectorAll(".sparkle")) node.remove();
   const veil = el("div", "stage");
-  veil.style.background = "linear-gradient(rgba(16, 14, 26, .45), rgba(16, 14, 26, .15) 30%, transparent)";
+  veil.style.background = "linear-gradient(rgba(16, 14, 26, .55), rgba(16, 14, 26, .15) 30%, transparent)";
   back.append(veil);
 
   const content = () => [
-    line("20:14", '@Aria Wind@ leans against the counter. "A mead, please."', "em"),
-    line("20:14", JUG),
     line("20:15", FISH, "shout"),
     line("20:16", "@Cira Moss@: Aria, save me a seat! <waves>", "say", { mention: true }),
-    line("20:16", "Cira Moss &gt;&gt; Psst. Is that the captain over there?", "tellc"),
+    line("20:16", "Cira Moss &gt;&gt; Psst. Is that the captain?", "tellc"),
     line("20:17", MUGS, "em"),
   ];
-  chat(front, [left, top, width, tall], { tabs: ["RP", "All", "Party", "Community"] }).lines.append(...content());
-
-  const frame = place(el("div", "game window"), left, top, width, tall);
-  frame.style.cssText += "; background: none; border: 0; box-shadow: none; display: block";
-  const log = el("div", "log"), lines = el("div", "lines");
-  lines.append(...content());
-  log.append(lines);
-  const strip = el("div", "strip", `<div class="metal"><span class="tabname open">RP</span><span class="tabname">All</span><span class="tabname">Party</span><span class="tabname">Community</span></div>
-    <div class="round">${icon("binoculars")}</div><div class="round">${icon("gear")}</div>`);
-  frame.append(el("div", "shade"), log, el("div", "thumb"), el("div", "channelname", "Say"), el("div", "field", "Write a message ..."), strip);
-  game.append(frame);
+  chat(front, [left, top, width, tall]).lines.append(...content());
+  gameChat(game, [left, top, width, tall]).lines.append(...content());
 
   const wipe = el("div", "wipe");
-  const names = [["Night blue", "left: 18px"], ["Game look", "right: 18px"]].map(([name, side]) => {
+  const names = [["Night blue", "left: 26px"], ["Game look", "right: 26px"]].map(([name, at]) => {
     const pill = el("div", "pill", name);
-    pill.style.cssText = `${side}; bottom: 18px; z-index: 6`;
+    pill.style.cssText = `${at}; top: ${top + 56}px; z-index: 6`;
     return pill;
   });
   stage.append(wipe, ...names);
   tl.each(time => {
-    const x = 404 + 290 * smooth((time - 900) / 1300) - 580 * smooth((time - 3700) / 1700) + 290 * smooth((time - 7000) / 1300);
-    front.style.clipPath = `inset(0 ${808 - x}px 0 0)`;
+    const x = 198 + 186 * smooth((time - 900) / 1300) - 372 * smooth((time - 3700) / 1700) + 186 * smooth((time - 7000) / 1300);
+    front.style.clipPath = `inset(0 ${side - x}px 0 0)`;
     game.style.clipPath = `inset(0 0 0 ${x}px)`;
     wipe.style.left = `${x}px`;
-    names[0].style.opacity = .35 + .65 * smooth((x - 130) / 200);
-    names[1].style.opacity = .35 + .65 * smooth((678 - x) / 200);
+    names[0].style.opacity = smooth((x - 110) / 60);
+    names[1].style.opacity = smooth((286 - x) / 60);
   });
+}
+
+/** Das Chatfenster im Look des Spiels. */
+function gameChat(stage, box, tabs = ["RP", "All", "Party"]) {
+  const frame = place(el("div", "game window"), ...box), log = el("div", "log"), lines = el("div", "lines");
+  frame.style.cssText += "; background: none; border: 0; box-shadow: none; display: block";
+  log.append(lines);
+  frame.append(el("div", "shade"), log, el("div", "thumb"), el("div", "channelname", "Say"), el("div", "field", "Write a message ..."),
+    el("div", "strip", `<div class="metal">${tabs.map((name, i) => `<span class="tabname ${i ? "" : "open"}">${name}</span>`).join("")}</div>
+    <div class="round">${icon("binoculars")}</div><div class="round">${icon("gear")}</div>`));
+  stage.append(frame);
+  return { frame, lines };
 }
 
 // --- Knöpfe -------------------------------------------------------------------------

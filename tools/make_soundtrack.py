@@ -163,30 +163,50 @@ CHORDS = {   # Grundton im Bass und Töne der Begleitung
     "Dm": (38, (50, 57, 62, 65, 69)), "Bb": (34, (46, 53, 58, 62, 65)), "F": (41, (53, 60, 65, 69, 72)), "C": (36, (48, 55, 60, 64, 67)),
     "Gm": (43, (55, 62, 67, 70, 74)), "A": (45, (45, 52, 57, 61, 64)), "D": (38, (50, 57, 62, 66, 69)), "G": (43, (43, 50, 55, 59, 62)),
 }
-SONG = {2: "Dm", 3: "Bb", 4: "F", 5: "C", 6: "Dm", 7: "Bb", 8: "F", 9: "C", 10: "Dm", 11: "Bb", 12: "F", 13: "C", 14: "Bb", 15: "Gm", 16: "A", 17: "D", 18: "G", 19: "D"}
-MELODY = {   # je Takt: Ton und Länge in Schlägen; None ist eine Pause
-    2: [(69, .5), (74, .5), (77, 1), (76, .5), (74, .5), (81, 1)],
-    3: [(77, 1.5), (74, .5), (70, .5), (74, .5), (77, 1)],
-    4: [(81, 1), (79, .5), (77, .5), (72, 1), (77, 1)],
-    5: [(76, 1.5), (74, .5), (76, .5), (79, .5), (76, 1)],
-    6: [(74, .5), (76, .5), (77, .5), (81, .5), (86, 1), (81, 1)],
-    7: [(82, 1), (81, .5), (79, .5), (77, 1), (74, 1)],
-    8: [(84, 1), (81, .5), (77, .5), (81, 1), (79, .5), (77, .5)],
-    9: [(None, 2), (79, .5), (76, .5), (72, .5), (76, .5)],
-    10: [(81, 1), (77, .5), (74, .5), (76, .5), (77, .5), (81, 1)],
-    11: [(86, 1.5), (84, .5), (82, 1), (77, 1)],
-    12: [(81, 1), (84, 1), (81, .5), (79, .5), (77, 1)],
-    13: [(79, 1.5), (76, .5), (72, .5), (76, .5), (79, 1)],
-    14: [(77, .5), (79, .5), (81, .5), (82, .5), (86, 1), (82, 1)],
-    15: [(82, 1), (81, .5), (79, .5), (74, 1), (79, 1)],
-    16: [(81, 1), (79, .5), (76, .5), (73, .5), (76, .5), (81, 1)],
-    17: [(78, 1), (81, 1), (86, 2)],
-    18: [(83, 1), (81, .5), (79, .5), (74, 1), (79, .5), (81, .5)],
-    19: [(78, .5), (76, .5), (74, 3)],
+PIECES = {   # je Szene ihre Takte: Akkord und Melodie aus Ton und Länge in Schlägen; None ist eine Pause
+    "logo": [
+        ("Dm", [(69, .5), (74, .5), (77, 1), (76, .5), (74, .5), (81, 1)]),
+        ("Bb", [(77, 1.5), (74, .5), (70, .5), (74, .5), (77, 1)])],
+    "write": [
+        ("F", [(81, 1), (79, .5), (77, .5), (72, 1), (77, 1)]),
+        ("C", [(76, 1.5), (74, .5), (76, .5), (79, .5), (76, 1)]),
+        ("Dm", [(74, .5), (76, .5), (77, .5), (81, .5), (86, 1), (81, 1)])],
+    "tells": [
+        ("Bb", [(82, 1), (81, .5), (79, .5), (77, 1), (74, 1)]),
+        ("F", [(84, 1), (81, .5), (77, .5), (81, 1), (79, .5), (77, .5)])],
+    "messenger": [
+        ("Bb", [(74, .5), (77, .5), (82, 1), (81, .5), (77, .5), (74, 1)]),
+        ("Gm", [(79, 1), (82, .5), (81, .5), (79, 1), (74, 1)])],
+    "snooper": [
+        ("C", [(None, 2), (79, .5), (76, .5), (72, .5), (76, .5)]),
+        ("Dm", [(81, 1), (77, .5), (74, .5), (76, .5), (77, .5), (81, 1)])],
+    "range": [
+        ("Bb", [(86, 1.5), (84, .5), (82, 1), (77, 1)]),
+        ("F", [(81, 1), (84, 1), (81, .5), (79, .5), (77, 1)])],
+    "people": [
+        ("C", [(76, .5), (79, .5), (84, 1), (79, .5), (76, .5), (79, 1)]),
+        ("Dm", [(81, 1.5), (79, .5), (77, .5), (76, .5), (77, 1)])],
+    "names": [
+        ("C", [(79, 1.5), (76, .5), (72, .5), (76, .5), (79, 1)]),
+        ("Bb", [(77, .5), (79, .5), (81, .5), (82, .5), (86, 1), (82, 1)])],
+    "look": [
+        ("Gm", [(82, 1), (81, .5), (79, .5), (74, 1), (79, 1)]),
+        ("A", [(81, 1), (79, .5), (76, .5), (73, .5), (76, .5), (81, 1)])],
+    "end": [
+        ("D", [(78, 1), (81, 1), (86, 2)]),
+        ("G", [(83, 1), (81, .5), (79, .5), (74, 1), (79, .5), (81, .5)]),
+        ("D", [(78, .5), (76, .5), (74, 3)])],
 }
 
 
-def music(mix):
+def bars(scenes):
+    """Jeder Takt mit Szene, Nummer darin, Beginn, Akkord und Melodie."""
+    for scene in scenes:
+        for index, (chord, melody) in enumerate(PIECES.get(scene["name"], [])):
+            yield scene["name"], index, scene["start"] / 1000 + index * BAR, chord, melody
+
+
+def music(mix, scenes):
     # Auftakt: ein Bordunton und ein nervöses Zupfen, das am Limit abreißt.
     drone = soften(strings(38, 1.05, 0.06) + 0.6 * strings(45, 1.05, 0.05), 0.02, 0.04)[:int(1.49 * RATE)]
     mix.add(soften(drone, 0.02, 0.012), 0, 0.30, reverb=0.25)
@@ -195,11 +215,12 @@ def music(mix):
     for step, note in enumerate((69, 68, 65, 62)):   # drei Töne Enttäuschung und einer obendrauf
         mix.add(lute(note, 0.9, 0.4), 2.0 + step * 0.25, 0.30, reverb=0.5)
 
-    for bar, name in SONG.items():
-        start, (root, tones) = bar * BAR, CHORDS[name]
-        last, bright, quiet = bar == 19, bar >= 17, bar == 9
+    for scene, bar, start, chord, melody in bars(scenes):
+        root, tones = CHORDS[chord]
+        bright, final = scene == "end", bar == len(PIECES[scene]) - 1
+        last, quiet = bright and final, scene == "snooper" and bar == 0
         # Beim Schreiben hält sich die Musik zurück, zum Morgen hin wird sie voller.
-        power = 0.72 if bar in (4, 5, 6) else 0.9 if bar in (9, 10) else 1.12 if bright else 1.0
+        power = {"write": 0.72, "snooper": 0.9, "end": 1.12}.get(scene, 1.0)
         for index, note in enumerate(tones):
             for pan, detune in ((-0.7, 0.05), (0.7, 0.08)):
                 mix.add(strings(note, BAR if not last else 1.3, detune), start, (0.050 if quiet else 0.080) * (1.3 if bright else power), pan, 0.35)
@@ -210,7 +231,7 @@ def music(mix):
             if last and step > 4 or quiet and step < 4:
                 continue
             mix.add(lute(tones[tone] + 12, 1.5), start + step * BEAT / 2, 0.155 if step % 4 else 0.20, pan=-0.35 + 0.1 * tone, reverb=0.4)
-            if bright or bar in (2, 3):
+            if bright or scene == "logo":
                 mix.add(lute(tones[tone] + 24, 1.0, 1.3), start + step * BEAT / 2 + BEAT / 4, 0.05, pan=0.5, reverb=0.6)
         if quiet:   # Auf Zehenspitzen mit dem Fernglas.
             for step, note in enumerate((60, 63, 62, 63, 60, 55)):
@@ -228,19 +249,19 @@ def music(mix):
             for beat in (1, 3):
                 if not (quiet and beat == 1):
                     mix.add(tap(), start + beat * BEAT, 0.27 * power, pan=0.12, reverb=0.25)
-                    if bar in (7, 8, 11, 12, 13, 14, 15) or bright:
+                    if scene in ("tells", "messenger", "people", "names", "end") or scene == "look" and not final:
                         mix.add(clap(), start + beat * BEAT, 0.27, pan=-0.1, reverb=0.35)
             for step in range(16):
-                if not quiet and bar >= 4:
+                if not quiet and scene != "logo":
                     mix.add(shaker(), start + step * BEAT / 4 + (0.012 if step % 2 else 0), (0.12 if step % 4 == 2 else 0.055) * power, pan=0.4, reverb=0.08)
         else:
             mix.add(drum(1), start, 0.5, reverb=0.3)
-        if bar == 16:   # Wirbel in den Morgen
+        if scene == "look" and final:   # Wirbel in den Morgen
             for step in range(16):
                 mix.add(tap(), start + BAR / 2 + step * BEAT / 8, 0.05 + 0.014 * step, pan=0.2, reverb=0.3)
 
         time, previous = start, None
-        for note, beats in MELODY[bar]:
+        for note, beats in melody:
             if note:
                 length = beats * BEAT
                 mix.add(whistle(note, length * 0.94 if not last else length, previous), time + 0.006, 0.150, pan=0.08, reverb=0.55)
@@ -248,8 +269,8 @@ def music(mix):
                 if bright:
                     mix.add(whistle(note - 12, length * 0.94), time + 0.006, 0.075, pan=-0.3, reverb=0.55)
             time, previous = time + beats * BEAT, note
-    for step, note in enumerate((62, 66, 69, 74, 78, 81, 86)):
-        mix.add(chime(note + 12, 1.6, 0.6), 38 + step * 0.055, 0.05, pan=-0.6 + 0.2 * step, reverb=0.8)
+    for step, note in enumerate((62, 66, 69, 74, 78, 81, 86)):   # zum Schlusston, dem letzten Takt
+        mix.add(chime(note + 12, 1.6, 0.6), start + step * 0.055, 0.05, pan=-0.6 + 0.2 * step, reverb=0.8)
 
 
 # --- Geräusche ----------------------------------------------------------------------
@@ -264,7 +285,8 @@ def sweep(duration, low, high, shape=1.0):
     return result
 
 
-def effects(mix, cues):
+def effects(mix, cues, morning):
+    """morning: ab wann die Musik in Dur steht, in Sekunden."""
     keys = [soften(band(hiss(0.03), 1300 + 260 * i, 5200 + 500 * i) * np.exp(-seconds(0.03) / 0.0045)
                    + np.sin(2 * np.pi * (260 + 34 * i) * seconds(0.03)) * np.exp(-seconds(0.03) / 0.007) * 0.5, 0.0006, 0.004) for i in range(6)]
     whoosh = sweep(0.75, 260, 2600, 0.8) * np.sin(np.pi * seconds(0.75) / 0.75) ** 2
@@ -303,7 +325,7 @@ def effects(mix, cues):
             scratch = band(hiss(length), 2600, 7800)[:len(t)] * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * 8.5 * t + 3 * np.sin(5 * t))))
             mix.add(soften(scratch, 0.03, 0.05), at, 0.075, -0.25, 0.2)
         elif name == "sparkle":
-            for step, note in enumerate((86, 90, 93, 98) if at > 34 else (86, 89, 93, 98)):
+            for step, note in enumerate((86, 90, 93, 98) if at > morning else (86, 89, 93, 98)):
                 mix.add(chime(note, 1.0), at + step * 0.05, 0.075 * value, -0.4 + 0.27 * step, 0.7)
         elif name == "whoosh":
             mix.add(whoosh, at - 0.05, 0.62 * value, 0.1, 0.25)
@@ -354,8 +376,8 @@ def effects(mix, cues):
 def write_soundtrack(path, video):
     duration = video["duration"] / 1000
     tune, noises = Mix(duration), Mix(duration)
-    music(tune)
-    effects(noises, video["cues"])
+    music(tune, video["scenes"])
+    effects(noises, video["cues"], video["scenes"][-1]["start"] / 1000)
     result = tune.dry * 1.0 + noises.dry * 0.95 + room(tune.wet + noises.wet) * 0.85
     result = result[:, :int(duration * RATE)]
     fade = int(0.5 * RATE)

@@ -20,8 +20,8 @@ const FORMATS = {
   },
 };
 
-const PLAN = [["hook", 4000], ["logo", 4000], ["write", 6000], ["tells", 4000], ["snooper", 4000],
-  ["range", 4000], ["names", 4000], ["look", 4000], ["end", 6000]];
+const PLAN = [["hook", 4000], ["logo", 4000], ["write", 6000], ["tells", 4000], ["messenger", 4000], ["snooper", 4000],
+  ["range", 4000], ["people", 4000], ["names", 4000], ["look", 4000], ["end", 6000]];
 
 // --- Bewegung ---------------------------------------------------------------------
 
@@ -465,7 +465,49 @@ function mentions(scene) {
   scene.cue("send", 2850, .8).cue("tab", 3250, .7);
 }
 
-// --- 5: Snooper -----------------------------------------------------------------------
+// --- 5: Messenger -----------------------------------------------------------------------
+
+function windows(scene) {
+  title(scene, "Tells like a messenger", "Turn it on, and everyone you talk to gets <em>their own window</em>.");
+  const { L } = scene, tall = !L.props, [width] = L.ui;
+  const box = rig(scene, { size: [width, 428], top: tall ? 530 : 44 }), { ui } = box;
+  const { lines, icons } = chat(ui, [0, 0, width, 300], { icons: ["comments", "binoculars", "gear"] });
+  lines.append(line("20:13", '@Cira Moss@ hums a tune. "What a night."', "em"), line("20:14", JUG), line("20:15", FISH, "shout"),
+    line("20:15", '@Aria Wind@ leans against the counter. "One mead, please."', "em"), line("20:16", MUGS, "em"), line("20:17", "@Dex Rowe@: Last crate, half price!", "shout"));
+
+  const cira = dialog(ui, [34, 98, width - 14, 187], "Cira Moss", "WHM 100 «Hearth»");
+  cira.lines.append(line("20:18", "Cira: Are they still waving?", "tellc"));
+  const reply = cira.lines.appendChild(line("20:18", "Aria: Do not look up.", "owntell"));
+  const answer = cira.lines.appendChild(line("20:18", "Cira: They are coming over!", "tellc"));
+  const bo = dialog(ui, [-20, 292, width - 10, 136], "Bo Berg", "CUL 100");
+  bo.lines.append(line("20:19", "Bo: Your mead is getting warm.", "tellc"));
+
+  // Jedes Fenster springt aus dem Knopf im Chat, auf dem gerade die Zahl erschienen ist.
+  const button = icons.comments, [bx, by] = box.spot(button), count = badge(button), [sx, sy] = box.screen([bx, by]);
+  count.style.opacity = button.lit.style.opacity = 0;
+  const open = (talk, at, read) => {
+    const [x, y] = box.spot(talk.window);
+    scene.to(count, at, 260, { opacity: 0, transform: "scale(3)" }, { opacity: 1, transform: "none" }).show(button.lit, at, 100);
+    scene.enter(talk.window, at + 200, 620, { opacity: 0, transform: `translate(${px(bx - x)}, ${px(by - y)}) scale(.06) rotate(-14deg)` }, { opacity: 1, transform: "none" }, SPRING);
+    scene.hide(count, read, 160).hide(button.lit, read, 160).hide(talk.fresh, read, 200);
+    scene.wave(at + 40, sx, sy, 190, "#ffa6cc").burst(at + 200, sx, sy, { count: 26, speed: 800, life: 800, colours: ["#ff8fc0", "#ffd3e6", "#e8c478"] });
+    scene.cue("tab", at).cue("window", at + 200);
+  };
+  open(cira, 520, 1250);
+  open(bo, 2350, 3500);
+
+  const draft = "Do not look up.", TYPE = 1250, SEND = 1900;
+  scene.each(time => {
+    const length = clamp(Math.floor((time - TYPE) / 38), 0, draft.length);
+    cira.field.innerHTML = time < TYPE - 60 || time > SEND ? "To Cira ..." : `<span class="owntell">${draft.slice(0, length)}</span><i class="caret"></i>`;
+  });
+  for (let i = 0; i < draft.length; i += 2) scene.cue("type", TYPE + i * 38, .4);
+  arrive(scene, reply, SEND);
+  arrive(scene, answer, 3000);
+  scene.cue("send", SEND, .8).cue("pop", 3000);
+}
+
+// --- 6: Snooper -----------------------------------------------------------------------
 
 const CROWD = { "Cira Moss": "#8a84b8", "Bo Berg": "#b8733f", "Dex Rowe": "#5f8f9f", "Nia Vale": "#9a6f8c", You: "#e98d49" };
 
@@ -569,7 +611,7 @@ function snooping(scene) {
   scene.cue("lens", 120).cue("lens", 480).cue("lock", LOCK - 20).cue("whoosh", OPEN, .7);
 }
 
-// --- 6: Reichweite ----------------------------------------------------------------------
+// --- 7: Reichweite ----------------------------------------------------------------------
 
 function earshot(scene) {
   const { L, movie } = scene, [W, H] = L.size, tall = H > W;
@@ -656,7 +698,48 @@ function earshot(scene) {
   for (let at = 960; at < 2180; at += 95) scene.cue("notch", at, .5);
 }
 
-// --- 7: Verborgene Namen --------------------------------------------------------------------
+// --- 8: Das Menü zu einem Namen ----------------------------------------------------------------
+
+function contact(scene) {
+  title(scene, "Right-click a name", "Plate, invite, block, report. Even <em>from afar</em>.");
+  const box = rig(scene, { come: "right", go: "up" }), { ui, width, height } = box;
+  const { lines } = chat(ui, [0, 0, width, height], { tabs: ["RP", "All", "FC"], active: "FC", channel: "FC" });
+  const talk = [["20:09", "Bo Berg: Kitchen is open."], ["20:10", "Dex Rowe: Two crates left!"], ["20:11", "Bo Berg: Bring one over."], ...FC_TALK];
+  lines.append(...talk.map(([time, text]) => line(time, text.replace(/^[^:]+/, '<span class="who">$&</span>'), "fc")));
+  const nia = lines.children[4].querySelector(".who"), [nx, ny] = box.spot(nia);
+
+  const menu = el("div", "menu tight", PERSON_MENU), blocks = el("div", "menu tight", BLOCK_MENU);
+  ui.append(menu, blocks);
+  menu.style.cssText = `left: ${px(nx - 4)}; top: ${px(height - menu.offsetHeight - 14)}; transform-origin: 0 100%; z-index: 8`;
+  const [plates, blocking] = [menu.querySelector(".plates"), menu.querySelector(".blocks")], [mx, my] = box.spot(blocking, 1, 0);
+  blocks.style.cssText = `left: ${px(mx + 3)}; top: ${px(my - 6)}; width: 146px; z-index: 9`;
+
+  const OPEN = 640, BLOCK = 1280, PLATE = 1960, CLICK = 2200;
+  const pointer = new Pointer(ui, scene);
+  pointer.move([nx, ny], 180, 420);
+  pointer.click(OPEN);
+  pointer.move(box.spot(blocking, .4), OPEN + 260, 380);
+  pointer.move(box.spot(plates, .5), BLOCK + 420, 260);
+  pointer.click(CLICK);
+  pointer.leave(CLICK + 260);
+  scene.enter(menu, OPEN + 40, 260, { opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }, SPRING);
+  scene.enter(blocks, BLOCK, 260, { opacity: 0, transform: "translateX(-16px)" }, { opacity: 1, transform: "none" }).hide(blocks, PLATE - 130, 110);
+  scene.hide(menu, CLICK + 40, 130);
+  scene.each(time => {
+    blocking.style.setProperty("--on", smooth((time - BLOCK + 100) / 100) * (1 - smooth((time - PLATE + 160) / 100)));
+    plates.style.setProperty("--on", smooth((time - PLATE + 100) / 100));
+  });
+
+  const pass = plate([-8, height * .5 - 118, width + 16, 236]);
+  pass.classList.add("large");
+  ui.append(pass);
+  scene.enter(pass, CLICK + 80, 760, { opacity: 0, transform: "perspective(900px) rotateY(-95deg) scale(.6)" }, { opacity: 1, transform: "perspective(900px) rotateY(0deg) scale(1)" }, SPRING);
+  const at = box.screen([width / 2, height / 2]);
+  scene.burst(CLICK + 200, ...at, { count: 64, speed: 1300, life: 1100, wide: 1.4 }).wave(CLICK + 120, ...at, 620);
+  scene.cue("click", OPEN).cue("window", OPEN + 40).cue("pop", BLOCK).cue("click", CLICK).cue("swap", CLICK + 80);
+}
+
+// --- 9: Verborgene Namen --------------------------------------------------------------------
 
 function screenshot(scene) {
   title(scene, "Ready for screenshots", "One click hides <em>every name</em>, even your own.");
@@ -714,7 +797,7 @@ function screenshot(scene) {
   };
 }
 
-// --- 8: Aussehen ------------------------------------------------------------------------
+// --- 10: Aussehen ------------------------------------------------------------------------
 
 function looks(scene) {
   title(scene, "Feels like home", "Our own <em>night blue</em>, or a look just like the game’s chat.");
@@ -730,14 +813,7 @@ function looks(scene) {
   ui.append(front, game);
   chat(front, [0, 0, width, height]).lines.append(...content());
 
-  const frame = place(el("div", "game window"), 0, 0, width, height), log = el("div", "log"), lines = el("div", "lines");
-  frame.style.cssText += "; background: none; border: 0; box-shadow: none; display: block";
-  lines.append(...content());
-  log.append(lines);
-  frame.append(el("div", "shade"), log, el("div", "thumb"), el("div", "channelname", "Say"), el("div", "field", "Write a message ..."),
-    el("div", "strip", `<div class="metal"><span class="tabname open">RP</span><span class="tabname">All</span><span class="tabname">Party</span></div>
-    <div class="round">${icon("binoculars")}</div><div class="round">${icon("gear")}</div>`));
-  game.append(frame);
+  gameChat(game, [0, 0, width, height]).lines.append(...content());
 
   const wipe = el("div", "wipe");
   wipe.style.top = "-12px";
@@ -762,7 +838,7 @@ function looks(scene) {
   scene.cue("wipe", 650, 1000).cue("wipe", 2100, 900);
 }
 
-// --- 9: Morgen --------------------------------------------------------------------------
+// --- 11: Morgen --------------------------------------------------------------------------
 
 function finale(scene) {
   const { root, L } = scene, [W, H] = L.size, tall = H > W;
@@ -821,9 +897,9 @@ function finale(scene) {
 
 // --- Zusammenbau ----------------------------------------------------------------------------
 
-const BUILD = { hook, logo, write: writing, tells: mentions, snooper: snooping, range: earshot, names: screenshot, look: looks, end: finale };
-const TINTS = { hook: ["#e67833", .1], logo: ["#e67833", .08], write: ["#e67833", .2], tells: ["#ff6fae", .22], snooper: ["#e8c478", .16],
-  range: ["#3fc2a3", .2], names: ["#8c68f5", .3], look: ["#5d7bff", .2], end: ["#ff9d4a", 0] };
+const BUILD = { hook, logo, write: writing, tells: mentions, messenger: windows, snooper: snooping, range: earshot, people: contact, names: screenshot, look: looks, end: finale };
+const TINTS = { hook: ["#e67833", .1], logo: ["#e67833", .08], write: ["#e67833", .2], tells: ["#e8c478", .18], messenger: ["#ff6fae", .24], snooper: ["#e8c478", .16],
+  range: ["#3fc2a3", .2], people: ["#8fc46b", .18], names: ["#8c68f5", .3], look: ["#5d7bff", .2], end: ["#ff9d4a", 0] };
 
 window.setupVideo = async format => {
   await Promise.all([400, 500, 600].map(weight => document.fonts.load(`${weight} 15px UI`)));
@@ -865,6 +941,11 @@ window.setupVideo = async format => {
   put(by.tells, -240, PROPS.cottage(.95));
   put(by.tells, 90, PROPS.lamp(165));
   put(by.tells, 300, PROPS.cottage(.8, -1));
+  put(by.messenger, tall ? 300 : 230, PROPS.windmill(.85));
+  put(by.messenger, -230, PROPS.cottage(1, -1));
+  put(by.people, tall ? -300 : -250, PROPS.lamp(165));
+  put(by.people, tall ? -30 : -80, PROPS.cottage(.9));
+  put(by.people, tall ? 290 : 190, PROPS.stall);
   put(by.names, tall ? 0 : 60, PROPS.crystals);
   put(by.look, -210, PROPS.lamp(165));
   put(by.look, 130, PROPS.cottage(1));
@@ -878,9 +959,9 @@ window.setupVideo = async format => {
     const moves = scenes.slice(2).map(({ start, camera }) => [start - 420, 1000, camera]);
     // Zum Auftakt sieht man nur Himmel, dann senkt sich der Blick auf die Taverne.
     const ground = track(time, L.ground + H * .75, [[by.logo.start - 120, 1500, L.ground - (tall ? 60 : 0)], [by.write.start - 300, 900, L.ground],
-      [by.range.start - 420, 1000, by.range.ground], [by.names.start - 420, 1000, L.ground], [by.end.start - 300, 1300, tall ? 1480 : 960]]);
+      [by.range.start - 420, 1000, by.range.ground], [by.people.start - 420, 1000, L.ground], [by.end.start - 300, 1300, tall ? 1480 : 960]]);
     const dim = track(time, .12, [[by.logo.start - 100, 300, 0], [by.write.start - 200, 600, .3], [by.snooper.start - 300, 200, 0], [by.snooper.start + 1000, 600, .22], [by.range.start - 200, 600, .1],
-      [by.names.start - 200, 600, .3], [by.end.start - 300, 900, 0]]);
+      [by.people.start - 200, 600, .3], [by.end.start - 300, 900, 0]]);
     const scene = scenes.findLast(({ start }) => time >= start - 200) ?? scenes[0], before = scenes[Math.max(0, scenes.indexOf(scene) - 1)];
     const blend = part(time, scene.start - 200, 600), [tint, alpha] = TINTS[scene.name], [old, faded] = TINTS[before.name];
     const lens = scene.name === "snooper" && time >= scene.start - 60 && time < scene.start + 1700 ? by.snooper.lens(time - scene.start) : {};

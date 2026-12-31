@@ -88,6 +88,7 @@ body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var
 .line p { position: relative; flex: 1; }
 .s { color: var(--speech); } .o { color: var(--emote); }
 .shout { color: var(--shout); } .tellc { color: var(--tell); }
+.owntell { color: rgb(255, 224, 237); } .fc { color: rgb(178, 230, 140); }
 .swapped { border-radius: 4px; }
 
 .input { flex: none; display: flex; gap: 7px; height: 30px; margin: 0 8px 8px; line-height: 29px; }
@@ -118,6 +119,19 @@ body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var
   color: var(--gold); background: rgba(38, 31, 42, .97); border: 1px solid rgba(232, 196, 120, .55); white-space: nowrap;
 }
 
+/* --- Messenger --- */
+
+.dialog { background: rgb(19, 18, 27); }
+.dialog .tabs { position: relative; }
+.dialog .who { display: flex; align-items: center; gap: 8px; margin-left: 4px; color: var(--gold); white-space: nowrap; }
+.dialog .who svg { width: 16px; height: 16px; fill: var(--muted); }
+.dialog .who b { font-weight: 600; }
+.dialog .fresh { position: absolute; left: 0; color: var(--tell); background: rgb(19, 18, 27); }
+.dialog .fresh svg { fill: var(--tell); filter: drop-shadow(0 0 5px var(--tell)); }
+.dialog .details { margin-left: 7px; font-weight: 500; white-space: nowrap; }
+.dialog .icon svg { width: 14px; height: 14px; }
+.badge { position: absolute; right: -3px; top: -3px; min-width: 16px; height: 15px; padding: 0 4px; border-radius: 8px; text-align: center; font: 600 11.5px/15px "UI"; color: #140d1a; background: var(--tell); z-index: 2; }
+
 /* --- Menü, Mauszeiger, Figuren --- */
 
 .menu { position: absolute; width: 208px; padding: 6px; border-radius: 6px; background: var(--popup); border: 1px solid var(--border); box-shadow: 0 10px 26px rgba(0, 0, 0, .6); }
@@ -125,6 +139,19 @@ body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var
 .menu hr { border: 0; height: 1px; margin: 5px 4px; background: var(--border); }
 .menu .hover::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 4px; background: rgb(112, 64, 38); opacity: var(--on, 0); }
 .menu .hover { z-index: 0; }
+.menu.tight { width: 166px; padding: 5px; line-height: 20px; }
+.menu.tight div { padding: 2px 9px; }
+.menu .name { color: var(--muted); }
+.menu em { position: absolute; right: 9px; top: 0; font-style: normal; font-size: 18px; color: var(--muted); }
+
+.plate { position: absolute; display: flex; overflow: hidden; border-radius: 10px; background: linear-gradient(120deg, #2c2545, #1a1628 70%); border: 2px solid var(--gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .7); }
+.plate svg { flex: none; width: 40%; height: 100%; }
+.plate > div { flex: 1; padding: 13px 14px; }
+.plate small { font-size: 12.5px; line-height: 16px; color: var(--muted); }
+.plate h4 { font: 700 25px/32px "Title", serif; color: var(--parchment); white-space: nowrap; }
+.plate hr { height: 2px; margin: 4px 0 7px; border: 0; background: var(--gold); }
+.plate p { font-size: 14px; line-height: 20px; color: rgb(212, 204, 226); }
+.plate p span { display: inline-block; margin: 7px 6px 0 0; padding: 0 9px; border-radius: 10px; font-size: 13px; line-height: 21px; color: #2a1608; background: linear-gradient(#ffd08c, #f09a4a); }
 .pointer { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 30; opacity: 0; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .ring { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px; border-radius: 50%; border: 2px solid var(--gold); z-index: 29; opacity: 0; }
 

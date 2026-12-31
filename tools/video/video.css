@@ -61,3 +61,13 @@
 .photo { position: absolute; background: linear-gradient(#fbf5e8, #efe4cd); border-radius: 5px; box-shadow: 0 18px 50px rgba(4, 3, 10, .6); }
 .photo span { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font: italic 400 21px/28px "Title", serif; color: #4a3527; }
 .big-slider { font-size: 15px; }
+
+/* --- Abenteurerpass --- */
+
+.plate.large > div { padding: 20px 20px; }
+.plate.large small { font-size: 14px; line-height: 19px; }
+.plate.large h4 { font-size: 32px; line-height: 42px; }
+.plate.large hr { margin: 6px 0 10px; }
+.plate.large p { font-size: 16px; line-height: 24px; }
+.plate.large p span { font-size: 15px; line-height: 25px; }
+.plate.large { z-index: 10; }
