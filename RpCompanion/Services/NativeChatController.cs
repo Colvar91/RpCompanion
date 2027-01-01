@@ -89,6 +89,10 @@ public sealed unsafe class NativeChatController : IDisposable
         if (input != null)
             TakeOver(input, textInputActive);
 
+        // Strg+C kopiert gerade markierten Text und soll im Spiel nicht auch noch etwas auslösen.
+        if (host.HasSelectedText && keyState[VirtualKey.CONTROL] && keyState[VirtualKey.C])
+            keyState[VirtualKey.C] = false;
+
         // Alt+Enter (Vollbild) und Strg+Enter bleiben beim Spiel, ebenso Enter in
         // anderen Textfeldern wie der Marktsuche.
         if (enterPressed && !textInputActive && host.CanTakeEnter

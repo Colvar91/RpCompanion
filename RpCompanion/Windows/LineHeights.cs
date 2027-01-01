@@ -8,7 +8,7 @@ namespace RpCompanion.Windows;
 /// <param name="Font">Eine andere Schrift bricht anders um, auch wenn sie gleich groß ist.</param>
 /// <param name="Names">Das Wort der Decknamen, null bei sichtbaren Namen; in jeder Sprache ist es anders lang.</param>
 /// <param name="Markers">Welche RP-Zeichen fehlen, als Zahl; sie machen Zeilen kürzer.</param>
-/// <param name="GameLook">Dort bricht jede Zeile selbst um und der Zeitstempel ist breiter.</param>
+/// <param name="GameLook">Dort ist der Zeitstempel breiter.</param>
 public readonly record struct LineShape(
     float Width,
     ImFontPtr Font,

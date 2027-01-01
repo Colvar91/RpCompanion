@@ -113,10 +113,8 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
         {
             var entrance = motion.Entrance(age - 0.08f * i, 0.35f);
             using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * MathF.Max(entrance, 0.01f));
-            ImGui.PushTextWrapPos(0f);
             ChatMessageRenderer.Draw(
                 entries[i], configuration.ShowTimestamps, configuration.ShowWorldNames, _ => null, mask);
-            ImGui.PopTextWrapPos();
         }
     }
 

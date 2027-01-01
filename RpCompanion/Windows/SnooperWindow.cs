@@ -43,6 +43,7 @@ public sealed class SnooperWindow : ThemedWindow
     private readonly Func<(string Name, string? World)?> target;
     private readonly ChatScreenAreas areas;
     private readonly MessageClicks clicks;
+    private readonly HistorySelection selection;
 
     // Liegt das Fenster unter dem Chat, wird es am unteren Rand gezogen.
     private bool below;
@@ -80,7 +81,8 @@ public sealed class SnooperWindow : ThemedWindow
         ItemTooltip itemTooltip,
         Func<(string Name, string? World)?> target,
         ChatScreenAreas areas,
-        MessageClicks clicks)
+        MessageClicks clicks,
+        HistorySelection selection)
         : base("Snooper###RpCompanionSnooper")
     {
         this.chat = chat;
@@ -94,6 +96,7 @@ public sealed class SnooperWindow : ThemedWindow
         this.target = target;
         this.areas = areas;
         this.clicks = clicks;
+        this.selection = selection;
 
         // Escape soll den Snooper nicht schließen.
         RespectCloseHotkey = false;
@@ -279,7 +282,7 @@ public sealed class SnooperWindow : ThemedWindow
     {
         var changed = drawn.Count > 0 && lines.Count > 0 && !drawn.SequenceEqual(lines, ReferenceEqualityComparer.Instance);
         drawn = lines;
-        if (!changed || !following || ImGui.GetIO().MouseWheel != 0)
+        if (!changed || !Follows || ImGui.GetIO().MouseWheel != 0)
             return;
 
         var total = 0f;
@@ -287,14 +290,12 @@ public sealed class SnooperWindow : ThemedWindow
         HiddenLayout.Run(contentWidth, () =>
         {
             var top = ImGui.GetCursorScreenPos().Y;
-            ImGui.PushTextWrapPos(0f);
             foreach (var entry in lines)
             {
                 ChatMessageRenderer.Draw(
                     entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, rpColors);
             }
 
-            ImGui.PopTextWrapPos();
             total = ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y;
         });
 
@@ -383,25 +384,36 @@ public sealed class SnooperWindow : ThemedWindow
 
         ChatLink? hoveredLink = null;
         ChatEntry? hoveredEntry = null;
-        ImGui.PushTextWrapPos(0f);
+        selection.Begin(this, HashCode.Combine(
+            person, configuration.ShowWorldNames, mask.Word, rpColors, configuration.HiddenMarkers.Count));
         foreach (var entry in lines)
         {
             var hit = ChatMessageRenderer.Draw(
-                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, rpColors);
+                entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, rpColors,
+                selection: selection);
             if (hit.Hovered || hit.Link is not null)
                 (hoveredEntry, hoveredLink) = (entry, hit.Link);
         }
 
-        ImGui.PopTextWrapPos();
-
-        if (hoveredLink is ItemLink item)
+        if (hoveredLink is ItemLink item && !selection.IsHeldIn(this))
             itemTooltip.Draw(item.ItemId, item.IsHq);
 
-        clicks.Handle(hoveredEntry, hoveredLink, player => chat.OpenWhisper(player.Name, player.World));
+        clicks.Handle(
+            hoveredEntry, hoveredLink, player => chat.OpenWhisper(player.Name, player.World),
+            selection.IsIn(this) ? Selected : null);
 
-        if (following)
+        if (Follows)
             ImGui.SetScrollHereY(1f);
+
+        if (selection.End(hoveredLink is not null, Selected))
+            following = false;
+
+        string Selected() => selection.TextIn(
+            lines, entry => ChatMessageRenderer.TextOf(entry, configuration.ShowWorldNames, mask, rpColors, speaker: null));
     }
+
+    /// <summary>Wie im Chat: Beim Markieren bleibt der Text stehen.</summary>
+    private bool Follows => following && !selection.IsHeldIn(this);
 
     /// <summary>
     /// Fensterhöhe, in die so viele Zeichen samt Zeitstempel und Name passen. Hängt nur von

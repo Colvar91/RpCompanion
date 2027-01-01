@@ -66,8 +66,8 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 
 - **Early version.** Much of it has seen little testing in game. Bugs, questions and ideas are welcome on
   [Discord](https://discord.gg/qP6JB7nsZZ) or as an [issue](https://github.com/Colvar91/RpCompanion/issues).
-- **Currently in testing:** a guided first-time setup, and the adventurer plate, report and block functions for names in
-  every chat.
+- **Currently in testing:** selecting and copying text in the chat, a guided first-time setup, and the adventurer plate,
+  report and block functions for names in every chat.
 - **At your own risk.** The FINAL FANTASY XIV terms of service do not permit third-party tools. RP Companion is not part
   of the official Dalamud repository and not affiliated with Square Enix.
 - **Be considerate.** Long posts go out as several messages with short pauses. You can cancel sending at any time.

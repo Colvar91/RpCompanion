@@ -497,6 +497,9 @@ public static class L
     public static string CopyName => T(
         "Name kopieren", "Copy name", "Copier le nom", "名前をコピー");
 
+    public static string CopySelection => T(
+        "Markierten Text kopieren", "Copy selected text", "Copier le texte sélectionné", "選択したテキストをコピー");
+
     public static string CopyMessage => T(
         "Nachricht kopieren", "Copy message", "Copier le message", "メッセージをコピー");
 

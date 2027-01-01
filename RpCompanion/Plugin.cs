@@ -152,9 +152,10 @@ public sealed class Plugin : IDalamudPlugin
 
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
         var written = new InputHistory();
+        var selection = new HistorySelection();
         ChatMenu NewMenu(ChatInputBar input) => new(chatActions, items, nameMask, configuration, input);
         HistoryPane NewHistory(ChatInputBar input, bool inWhisperWindow) => new(
-            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask)
+            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask, selection)
         {
             InWhisperWindow = inWhisperWindow,
         };
@@ -172,7 +173,7 @@ public sealed class Plugin : IDalamudPlugin
         var chatInput = NewInput(inWhisperWindow: false);
         chatWindow = new ChatWindow(
             chatLog, configuration, SaveConfiguration, settings, fonts, titleFont,
-            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, selection, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -184,7 +185,8 @@ public sealed class Plugin : IDalamudPlugin
         snooperWindow = new SnooperWindow(
             chatWindow, chatLog, configuration, SaveConfiguration, snooper, nameMask, fonts, itemTooltip,
             TargetedPlayer, chatAreas,
-            new MessageClicks(NewMenu(chatInput), chatActions));
+            new MessageClicks(NewMenu(chatInput), chatActions),
+            selection);
         windowSystem.AddWindow(snooperWindow);
         chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();

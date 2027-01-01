@@ -13,7 +13,8 @@ namespace RpCompanion.Windows;
 /// eigene Instanz, wo man gerade steht, merkt sich ein <see cref="HistoryState"/>.
 /// </summary>
 public sealed class HistoryPane(
-    Configuration configuration, ChatFonts fonts, ItemTooltip itemTooltip, MessageClicks clicks, NameMask mask)
+    Configuration configuration, ChatFonts fonts, ItemTooltip itemTooltip, MessageClicks clicks, NameMask mask,
+    HistorySelection selection)
 {
     // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
     // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
@@ -62,7 +63,7 @@ public sealed class HistoryPane(
 
         using (PushMessageGap(tab))
         {
-            if (state.Following)
+            if (Follows(state))
                 StayAtEnd(tab, state, shows, entries);
             else
                 KeepPlace(state, shows, entries);
@@ -155,7 +156,7 @@ public sealed class HistoryPane(
             state.Following = false;
 
         state.LastScroll = scroll;
-        state.ScrollY = state.Following ? 0 : scroll;
+        state.ScrollY = Follows(state) ? 0 : scroll;
         state.Drawn = entries;
         state.View = new HistoryView(ImGui.GetWindowPos(), ImGui.GetWindowHeight(), scroll, ImGui.GetScrollMaxY());
 
@@ -177,8 +178,7 @@ public sealed class HistoryPane(
             Theme.GameLook);
         state.Shape = shape;
 
-        // 0 = Umbruch am rechten Fensterrand.
-        ImGui.PushTextWrapPos(0f);
+        selection.Begin(state, HashCode.Combine(shape.Worlds, shape.Names, shape.Markers));
         var budget = MeasuresPerFrame;
         foreach (var entry in entries)
         {
@@ -200,7 +200,7 @@ public sealed class HistoryPane(
             }
 
             var top = ImGui.GetCursorScreenPos().Y;
-            var hit = DrawLine(entry, tab);
+            var hit = DrawLine(entry, tab, selection);
             MarkLine(entry, top);
             lineHeights.Set(entry, shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
             if (hit.Hovered || hit.Link is not null)
@@ -210,19 +210,31 @@ public sealed class HistoryPane(
             }
         }
 
-        ImGui.PopTextWrapPos();
-
-        if (hoveredLink is ItemLink item)
+        // Beim Markieren verdeckte er nur den Text.
+        if (hoveredLink is ItemLink item && !selection.IsHeldIn(state))
             itemTooltip.Draw(item.ItemId, item.IsHq);
 
-        clicks.Handle(hoveredEntry, hoveredLink, Whisper);
+        clicks.Handle(hoveredEntry, hoveredLink, Whisper, selection.IsIn(state) ? Selected : null);
 
-        if (state.Following)
+        if (Follows(state))
             ImGui.SetScrollHereY(1f);
+
+        if (selection.End(hoveredLink is not null, Selected))
+            state.Following = false;
+
+        string Selected() => selection.TextIn(
+            entries.Where(entry => shows(entry) && !Hides(entry)),
+            entry => ChatMessageRenderer.TextOf(
+                entry, configuration.ShowWorldNames, mask, tab.RpColors, Speaker?.Invoke(entry)));
     }
 
-    private LineHit DrawLine(ChatEntry entry, ChatTab tab) => ChatMessageRenderer.Draw(
-        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, tab.RpColors, Speaker?.Invoke(entry));
+    /// <summary>Solange jemand Text markiert, rückt Neues ihm den nicht unter der Maus weg.</summary>
+    private bool Follows(HistoryState state) => state.Following && !selection.IsHeldIn(state);
+
+    /// <param name="selectable">Null beim bloßen Messen.</param>
+    private LineHit DrawLine(ChatEntry entry, ChatTab tab, HistorySelection? selectable) => ChatMessageRenderer.Draw(
+        entry, configuration.ShowTimestamps, configuration.ShowWorldNames, itemTooltip.ColorOf, mask, tab.RpColors,
+        Speaker?.Invoke(entry), selectable);
 
     private int MarkerShape()
     {
@@ -253,16 +265,13 @@ public sealed class HistoryPane(
             using var font = fonts.Push(tab.FontSize);
             HiddenLayout.Run(state.Shape.Width, () =>
             {
-                ImGui.PushTextWrapPos(0f);
                 foreach (var entry in fresh)
                 {
                     var top = ImGui.GetCursorScreenPos().Y;
-                    DrawLine(entry, tab);
+                    DrawLine(entry, tab, selectable: null);
                     lineHeights.Set(
                         entry, state.Shape, ImGui.GetCursorScreenPos().Y - top - ImGui.GetStyle().ItemSpacing.Y);
                 }
-
-                ImGui.PopTextWrapPos();
             });
         }
 

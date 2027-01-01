@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.28.0", new DateOnly(2027, 1, 1),
+            new Change(
+                "Neu: Text im Chat, im Messenger und im Snooper lässt sich mit der Maus markieren, auch über mehrere Nachrichten; ein Doppelklick markiert ein Wort. Kopieren geht mit Strg+C oder per Rechtsklick. Das Fenster verschiebst du weiterhin an jeder Stelle ohne Text, etwa neben den Tabs.",
+                "New: you can now select text with the mouse in the chat, the messenger and the snooper, even across several messages; a double-click selects a word. Copy it with Ctrl+C or with a right-click. You can still move the window by dragging any spot without text, for example next to the tabs.",
+                "Nouveau : vous pouvez désormais sélectionner du texte à la souris dans le chat, la messagerie et l'espion, même sur plusieurs messages ; un double-clic sélectionne un mot. Copiez-le avec Ctrl+C ou par un clic droit. La fenêtre se déplace toujours en la faisant glisser à un endroit sans texte, par exemple à côté des onglets.",
+                "新機能：チャット、メッセンジャー、スヌーパーのテキストをマウスで選択できるようになりました。複数のメッセージにまたがる選択もでき、ダブルクリックで単語を選択します。Ctrl+Cまたは右クリックでコピーできます。ウィンドウは、これまでどおりタブの横など文字のない場所をドラッグして動かせます。")),
         new("0.5.27.1", new DateOnly(2027, 1, 1),
             new Change(
                 "Behoben: Bei vielen Tabs wurde die Tab-Leiste vor den Knöpfen abgeschnitten, im Stil \"Wie im Spiel\" schon ab dem fünften oder sechsten. Was nicht hinpasst, steht jetzt hinter einem Knopf wie \"+2\", und der offene Tab bleibt immer zu sehen.",

@@ -14,14 +14,15 @@ public sealed class MessageClicks(ChatMenu menu, ChatActions actions)
     /// <param name="entry">Die Nachricht unter dem Mauszeiger, sonst null.</param>
     /// <param name="link">Der Link unter dem Mauszeiger, sonst null.</param>
     /// <param name="whisper">Öffnet das Flüstergespräch mit dieser Person.</param>
-    public void Handle(ChatEntry? entry, ChatLink? link, Action<PlayerLink> whisper)
+    /// <param name="selected">Liefert den markierten Text; null, wenn hier nichts markiert ist.</param>
+    public void Handle(ChatEntry? entry, ChatLink? link, Action<PlayerLink> whisper, Func<string>? selected)
     {
         if (entry is not null)
         {
             if (ImGui.IsMouseClicked(ImGuiMouseButton.Right))
                 rightPressed = true;
 
-            HandleClick(link, entry);
+            HandleClick(link, entry, selected);
         }
 
         if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
@@ -34,17 +35,17 @@ public sealed class MessageClicks(ChatMenu menu, ChatActions actions)
     /// Rechtsklick öffnet das Menü. Linksklick zeigt Karte und Gruppensuche direkt,
     /// bei Namen, Gegenständen und Webadressen ebenfalls das Menü.
     /// </summary>
-    private void HandleClick(ChatLink? link, ChatEntry entry)
+    private void HandleClick(ChatLink? link, ChatEntry entry, Func<string>? selected)
     {
         if (ImGui.IsMouseReleased(ImGuiMouseButton.Right))
         {
             if (rightPressed && ImGui.GetMouseDragDelta(ImGuiMouseButton.Right).LengthSquared() == 0)
-                menu.Open(link, entry);
+                menu.Open(link, entry, selected?.Invoke());
 
             return;
         }
 
-        // Wer mit der Maus das Fenster verschiebt, klickt nichts an.
+        // Wer mit der Maus das Fenster verschiebt oder Text markiert, klickt nichts an.
         if (link is null || !ImGui.IsMouseReleased(ImGuiMouseButton.Left)
             || ImGui.GetMouseDragDelta(ImGuiMouseButton.Left).LengthSquared() > 0)
         {

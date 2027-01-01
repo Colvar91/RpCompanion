@@ -3,8 +3,12 @@ using System.Text;
 namespace RpCompanion.Models;
 
 /// <summary>Ein zusammenhängendes, einfarbiges Stück an seiner Position.</summary>
+/// <param name="Start">Wo es im ganzen Text beginnt, Zeilenwechsel mitgezählt.</param>
 public readonly record struct TextRun(
-    string Text, bool IsHighlighted, float X, int Line, int Link = 0, RpMark Mark = RpMark.None);
+    string Text, bool IsHighlighted, float X, int Line, int Link = 0, RpMark Mark = RpMark.None, int Start = 0)
+{
+    public int End => Start + Text.Length;
+}
 
 /// <summary>
 /// Wortumbruch für Text mit wechselnden Farben, den ImGui selbst nicht kann.
@@ -20,10 +24,12 @@ public static class TextLayout
         var runs = new List<TextRun>();
         var x = 0f;
         var line = 0;
+        var at = 0;
 
         foreach (var part in Words(segments))
         {
             var word = part;
+            var next = at + word.Sum(piece => piece.Text.Length);
 
             // Systemmeldungen können Zeilenumbrüche enthalten.
             var breaksLine = word[^1].Text.EndsWith('\n');
@@ -59,6 +65,8 @@ public static class TextLayout
                 }
             }
 
+            // Auch der weggelassene Zeilenwechsel zählt mit.
+            at = next;
             if (breaksLine)
                 NewLine();
         }
@@ -85,10 +93,49 @@ public static class TextLayout
             }
             else
             {
-                runs.Add(new TextRun(text, isHighlighted, x, line, link, mark));
+                runs.Add(new TextRun(text, isHighlighted, x, line, link, mark, at));
                 x += measure(text);
             }
+
+            at += text.Length;
         }
+    }
+
+    /// <summary>Vor welchem Zeichen eine Stelle im umbrochenen Text liegt; daneben zählt das nächste.</summary>
+    /// <param name="x">Abstand vom linken Rand des Textes.</param>
+    /// <param name="line">Die Zeile, auch eine leere oder eine hinter dem Ende.</param>
+    public static int IndexAt(IReadOnlyList<TextRun> runs, float x, int line, Func<string, float> measure)
+    {
+        // Das letzte Stück, das davor beginnt; links vom Text das erste der Zeile.
+        TextRun? found = null;
+        foreach (var run in runs)
+        {
+            if (run.Line > line || (run.Line == line && run.X > x && found?.Line == line))
+                break;
+
+            found = run;
+        }
+
+        if (found is not { } hit)
+            return 0;
+
+        // In einer leeren Zeile oder hinter dem Ende: gleich nach dem Text davor.
+        if (hit.Line < line)
+            return hit.End;
+
+        var index = 0;
+        var left = hit.X;
+        foreach (var rune in hit.Text.EnumerateRunes())
+        {
+            var right = hit.X + measure(hit.Text[..(index + rune.Utf16SequenceLength)]);
+            if (x < (left + right) / 2)
+                break;
+
+            index += rune.Utf16SequenceLength;
+            left = right;
+        }
+
+        return hit.Start + index;
     }
 
     /// <summary>

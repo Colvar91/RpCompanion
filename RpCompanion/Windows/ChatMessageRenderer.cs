@@ -20,6 +20,7 @@ public static class ChatMessageRenderer
     /// <param name="speaker">
     /// Im Messenger der kurze Name vor der Nachricht; Eigenes bekommt dort einen helleren Ton.
     /// </param>
+    /// <param name="selection">Macht den Text mit der Maus markierbar.</param>
     /// <returns>Ob die Maus auf der Zeile steht und dabei auf welchem Link.</returns>
     public static LineHit Draw(
         ChatEntry entry,
@@ -28,13 +29,14 @@ public static class ChatMessageRenderer
         Func<ChatLink, Vector4?> linkColor,
         NameMask? mask = null,
         bool rpColors = true,
-        string? speaker = null)
+        string? speaker = null,
+        HistorySelection? selection = null)
     {
         if (entry.IsDivider)
-            return new LineHit(DrawDivider(entry, showTimestamp), null);
+            return new LineHit(DrawDivider(entry, showTimestamp, selection), null);
 
         var original = entry;
-        entry = mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
+        entry = Shown(entry, showWorld, mask);
 
         var baseColor = ChatColors.Of(entry.Type);
         if (speaker is not null && entry.Type == XivChatType.TellOutgoing)
@@ -44,24 +46,41 @@ public static class ChatMessageRenderer
         if (showTimestamp)
             DrawTimestamp(entry, baseColor);
 
+        // Immer selbst umbrochen: Nur so ist bekannt, wo jedes Zeichen steht.
+        var (segments, links, highlightColor) = Compose(entry, showWorld, rpColors, speaker);
+        var hovered = DrawColored(
+            segments,
+            baseColor,
+            highlightColor,
+            number => linkColor(links[number - 1]),
+            (origin, runs) => selection?.Place(original.Id, origin, runs));
+
+        var link = hovered > 0 ? links[hovered - 1] : null;
+
+        // Der Absender steht vorn; unter einem Decknamen zählt für Aktionen die echte Person.
+        if (hovered == 1 && links.Count > entry.Links.Count && ChatLinks.SenderOf(original) is { } sender)
+            link = sender;
+
+        return new LineHit(IsLineHovered(), link);
+    }
+
+    /// <summary>Der Text einer Nachricht samt Namen davor, genau wie er angezeigt wird, ohne die Uhrzeit.</summary>
+    public static string TextOf(ChatEntry entry, bool showWorld, NameMask mask, bool rpColors, string? speaker) =>
+        entry.IsDivider
+            ? entry.Text
+            : string.Concat(Compose(Shown(entry, showWorld, mask), showWorld, rpColors, speaker)
+                .Segments.Select(segment => segment.Text));
+
+    private static ChatEntry Shown(ChatEntry entry, bool showWorld, NameMask? mask) =>
+        mask?.Apply(entry, showWorld) ?? ChatLinks.WithWorldNames(entry, showWorld);
+
+    /// <summary>Zerlegt die Zeile in ihre farbigen Stücke und Links; ausgeblendete RP-Zeichen fehlen schon.</summary>
+    private static (IReadOnlyList<TextSegment> Segments, IReadOnlyList<ChatLink> Links, Vector4 Highlight) Compose(
+        ChatEntry entry, bool showWorld, bool rpColors, string? speaker)
+    {
         var line = speaker is null ? ChatLine.Format(entry, showWorld) : ChatLine.Dialog(entry, speaker);
         var links = ChatLinks.ForLine(entry, line, speaker);
         var (segments, highlightColor) = rpColors ? Highlights(entry) : ([], default);
-        var highlighted = segments.Any(segment => segment.IsHighlighted);
-
-        // Den Rand des Spiel-Looks kann ImGui nicht selbst zeichnen, dafür braucht es DrawColored.
-        if (links.Count == 0 && !Theme.GameLook
-            && (!highlighted || !line.EndsWith(entry.Text, StringComparison.Ordinal)))
-        {
-            using var color = ImRaii.PushColor(ImGuiCol.Text, baseColor);
-
-            // TextUnformatted: Spielertext darf nie als Format-String gelesen werden.
-            var draw = ImGui.GetWindowDrawList();
-            var start = draw.VtxBuffer.Size;
-            ImGui.TextUnformatted(line);
-            PhraseBrackets.Tint(draw, start, line);
-            return new LineHit(IsLineHovered(), null);
-        }
 
         // Der Name davor bleibt in der Grundfarbe.
         var all = new List<TextSegment>();
@@ -75,21 +94,7 @@ public static class ChatMessageRenderer
             all.Add(new TextSegment(line, IsHighlighted: false));
         }
 
-        var marked = HighlightSegmenter.WithoutMarkers(ChatLinks.Mark(all, links), HiddenMarkers);
-
-        var hovered = DrawColored(
-            marked,
-            baseColor,
-            highlightColor,
-            number => linkColor(links[number - 1]));
-
-        var link = hovered > 0 ? links[hovered - 1] : null;
-
-        // Der Absender steht vorn; unter einem Decknamen zählt für Aktionen die echte Person.
-        if (hovered == 1 && links.Count > entry.Links.Count && ChatLinks.SenderOf(original) is { } sender)
-            link = sender;
-
-        return new LineHit(IsLineHovered(), link);
+        return (HighlightSegmenter.WithoutMarkers(ChatLinks.Mark(all, links), HiddenMarkers), links, highlightColor);
     }
 
     private static bool IsLineHovered() => ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
@@ -110,7 +115,7 @@ public static class ChatMessageRenderer
     }
 
     /// <summary>Trennlinie: der Text mittig, links und rechts davon eine feine Linie.</summary>
-    private static bool DrawDivider(ChatEntry entry, bool showTimestamp)
+    private static bool DrawDivider(ChatEntry entry, bool showTimestamp, HistorySelection? selection)
     {
         if (showTimestamp)
             DrawTimestamp(entry, Theme.Muted);
@@ -122,14 +127,9 @@ public static class ChatMessageRenderer
         // Zu schmal für Linien: nur der Text, notfalls umbrochen.
         if (size.X + 40 * scale > available)
         {
-            if (Theme.GameLook)
-            {
-                DrawColored([new TextSegment(entry.Text, IsHighlighted: false)], Theme.Gold, Theme.Gold);
-                return IsLineHovered();
-            }
-
-            using var color = ImRaii.PushColor(ImGuiCol.Text, Theme.Gold);
-            ImGui.TextUnformatted(entry.Text);
+            DrawColored(
+                [new TextSegment(entry.Text, IsHighlighted: false)], Theme.Gold, Theme.Gold,
+                placed: (origin, runs) => selection?.Place(entry.Id, origin, runs));
             return IsLineHovered();
         }
 
@@ -143,6 +143,7 @@ public static class ChatMessageRenderer
         var line = ImGui.GetColorU32(Theme.Gold with { W = 0.4f });
         draw.AddLine(new Vector2(start.X, y), new Vector2(textX - gap, y), line, scale);
         draw.AddLine(new Vector2(textX + size.X + gap, y), new Vector2(start.X + available, y), line, scale);
+        selection?.Place(entry.Id, start, [new TextRun(entry.Text, IsHighlighted: false, textX - start.X, Line: 0)]);
         Theme.AddText(draw, new Vector2(textX, start.Y), ImGui.GetColorU32(Theme.Gold), entry.Text);
         return IsLineHovered();
     }
@@ -167,17 +168,21 @@ public static class ChatMessageRenderer
     }
 
     /// <summary>Umbrochener Text in zwei Farben; Links bekommen ihre eigene.</summary>
+    /// <param name="placed">Erfährt vor dem Zeichnen, wo jedes Stück steht, und kann etwas darunterlegen.</param>
     /// <returns>Nummer des Links unter dem Mauszeiger, sonst 0.</returns>
     public static int DrawColored(
         IReadOnlyList<TextSegment> segments,
         Vector4 baseColor,
         Vector4 highlightColor,
-        Func<int, Vector4?>? linkColor = null)
+        Func<int, Vector4?>? linkColor = null,
+        Action<Vector2, IReadOnlyList<TextRun>>? placed = null)
     {
         var width = ImGui.GetContentRegionAvail().X;
         var origin = ImGui.GetCursorScreenPos();
         var lineHeight = ImGui.GetTextLineHeight();
         var runs = TextLayout.Wrap(segments, width, text => ImGui.CalcTextSize(text).X);
+
+        placed?.Invoke(origin, runs);
 
         var drawList = ImGui.GetWindowDrawList();
         var normal = ImGui.GetColorU32(baseColor);

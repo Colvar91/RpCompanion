@@ -18,13 +18,16 @@ public sealed class ChatMenu(
 
     private ChatLink? link;
     private ChatEntry? entry;
+    private string? selected;
     private Task<PlayerReach>? reach;
 
     /// <summary>Im selben Fensterbereich aufrufen, in dem auch gezeichnet wird.</summary>
-    public void Open(ChatLink? clickedLink, ChatEntry clickedEntry)
+    /// <param name="selectedText">Was im Verlauf gerade markiert ist.</param>
+    public void Open(ChatLink? clickedLink, ChatEntry clickedEntry, string? selectedText = null)
     {
         link = clickedLink ?? ChatLinks.SenderOf(clickedEntry);
         entry = clickedEntry;
+        selected = selectedText;
         reach = link is PlayerLink player ? actions.ReachOf(player) : null;
         ImGui.OpenPopup(PopupId);
     }
@@ -34,6 +37,7 @@ public sealed class ChatMenu(
     {
         link = player;
         entry = null;
+        selected = null;
         reach = actions.ReachOf(player);
         ImGui.OpenPopup(PopupId);
     }
@@ -45,6 +49,15 @@ public sealed class ChatMenu(
         using var popup = ImRaii.Popup(PopupId);
         if (!popup.Success)
             return;
+
+        // Ganz oben: Wer erst markiert und dann rechts klickt, will meist genau das.
+        if (!string.IsNullOrEmpty(selected))
+        {
+            if (ImGui.Selectable(L.CopySelection))
+                ImGui.SetClipboardText(selected);
+
+            ImGui.Separator();
+        }
 
         switch (link)
         {

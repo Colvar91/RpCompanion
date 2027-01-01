@@ -67,7 +67,8 @@ public static class Theme
         (ImGuiCol.ScrollbarGrabHovered, new(0.42f, 0.37f, 0.52f, 0.90f)),
         (ImGuiCol.ResizeGrip, new(0.91f, 0.77f, 0.47f, 0.15f)),
         (ImGuiCol.ResizeGripHovered, new(0.91f, 0.77f, 0.47f, 0.55f)),
-        (ImGuiCol.TextSelectedBg, new(0.80f, 0.43f, 0.20f, 0.45f)),
+        // Blau statt Orange: Darauf bleiben auch orange Emotes gut lesbar.
+        (ImGuiCol.TextSelectedBg, new(0.40f, 0.44f, 0.90f, 0.45f)),
     ];
 
     // Neutrales Grau wie die Fenster des Spiels. Den Hintergrund des Chats zeichnet
