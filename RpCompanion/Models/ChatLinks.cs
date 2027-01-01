@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
@@ -5,7 +6,13 @@ using Dalamud.Game.Text.SeStringHandling.Payloads;
 
 namespace RpCompanion.Models;
 
-/// <summary>Eine anklickbare Stelle im Nachrichtentext.</summary>
+/// <summary>Eine anklickbare Stelle im Nachrichtentext. Die Namen stehen im <see cref="SessionSnapshot"/>.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "Kind")]
+[JsonDerivedType(typeof(ItemLink), "Item")]
+[JsonDerivedType(typeof(PlayerLink), "Player")]
+[JsonDerivedType(typeof(MapLink), "Map")]
+[JsonDerivedType(typeof(PartyLink), "Party")]
+[JsonDerivedType(typeof(UrlLink), "Url")]
 public abstract record ChatLink(int Start, int Length)
 {
     public int End => Start + Length;

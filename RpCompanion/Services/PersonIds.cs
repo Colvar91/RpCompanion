@@ -46,6 +46,10 @@ public sealed unsafe class PersonIds : IDisposable
 
     public void Clear() => directory.Clear();
 
+    public IReadOnlyList<KnownPerson> Keep() => directory.Keep();
+
+    public void Restore(IReadOnlyList<KnownPerson> persons) => directory.Restore(persons);
+
     public void Dispose()
     {
         hook?.Dispose();

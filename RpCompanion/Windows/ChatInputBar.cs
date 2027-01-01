@@ -329,6 +329,25 @@ public sealed class ChatInputBar(
             pendingSend = pending with { Draft = to };
     }
 
+    /// <summary>Alle angefangenen Texte, samt dem Rest eines gerade abgebrochenen Versands.</summary>
+    public Dictionary<string, string> KeepDrafts()
+    {
+        HandleSendResult();
+        return parkedDrafts.Keys.Append(draftKey).Distinct()
+            .Where(key => DraftOf(key).Length > 0)
+            .ToDictionary(key => key, DraftOf);
+    }
+
+    /// <summary>Nach einem Update; was inzwischen getippt wurde, bleibt stehen.</summary>
+    public void RestoreDrafts(IReadOnlyDictionary<string, string> drafts)
+    {
+        foreach (var (key, draft) in drafts)
+        {
+            if (DraftOf(key).Length == 0)
+                SetDraft(key, draft);
+        }
+    }
+
     /// <summary>Beim Ausloggen: Ein anderer Charakter soll nichts davon sehen.</summary>
     public void Reset()
     {

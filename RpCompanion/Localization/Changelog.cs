@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.29.0", new DateOnly(2027, 1, 1),
+            new Change(
+                "Neu: Der Chat überdauert künftige Updates des Plugins. Nachrichten, offene Gespräche und angefangene Texte sind danach wieder da, erst beim Ausloggen oder Beenden des Spiels verschwinden sie. Bei diesem Update beginnt er noch ein letztes Mal leer.",
+                "New: the chat survives future updates of the plugin. Messages, open conversations and unfinished texts are back afterwards and only go away when you log out or close the game. With this update it starts empty one last time.",
+                "Nouveau : le chat survit aux prochaines mises à jour du plugin. Messages, conversations ouvertes et textes commencés sont de nouveau là ensuite et ne disparaissent qu'à la déconnexion ou à la fermeture du jeu. Avec cette mise à jour, il repart vide une dernière fois.",
+                "新機能：今後はプラグインを更新してもチャットが消えません。メッセージ、開いている会話、入力途中の文章は更新後も元に戻り、ログアウトするかゲームを終了したときにだけ消えます。今回の更新では、最後に一度だけ空の状態から始まります。")),
         new("0.5.28.3", new DateOnly(2027, 1, 1),
             new Change(
                 "Neu: Nachrichten mit deinem Namen gelten als gelesen, sobald du in den Chat klickst oder zu schreiben beginnst. Das goldene Leuchten verschwindet dann, und nur ein blasser Strich am Rand zeigt noch die Stelle. Was gerade nicht zu sehen ist, leuchtet weiter, bis du dort warst.",

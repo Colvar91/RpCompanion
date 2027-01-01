@@ -17,6 +17,17 @@ public sealed class ReadMentions(Func<bool> reducedMotion)
             readAt.TryAdd(entry.MentionId, now);
     }
 
+    /// <summary>Die gelesenen unter diesen Nachrichten, für <see cref="Restore"/>.</summary>
+    public IReadOnlyList<long> Among(IReadOnlyList<ChatEntry> entries) =>
+        [.. entries.Where(entry => entry.IsMention && readAt.ContainsKey(entry.MentionId)).Select(entry => entry.MentionId)];
+
+    /// <summary>Nach einem Update: Diese sind längst gelesen und abgeklungen.</summary>
+    public void Restore(IReadOnlyList<long> mentions)
+    {
+        foreach (var mention in mentions)
+            readAt.TryAdd(mention, 0);
+    }
+
     /// <summary>Wie stark die Ansprache leuchtet: 1 ungelesen, 0 gelesen, dazwischen klingt sie ab.</summary>
     public float Glow(ChatEntry entry, long now)
     {

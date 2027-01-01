@@ -85,6 +85,23 @@ public sealed class NameMask
         KnowOwn();
     }
 
+    public Dictionary<string, int> Keep() => new(pseudonyms);
+
+    /// <summary>Nach einem Update: Alle behalten ihren Buchstaben.</summary>
+    public void Restore(IReadOnlyDictionary<string, int> kept)
+    {
+        Clear();
+        foreach (var (name, number) in kept)
+        {
+            if (!pseudonyms.TryAdd(name, number))
+                continue;
+
+            others = Math.Max(others, number);
+            if (number != Own)
+                KnowParts(name);
+        }
+    }
+
     /// <summary>Lernt alle Personen aus dem Verlauf; nur nach Änderungen wirklich Arbeit.</summary>
     public void Learn(IReadOnlyList<ChatEntry> entries)
     {

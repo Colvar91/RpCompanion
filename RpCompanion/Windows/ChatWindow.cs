@@ -158,6 +158,45 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Editor.IsOpen = false;
     }
 
+    /// <summary>Ergänzt, was von Tabs und Gesprächen ein Update des Plugins überdauern soll.</summary>
+    public SessionSnapshot Keep(SessionSnapshot session)
+    {
+        var open = conversations.Open;
+        var active = open.ToList().FindIndex(conversation => conversation.Tab.Id == activeTabId);
+        return session with
+        {
+            Conversations = [.. open.Select(conversation => new KeptConversation(
+                conversation.Name, conversation.World, conversation.WorldId, SeenIn(conversation),
+                conversation.WindowOpen, conversation.Waiting))],
+            SeenInTab = configuration.Tabs.Where(tab => tabStates.ContainsKey(tab.Id))
+                .ToDictionary(tab => tab.Id, tab => tabStates[tab.Id].SeenId),
+            ActiveTab = lastRegularTabId,
+            ActiveConversation = active < 0 ? null : active,
+            Drafts = inputBar.KeepDrafts(),
+        };
+
+        // Ohne Messenger merkt sich der Tab, was gelesen ist.
+        long SeenIn(Conversation conversation) =>
+            !messenger && tabStates.TryGetValue(conversation.Tab.Id, out var state) ? state.SeenId : conversation.SeenId;
+    }
+
+    public void Restore(SessionSnapshot session)
+    {
+        // Sonst hielte das nächste Bild den Messenger für gerade eingeschaltet und klappte alles zu.
+        messenger = configuration.Messenger;
+
+        List<Conversation> kept = [.. session.Conversations.Select(conversation => new Conversation(conversation))];
+        conversations.Restore(kept, session.LastId);
+        foreach (var (tab, seen) in session.SeenInTab)
+            tabStates[tab] = new HistoryState { SeenId = seen };
+
+        lastRegularTabId = session.ActiveTab;
+        activeTabId = session.ActiveConversation is { } active && active >= 0 && active < kept.Count
+            ? kept[active].Tab.Id
+            : session.ActiveTab;
+        inputBar.RestoreDrafts(session.Drafts);
+    }
+
     public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
 
     public void InsertText(string text)

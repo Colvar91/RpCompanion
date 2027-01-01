@@ -30,13 +30,15 @@ public sealed class ChatLogService : IDisposable
 
     /// <param name="character">Der eigene Charakter, null wenn keiner angemeldet ist.</param>
     /// <param name="distanceOf">Wie weit der Absender weg steht, siehe <see cref="ChatEntry.Distance"/>.</param>
+    /// <param name="lastId">Nach einem Update zählen die Nummern weiter, siehe <see cref="Restore"/>.</param>
     public ChatLogService(
         IChatGui chatGui,
         IPluginLog log,
         Configuration configuration,
         Func<(string Name, string World)?> character,
         ChatArchive archive,
-        Func<ChatEntry, float?> distanceOf)
+        Func<ChatEntry, float?> distanceOf,
+        long lastId = 0)
     {
         this.chatGui = chatGui;
         this.log = log;
@@ -44,6 +46,7 @@ public sealed class ChatLogService : IDisposable
         this.character = character;
         this.archive = archive;
         this.distanceOf = distanceOf;
+        this.lastId = lastId;
 
         // Erst nachdem alle Plugins dran waren: Was ein Filter aus dem Spielchat
         // entfernt hat, soll auch hier nicht erscheinen.
@@ -65,6 +68,27 @@ public sealed class ChatLogService : IDisposable
             }
 
             return snapshot;
+        }
+    }
+
+    /// <summary>Die zuletzt vergebene Nummer.</summary>
+    public long LastId
+    {
+        get
+        {
+            lock (sync)
+                return lastId;
+        }
+    }
+
+    /// <summary>Reiht die Nachrichten von vor einem Update wieder ein, vor allem, was inzwischen ankam.</summary>
+    public void Restore(IReadOnlyList<ChatEntry> earlier)
+    {
+        lock (sync)
+        {
+            entries.InsertRange(0, earlier);
+            HistoryLimit.Apply(entries, configuration.MaxChatMessages);
+            snapshotOutdated = true;
         }
     }
 

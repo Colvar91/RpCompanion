@@ -106,6 +106,13 @@ public sealed class WhisperWindow : FramedWindow
     public bool WasWith(Conversation conversation) =>
         lastPerson is { } person && conversation.IsWith(person.Name, person.World);
 
+    /// <summary>Wer hier steht oder zuletzt stand. Nach einem Update kommt die Person wieder hierher.</summary>
+    public KeptPerson? Place
+    {
+        get => lastPerson is { } person ? new KeptPerson(person.Name, person.World) : null;
+        set => lastPerson = value is null ? null : (value.Name, value.World);
+    }
+
     /// <param name="drafts">Wo der angefangene Text des Gesprächs bisher lag.</param>
     public void Show(Conversation conversation, ChatInputBar drafts)
     {

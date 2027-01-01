@@ -43,6 +43,29 @@ public sealed class WhisperWindows(ChatWindow chat, Func<int, WhisperWindow> cre
     /// <summary>Beim Ausloggen: Ein anderer Charakter soll nichts davon sehen.</summary>
     public void Reset() => windows.ForEach(window => window.Reset());
 
+    /// <summary>
+    /// Vor einem Update: Alle Entwürfe gehen an den Chat, der sie aufhebt. Liefert, wer in welchem
+    /// Fenster stand.
+    /// </summary>
+    public IReadOnlyList<KeptPerson?> Keep()
+    {
+        windows.ForEach(window => window.Release(chat.Input));
+        return [.. windows.Select(window => window.Place)];
+    }
+
+    /// <summary>Danach steht jedes Gespräch wieder in seinem Fenster und damit am selben Platz.</summary>
+    public void Restore(IReadOnlyList<KeptPerson?> places)
+    {
+        for (var i = 0; i < places.Count; i++)
+        {
+            if (i == windows.Count)
+                windows.Add(create(i));
+
+            if (windows[i].Conversation is null)
+                windows[i].Place = places[i];
+        }
+    }
+
     /// <summary>Möglichst das Fenster, in dem die Person zuletzt stand, sonst das erste freie.</summary>
     private WhisperWindow FreeFor(Conversation conversation)
     {

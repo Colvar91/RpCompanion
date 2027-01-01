@@ -154,6 +154,9 @@ public sealed unsafe class ChatSender : IDisposable
         return framework.RunOnFrameworkThread(() => Send(text, sender));
     }
 
+    /// <summary>Das Plugin geht gleich aus: Was noch nicht raus ist, bekommt die Eingabe zurück.</summary>
+    public void Interrupt() => Stop(L.SendingCancelled);
+
     public Task CancelAsync() => framework.RunOnFrameworkThread(() => Stop(L.SendingCancelled));
 
     /// <summary>

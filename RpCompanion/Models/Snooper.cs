@@ -25,6 +25,16 @@ public sealed class Snooper
     /// <summary>Festhalten geht nur, wenn jemand verfolgt wird.</summary>
     public void TogglePin() => Pinned = !Pinned && Person is not null;
 
+    /// <summary>Nach einem Update: wieder dieselbe Person verfolgen.</summary>
+    public void Restore(KeptPerson? person, bool pinned)
+    {
+        if (person is null)
+            return;
+
+        Person = (person.Name, person.World);
+        Pinned = pinned;
+    }
+
     public void Clear()
     {
         Person = null;

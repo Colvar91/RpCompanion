@@ -33,6 +33,7 @@ MessengerTests.Run();
 PersonMenuTests.Run();
 SetupTests.Run();
 TextSelectionTests.Run();
+SessionTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

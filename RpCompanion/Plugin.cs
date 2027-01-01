@@ -78,6 +78,11 @@ public sealed class Plugin : IDalamudPlugin
 
     private sealed record LoggedInCharacter(ulong ContentId, string Name, string World);
 
+    private readonly SessionKeeper sessionKeeper;
+
+    // Der Chat von vor einem Update, bis feststeht, dass noch derselbe Charakter angemeldet ist.
+    private SessionSnapshot? earlier;
+
     // Während eines Ladebildschirms kennt die Objekttabelle den eigenen Charakter nicht.
     private (string Name, string World)? ownCharacter;
 
@@ -92,8 +97,9 @@ public sealed class Plugin : IDalamudPlugin
         characterSettings.Named += SaveConfiguration;
 
         var archive = new ChatArchive(Path.Combine(PluginInterface.ConfigDirectory.FullName, "logs"), Log);
+        earlier = SessionMemory.Take(Log);
         chatLog = new ChatLogService(
-            ChatGui, Log, configuration, OwnCharacter, archive, new SpeakerDistance(ObjectTable).Of);
+            ChatGui, Log, configuration, OwnCharacter, archive, new SpeakerDistance(ObjectTable).Of, earlier?.LastId ?? 0);
         ForgetSavedHistory();
 
         var completionData = new CompletionData(DataManager, CommandManager, TextEvaluator, Log);
@@ -207,6 +213,9 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow.FocusedWhisper = () => whisperWindows.FocusedInput;
         chatWindow.WhisperInput = conversation => whisperWindows.InputOf(conversation);
 
+        sessionKeeper = new SessionKeeper(
+            chatLog, chatSender, chatWindow, whisperWindows, readMentions, written, nameMask, snooper, personIds);
+
         groupWatcher = new GroupWatcher(ClientState, Framework, PartyList, PlayerState, Condition, chatLog, Log);
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
@@ -240,6 +249,10 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(SnoopCommand);
         CommandManager.RemoveHandler(SettingsCommand);
         CommandManager.RemoveHandler(ChatCommand);
+
+        // Solange noch alles da ist.
+        KeepSession();
+
         groupWatcher.Dispose();
         tellRequests.Dispose();
         namePlaceholder.Dispose();
@@ -268,7 +281,10 @@ public sealed class Plugin : IDalamudPlugin
         // Erst übernehmen, was gewählt wurde: Es gilt noch dem bisherigen Charakter.
         characterSettings.ApplyTakeOver();
         if (loggedIn is { } character)
+        {
             characterSettings.LogIn(character.ContentId, character.Name, character.World);
+            RestoreSession(character.ContentId);
+        }
 
         // Erst eingeloggt ist der Chat daneben zu sehen; mitten im Kampf stört sie nur.
         if (configuration.SetupPending && !setup.IsOpen && loggedIn is not null && !IsBusy())
@@ -294,6 +310,49 @@ public sealed class Plugin : IDalamudPlugin
         snooper.Clear();
         ownCharacter = null;
         loggedIn = null;
+        earlier = null;
+    }
+
+    /// <summary>
+    /// Bei einem Update geht das Plugin aus und gleich wieder an, mitten im Spiel. Der Chat wartet
+    /// so lange in <see cref="SessionMemory"/>.
+    /// </summary>
+    private void KeepSession()
+    {
+        // Was auch schiefgeht: Das Plugin muss trotzdem sauber ausgehen.
+        try
+        {
+            // Noch gar nicht zurückgeholt, dann wartet es weiter.
+            if (earlier is null && loggedIn is { } character)
+                earlier = sessionKeeper.Keep(character.ContentId);
+
+            if (earlier is not null)
+                SessionMemory.Keep(earlier);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Der Chat konnte nicht über das Update gerettet werden.");
+        }
+    }
+
+    private void RestoreSession(ulong contentId)
+    {
+        if (earlier is not { } session)
+            return;
+
+        earlier = null;
+        if (session.Character != contentId)
+            return;
+
+        try
+        {
+            sessionKeeper.Restore(session);
+            Log.Debug($"{session.Entries.Count} Nachrichten von vor dem Update sind wieder da.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Der Chat von vor dem Update konnte nicht ganz zurückgeholt werden.");
+        }
     }
 
     private void OnSettingsSwitched()
@@ -318,6 +377,10 @@ public sealed class Plugin : IDalamudPlugin
     private void OnFrameworkUpdate(IFramework framework)
     {
         nameMask.OwnName = OwnCharacter()?.Name;
+
+        // Inzwischen ausgeloggt: Der Chat von vorher ist vorbei.
+        if (!ClientState.IsLoggedIn)
+            earlier = null;
 
         if (ClientState.IsLoggedIn && PlayerState.IsLoaded
             && PlayerState.ContentId is not 0 and var contentId && contentId != loggedIn?.ContentId)

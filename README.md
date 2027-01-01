@@ -37,8 +37,8 @@
   with `…` or `(1/3)`.
 - **Tells like a messenger.** Turn it on, and every conversation gets its own window that waits until combat is over.
 - **A quieter chat.** Set up your own tabs and channels. Adverts for gil and paid carries stay out.
-- **Scenes worth keeping.** Select and copy text with the mouse. If you like, the chat is also saved to text files that
-  stay on your computer.
+- **Scenes worth keeping.** Select and copy text with the mouse. The chat stays when the plugin updates while you play. If
+  you like, it is also saved to text files that stay on your computer.
 - **At home in the game.** Enter, `/` and "Tell" from the game's menus land here. Auto-translate works with Tab, and
   commands are explained as you type. Names lead to the adventurer plate, invites, block functions and reports.
 - **Your style.** Night blue or the game's own look, a colour for every channel, easy-to-read fonts and separate settings

@@ -21,6 +21,15 @@ public sealed class Conversation
         };
     }
 
+    /// <summary>Nach einem Update: dasselbe Gespräch wie vorher.</summary>
+    public Conversation(KeptConversation kept)
+        : this(kept.Name, kept.World, kept.SeenId)
+    {
+        WorldId = kept.WorldId;
+        WindowOpen = kept.WindowOpen;
+        Waiting = kept.Waiting;
+    }
+
     public string Name { get; }
 
     public string? World { get; private set; }
@@ -198,6 +207,18 @@ public sealed class ConversationList
     }
 
     public void Close(Conversation conversation) => open.Remove(conversation);
+
+    /// <summary>
+    /// Nach einem Update: wieder die Gespräche von vorher. Was man da schon geschlossen hatte,
+    /// geht durch altes Geflüstertes nicht noch einmal auf.
+    /// </summary>
+    /// <param name="lastId">Bis zu dieser Nachricht ist alles längst verteilt.</param>
+    public void Restore(IReadOnlyList<Conversation> kept, long lastId)
+    {
+        open.RemoveAll(known => kept.Any(conversation => conversation.IsWith(known.Name, known.World)));
+        open.InsertRange(0, kept);
+        processedId = Math.Max(processedId, lastId);
+    }
 
     public void Clear() => open.Clear();
 

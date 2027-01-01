@@ -80,6 +80,20 @@ public sealed class InputHistory(int capacity = 50)
 
     public void Clear() => places.Clear();
 
+    public Dictionary<string, List<string>> Keep() =>
+        places.ToDictionary(place => place.Key, place => place.Value.Entries.ToList());
+
+    /// <summary>Nach einem Update; was inzwischen gesendet wurde, bleibt das Jüngste.</summary>
+    public void Restore(IReadOnlyDictionary<string, List<string>> kept)
+    {
+        foreach (var (place, earlier) in kept)
+        {
+            var later = places.TryGetValue(place, out var sent) ? sent.Entries.ToList() : [];
+            foreach (var text in earlier.Concat(later))
+                Add(text, place);
+        }
+    }
+
     private sealed class Sent
     {
         public List<string> Entries { get; } = [];
