@@ -23,7 +23,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     private readonly ChatFonts fonts;
     private readonly HistoryPane history;
     private readonly NameMask mask;
-    private readonly HistorySelection selection;
     private readonly ChatRangeControls range;
     private readonly ConversationList conversations = new();
 
@@ -63,7 +62,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         HistoryPane history,
         ChatInputBar inputBar,
         NameMask mask,
-        HistorySelection selection,
         CompletionData completionData,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
@@ -81,7 +79,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         this.history = history;
         this.inputBar = inputBar;
         this.mask = mask;
-        this.selection = selection;
         this.isLoggedIn = isLoggedIn;
         this.isInCutscene = isInCutscene;
         this.isBusy = isBusy;
@@ -161,8 +158,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     }
 
     public bool IsShown => IsOpen && Environment.TickCount64 - lastDrawTick < 500;
-
-    public bool HasSelectedText => selection.IsShown;
 
     public void InsertText(string text)
     {

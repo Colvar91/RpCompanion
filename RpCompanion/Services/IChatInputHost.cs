@@ -17,9 +17,6 @@ public interface IChatInputHost
     /// <summary>Wahr, wenn das Fenster gerade auf dem Bildschirm ist.</summary>
     bool IsShown { get; }
 
-    /// <summary>Im Verlauf ist Text markiert; Strg+C kopiert dann ihn.</summary>
-    bool HasSelectedText { get; }
-
     /// <summary>Hängt Text an die Eingabe an und setzt den Cursor dahinter.</summary>
     void InsertText(string text);
 }

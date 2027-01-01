@@ -51,6 +51,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ChatLogService chatLog;
     private readonly ChatSender chatSender;
     private readonly NativeChatController nativeChat;
+    private readonly CopyShortcut copyShortcut;
     private readonly TellRequestWatcher tellRequests;
     private readonly PersonIds personIds;
     private readonly NamePlaceholder namePlaceholder;
@@ -173,7 +174,7 @@ public sealed class Plugin : IDalamudPlugin
         var chatInput = NewInput(inWhisperWindow: false);
         chatWindow = new ChatWindow(
             chatLog, configuration, SaveConfiguration, settings, fonts, titleFont,
-            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, selection, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -207,6 +208,7 @@ public sealed class Plugin : IDalamudPlugin
         groupWatcher = new GroupWatcher(ClientState, Framework, PartyList, PlayerState, Condition, chatLog, Log);
 
         nativeChat = new NativeChatController(Framework, ClientState, KeyState, Log, chatWindow);
+        copyShortcut = new CopyShortcut(Framework, KeyState, () => selection.IsShown, selection.RequestCopy);
         tellRequests = new TellRequestWatcher(GameInterop, Log, chatWindow.RequestWhisper);
 
         chatCommandInfo = new CommandInfo(OnChatCommand) { HelpMessage = L.CommandChat };
@@ -241,6 +243,7 @@ public sealed class Plugin : IDalamudPlugin
         namePlaceholder.Dispose();
         personIds.Dispose();
         tooltipMover.Dispose();
+        copyShortcut.Dispose();
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
         windowSystem.RemoveAllWindows();

@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.28.1", new DateOnly(2027, 1, 1),
+            new Change(
+                "Behoben: Strg+C kopiert den markierten Text jetzt auch wirklich. Bisher ging das nur per Rechtsklick.",
+                "Fixed: Ctrl+C now really copies the selected text. Until now only the right-click did.",
+                "Corrigé : Ctrl+C copie maintenant réellement le texte sélectionné. Jusqu'ici, seul le clic droit fonctionnait.",
+                "修正：Ctrl+Cで選択したテキストをコピーできるようになりました。これまでは右クリックでしかコピーできませんでした。")),
         new("0.5.28.0", new DateOnly(2027, 1, 1),
             new Change(
                 "Neu: Text im Chat, im Messenger und im Snooper lässt sich mit der Maus markieren, auch über mehrere Nachrichten; ein Doppelklick markiert ein Wort. Kopieren geht mit Strg+C oder per Rechtsklick. Das Fenster verschiebst du weiterhin an jeder Stelle ohne Text, etwa neben den Tabs.",

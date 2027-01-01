@@ -19,6 +19,7 @@ public sealed class HistorySelection
     private object? owner;
     private int ownerForm;
     private bool held;
+    private bool copyRequested;
     private long lastDrawTick;
 
     // Der Verlauf, der gerade gezeichnet wird, und darin die Nachricht, die der Maus am nächsten ist.
@@ -29,6 +30,9 @@ public sealed class HistorySelection
 
     /// <summary>Gerade ist etwas markiert und zu sehen. Strg+C gehört dann uns und nicht dem Spiel.</summary>
     public bool IsShown => !selection.IsEmpty && Environment.TickCount64 - lastDrawTick < 200;
+
+    /// <summary>Kopiert den markierten Text, sobald er das nächste Mal gezeichnet wird.</summary>
+    public void RequestCopy() => copyRequested = true;
 
     /// <summary>In diesem Verlauf wird gerade markiert; er soll solange nicht von selbst scrollen.</summary>
     public bool IsHeldIn(object history) => held && owner == history;
@@ -97,8 +101,8 @@ public sealed class HistorySelection
     }
 
     /// <summary>
-    /// Nimmt Maus und Tastatur entgegen. Als Letztes im Scrollbereich aufrufen: Was hier für die
-    /// Maus angelegt wird, brächte sonst das Scrollen ans Ende durcheinander.
+    /// Nimmt die Maus entgegen und kopiert auf Wunsch. Als Letztes im Scrollbereich aufrufen: Was
+    /// hier für die Maus angelegt wird, brächte sonst das Scrollen ans Ende durcheinander.
     /// </summary>
     /// <param name="overLink">Die Maus steht auf einem Link.</param>
     /// <param name="selected">Liefert den markierten Text.</param>
@@ -110,10 +114,10 @@ public sealed class HistorySelection
             return scrolledUp;
 
         lastDrawTick = Environment.TickCount64;
-        var io = ImGui.GetIO();
-        if (!held && io.KeyCtrl && !io.KeyAlt && ImGui.IsKeyPressed(ImGuiKey.C, false) && selected() is { Length: > 0 } text)
+        if (copyRequested && selected() is { Length: > 0 } text)
             ImGui.SetClipboardText(text);
 
+        copyRequested = false;
         return scrolledUp;
     }
 
@@ -205,6 +209,7 @@ public sealed class HistorySelection
         selection.Clear();
         owner = null;
         held = false;
+        copyRequested = false;
     }
 
     private static float Measure(string text) => text.Length == 0 ? 0 : ImGui.CalcTextSize(text).X;
