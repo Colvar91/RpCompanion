@@ -37,11 +37,12 @@
   with `…` or `(1/3)`.
 - **Tells like a messenger.** Turn it on, and every conversation gets its own window that waits until combat is over.
 - **A quieter chat.** Set up your own tabs and channels. Adverts for gil and paid carries stay out.
-- **Scenes worth keeping.** If you like, the chat is saved to text files that stay on your computer.
+- **Scenes worth keeping.** Select and copy text with the mouse. If you like, the chat is also saved to text files that
+  stay on your computer.
 - **At home in the game.** Enter, `/` and "Tell" from the game's menus land here. Auto-translate works with Tab, and
-  commands are explained as you type.
+  commands are explained as you type. Names lead to the adventurer plate, invites, block functions and reports.
 - **Your style.** Night blue or the game's own look, a colour for every channel, easy-to-read fonts and separate settings
-  for each character.
+  for each character. A short setup helps on the first start.
 
 ## Installation
 
@@ -66,8 +67,6 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
 
 - **Early version.** Much of it has seen little testing in game. Bugs, questions and ideas are welcome on
   [Discord](https://discord.gg/qP6JB7nsZZ) or as an [issue](https://github.com/Colvar91/RpCompanion/issues).
-- **Currently in testing:** selecting and copying text in the chat, a guided first-time setup, and the adventurer plate,
-  report and block functions for names in every chat.
 - **At your own risk.** The FINAL FANTASY XIV terms of service do not permit third-party tools. RP Companion is not part
   of the official Dalamud repository and not affiliated with Square Enix.
 - **Be considerate.** Long posts go out as several messages with short pauses. You can cancel sending at any time.
