@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.27.1", new DateOnly(2027, 1, 1),
+            new Change(
+                "Behoben: Bei vielen Tabs wurde die Tab-Leiste vor den Knöpfen abgeschnitten, im Stil \"Wie im Spiel\" schon ab dem fünften oder sechsten. Was nicht hinpasst, steht jetzt hinter einem Knopf wie \"+2\", und der offene Tab bleibt immer zu sehen.",
+                "Fixed: with many tabs the tab bar was cut off in front of the buttons, in the \"Like the game\" style from the fifth or sixth tab on. Tabs that don't fit are now behind a button such as \"+2\", and the open tab always stays visible.",
+                "Corrigé : avec beaucoup d'onglets, la barre était coupée devant les boutons, dès le cinquième ou sixième onglet avec le style « Comme le jeu ». Les onglets qui ne tiennent pas se trouvent maintenant derrière un bouton comme « +2 », et l'onglet ouvert reste toujours visible.",
+                "修正：タブが多いとタブバーがボタンの手前で途切れていました（「ゲーム風」では5～6個目から）。入りきらないタブは「+2」のようなボタンから開けるようになり、開いているタブは常に表示されます。")),
         new("0.5.27.0", new DateOnly(2027, 1, 1),
             new Change(
                 "Neu: Beim ersten Start richtest du RP Companion jetzt in einem kleinen Fenster ein, Schritt für Schritt: Sprache, Stil, Tabs, Schreiben, Messenger und Ansprache. Nutzt du es schon länger, bleibt alles, wie es ist; öffnen kannst du das Fenster jederzeit in den Einstellungen unter \"Allgemein\".",

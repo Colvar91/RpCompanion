@@ -60,6 +60,9 @@ public static class L
         $"Weitere Flüstergespräche: {count}", $"More conversations: {count}",
         $"Autres conversations : {count}", $"その他の会話：{count}件");
 
+    public static string MoreTabs(int count) => T(
+        $"Weitere Tabs: {count}", $"More tabs: {count}", $"Autres onglets : {count}", $"その他のタブ：{count}件");
+
     public static string CloseConversation => T(
         "Gespräch schließen", "Close conversation", "Fermer la conversation", "会話を閉じる");
 

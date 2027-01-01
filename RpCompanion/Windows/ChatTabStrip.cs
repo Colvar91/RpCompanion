@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -32,14 +33,14 @@ public readonly record struct TabStripResult(
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
 /// Ungelesenes als Punkt, rechts das Zahnrad. Hinter einem Trennstrich stehen die
-/// Flüstergespräche; passen nicht alle hin, klappt ein Knopf die übrigen aus. Reicht der
-/// Platz nicht einmal für die eigenen Tabs, scrollt das Mausrad. Im Spiel-Look stehen die
+/// Flüstergespräche. Was nicht hinpasst, klappt ein Knopf aus: zuerst die Gespräche, dann
+/// auch eigene Tabs; der gewählte bleibt immer zu sehen. Im Spiel-Look stehen die
 /// Tabs wie dort in einer grauen, an den Enden runden Leiste, der offene mit einem leuchtenden
 /// Punkt vor dem Namen; die runden Knöpfe folgen gleich danach.
 /// </summary>
 public static class ChatTabStrip
 {
-    private const string MoreTells = "##tells";
+    private const string More = "##more";
     private const string Messenger = "##messenger";
 
     /// <summary>Höhe der Leiste ohne die Trennlinie darunter.</summary>
@@ -48,6 +49,12 @@ public static class ChatTabStrip
 
     // Abstand des Namens zum Rand des Tabs; im Spiel-Look breiter, dort steht noch der Punkt davor.
     private static float Padding => (Theme.GameLook ? 13 : 7) * ImGuiHelpers.GlobalScale;
+
+    // Wird es im Spiel-Look eng, rücken die Tabs erst zusammen, bevor welche ausklappen.
+    private static float TightPadding => (Theme.GameLook ? 9 : 7) * ImGuiHelpers.GlobalScale;
+
+    /// <summary>Eine ausgeklappte Zeile: ein eigener Tab oder ein Gespräch, das man dort auch schließen kann.</summary>
+    private readonly record struct Row(Guid Id, string Name, int Unread, bool IsTell);
 
     /// <param name="messenger">Die Gespräche hinter dem Messenger-Knopf; ohne Messenger null.</param>
     public static TabStripResult Draw(
@@ -113,7 +120,7 @@ public static class ChatTabStrip
         return result;
     }
 
-    /// <summary>Die eigenen Tabs und so viele Flüstergespräche, wie daneben passen.</summary>
+    /// <summary>So viele eigene Tabs und danach Flüstergespräche, wie hinpassen.</summary>
     private static void DrawTabs(
         IReadOnlyList<ChatTab> tabs,
         Guid activeId,
@@ -134,26 +141,39 @@ public static class ChatTabStrip
         var moreWidth = ImGui.CalcTextSize("+00").X + 34 * scale;
 
         // 13: der Trennstrich mit seinen Abständen.
-        var ownWidth = tabs.Sum(tab => TabWidth(tab.DisplayName()) + between);
-        var room = width - ownWidth - (gameLook ? 0 : 13 * scale) - 2 * cap;
-        var active = -1;
-        for (var i = 0; i < whispers.Count; i++)
+        var room = width - 2 * cap - (gameLook || whispers.Count == 0 ? 0 : 13 * scale);
+
+        // Erst die eigenen Tabs, dann die Gespräche; so zählen auch die Nummern in "visible".
+        float[] WidthsWith(float side) =>
+        [
+            .. tabs.Select(tab => TabWidth(tab.DisplayName(), side) + between),
+            .. whispers.Select(whisper => WhisperWidth(whisper.Label, side) + between),
+        ];
+        var padding = Padding;
+        var widths = WidthsWith(padding);
+        if (widths.Sum() > room)
         {
-            if (whispers[i].Id == activeId)
-                active = i;
+            padding = TightPadding;
+            widths = WidthsWith(padding);
         }
 
-        var visible = TabOverflow.Visible(
-            [.. whispers.Select(whisper => WhisperWidth(whisper.Label) + between)], room, moreWidth + gap, active);
-        var hidden = whispers.Where((_, index) => !visible.Contains(index)).ToList();
+        List<Row> all =
+        [
+            .. tabs.Select(tab => new Row(tab.Id, tab.DisplayName(), unreadOf(tab), false)),
+            .. whispers.Select(whisper => new Row(whisper.Id, whisper.FullName, whisper.Unread, true)),
+        ];
+        var visible = TabOverflow.Visible(widths, room, moreWidth + gap, all.FindIndex(row => row.Id == activeId));
+        var hidden = all.Where((_, index) => !visible.Contains(index)).ToList();
+        var more = hidden.Count > 0 ? moreWidth + gap : 0;
+
+        // Passt nicht einmal einer, wird sein Name gekürzt.
+        if (visible.Count == 1)
+            widths[visible[0]] = Math.Min(widths[visible[0]], Math.Max(height, room - more));
 
         // Im Spiel-Look nur so breit wie die Leiste, damit die Knöpfe gleich dahinter stehen.
-        var stripWidth = width - (hidden.Count > 0 ? moreWidth + gap : 0);
+        var stripWidth = width - more;
         if (gameLook)
-        {
-            var natural = 2 * cap + ownWidth + visible.Sum(index => WhisperWidth(whispers[index].Label));
-            stripWidth = Math.Min(stripWidth, MathF.Ceiling(natural) + 1);
-        }
+            stripWidth = Math.Min(stripWidth, MathF.Ceiling(2 * cap + visible.Sum(index => widths[index])) + 1);
 
         using (ImRaii.PushColor(ImGuiCol.ChildBg, Vector4.Zero))
         {
@@ -165,10 +185,6 @@ public static class ChatTabStrip
 
             if (strip.Success)
             {
-                var wheel = ImGui.GetIO().MouseWheel;
-                if (wheel != 0 && ImGui.IsWindowHovered())
-                    ImGui.SetScrollX(ImGui.GetScrollX() - wheel * 40 * scale);
-
                 // Die Leiste liegt unter den Tabs, ihre Länge steht aber erst danach fest.
                 var draw = ImGui.GetWindowDrawList();
                 if (gameLook)
@@ -180,37 +196,30 @@ public static class ChatTabStrip
 
                 var start = ImGui.GetCursorScreenPos().X;
                 var edges = new List<float>();
-                for (var i = 0; i < tabs.Count; i++)
+                for (var i = 0; i < visible.Count; i++)
                 {
+                    var index = visible[i];
+                    var row = all[index];
                     if (i > 0)
                     {
-                        ImGui.SameLine(0, between);
+                        var divided = !gameLook && row.IsTell && !all[visible[i - 1]].IsTell;
+                        if (divided)
+                            DrawDivider(height);
+
+                        ImGui.SameLine(0, divided ? 6 * scale : between);
                         edges.Add(ImGui.GetCursorScreenPos().X);
                     }
 
-                    DrawTab(tabs[i], tabs[i].Id == activeId, unreadOf(tabs[i]), height, ref result);
-                }
-
-                if (visible.Count > 0 && !gameLook)
-                    DrawDivider(height);
-
-                for (var i = 0; i < visible.Count; i++)
-                {
-                    var whisper = whispers[visible[i]];
-                    ImGui.SameLine(0, gameLook ? 0 : i == 0 ? 6 * scale : between);
-                    if (i > 0 || gameLook)
-                        edges.Add(ImGui.GetCursorScreenPos().X);
-
-                    DrawWhisper(whisper, whisper.Id == activeId, height, ref result);
+                    var size = new Vector2(widths[index] - between, height);
+                    if (row.IsTell)
+                        DrawWhisper(whispers[index - tabs.Count], row.Id == activeId, size, padding, ref result);
+                    else
+                        DrawTab(row, row.Id == activeId, size, padding, ref result);
                 }
 
                 if (gameLook)
                 {
                     var end = ImGui.GetItemRectMax().X;
-
-                    // Damit auch das rechte Ende mitscrollt.
-                    ImGui.SameLine(0, 0);
-                    ImGui.Dummy(new Vector2(cap, height));
 
                     // Auch die leeren Enden sind durch eine Fuge abgesetzt.
                     edges.Add(start);
@@ -228,11 +237,11 @@ public static class ChatTabStrip
         if (hidden.Count > 0)
         {
             ImGui.SameLine(0, gap);
-            if (DrawMoreButton(hidden, hidden.Any(whisper => whisper.Id == activeId), new Vector2(moreWidth, height)))
-                ImGui.OpenPopup(MoreTells);
+            if (DrawMoreButton(hidden, new Vector2(moreWidth, height)))
+                ImGui.OpenPopup(More);
         }
 
-        var (picked, closed) = DrawTellList(MoreTells, hidden, activeId);
+        var (picked, closed) = DrawList(More, hidden);
         if (picked != Guid.Empty)
             result = result with { ActiveId = picked };
 
@@ -254,7 +263,9 @@ public static class ChatTabStrip
         if (unread > 0)
             DrawBadge(ImGui.GetItemRectMax() with { Y = ImGui.GetItemRectMin().Y }, unread);
 
-        var (picked, closed) = DrawTellList(Messenger, conversations, Guid.Empty, L.NoConversations);
+        var (picked, closed) = DrawList(
+            Messenger, [.. conversations.Select(whisper => new Row(whisper.Id, whisper.FullName, whisper.Unread, true))],
+            L.NoConversations);
         result = result with { OpenId = picked };
         if (closed != Guid.Empty)
             result = result with { CloseId = closed };
@@ -278,17 +289,22 @@ public static class ChatTabStrip
             ImGui.GetFont(), size, center - new Vector2(width, size) / 2, Color(new Vector4(0.08f, 0.05f, 0.10f, 1f), 1f), text);
     }
 
-    /// <summary>Knopf mit der Zahl der übrigen Gespräche; ein Punkt zeigt Ungelesenes darin.</summary>
-    private static bool DrawMoreButton(IReadOnlyList<WhisperTab> hidden, bool holdsActive, Vector2 size)
+    /// <summary>Knopf mit der Zahl der übrigen Tabs und Gespräche; ein Punkt zeigt Ungelesenes darin.</summary>
+    private static bool DrawMoreButton(IReadOnlyList<Row> hidden, Vector2 size)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var padding = 6 * scale;
-        var tellColor = ChatColors.Get(ChatColor.Tell);
-        var unread = hidden.Sum(whisper => whisper.Unread);
+        var unread = hidden.Sum(row => row.Unread);
 
-        var clicked = ImGui.InvisibleButton("##moretells", size);
+        // In der Farbe des Flüsterns, wenn es nur darum geht oder jemand geflüstert hat.
+        var onlyTells = hidden.All(row => row.IsTell);
+        var accent = onlyTells || hidden.Any(row => row is { IsTell: true, Unread: > 0 })
+            ? ChatColors.Get(ChatColor.Tell)
+            : Theme.Gold;
+
+        var clicked = ImGui.InvisibleButton("##morebutton", size);
         var hovered = ImGui.IsItemHovered();
-        var isOn = holdsActive || ImGui.IsPopupOpen(MoreTells);
+        var isOn = ImGui.IsPopupOpen(More);
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
         var draw = ImGui.GetWindowDrawList();
@@ -297,9 +313,9 @@ public static class ChatTabStrip
             GameChrome.DrawBar(draw, min, max);
 
         if (hovered || isOn)
-            draw.AddRectFilled(min, max, Color(tellColor, isOn ? 0.20f : 0.12f), Theme.GameLook ? size.Y / 2 : Theme.SmallRounding);
+            draw.AddRectFilled(min, max, Color(accent, isOn ? 0.20f : 0.12f), Theme.GameLook ? size.Y / 2 : Theme.SmallRounding);
 
-        var color = Color(unread > 0 || hovered || isOn ? tellColor : Theme.Idle, 1f);
+        var color = Color(unread > 0 || hovered || isOn ? accent : Theme.Idle, 1f);
         Theme.AddText(
             draw, min + new Vector2(padding, (size.Y - ImGui.GetTextLineHeight()) / 2), color, $"+{hidden.Count}");
 
@@ -309,12 +325,12 @@ public static class ChatTabStrip
             arrow + new Vector2(-4, -2) * scale, arrow + new Vector2(4, -2) * scale, arrow + new Vector2(0, 3) * scale, color);
 
         if (unread > 0)
-            draw.AddCircleFilled(new Vector2(max.X - 5 * scale, min.Y + 6 * scale), 3 * scale, Color(tellColor, 1f));
+            draw.AddCircleFilled(new Vector2(max.X - 5 * scale, min.Y + 6 * scale), 3 * scale, Color(accent, 1f));
 
         if (hovered)
         {
             using var tooltip = ImRaii.Tooltip();
-            ImGui.TextUnformatted(L.MoreTells(hidden.Count));
+            ImGui.TextUnformatted(onlyTells ? L.MoreTells(hidden.Count) : L.MoreTabs(hidden.Count));
             if (unread > 0)
                 ImGui.TextUnformatted(L.Unread(unread));
         }
@@ -323,13 +339,12 @@ public static class ChatTabStrip
     }
 
     /// <summary>
-    /// Die ausgeklappten Gespräche mit vollem Namen. Ein Klick öffnet eines, das Kreuz oder
-    /// die mittlere Maustaste schließt es; die Liste bleibt dabei offen.
+    /// Die ausgeklappten Tabs und Gespräche mit vollem Namen. Ein Klick öffnet eines. Gespräche
+    /// schließt das Kreuz oder die mittlere Maustaste; die Liste bleibt dabei offen.
     /// </summary>
     /// <param name="empty">Was dasteht, wenn es keine Gespräche gibt; ohne Text klappt die Liste zu.</param>
-    /// <returns>Das gewählte und das geschlossene Gespräch, sonst leer.</returns>
-    private static (Guid Picked, Guid Closed) DrawTellList(
-        string popupId, IReadOnlyList<WhisperTab> hidden, Guid activeId, string? empty = null)
+    /// <returns>Was gewählt und welches Gespräch geschlossen wurde, sonst leer.</returns>
+    private static (Guid Picked, Guid Closed) DrawList(string popupId, IReadOnlyList<Row> rows, string? empty = null)
     {
         var (picked, closed) = (Guid.Empty, Guid.Empty);
         var scale = ImGuiHelpers.GlobalScale;
@@ -345,7 +360,7 @@ public static class ChatTabStrip
             return default;
 
         // Durch Schließen oder ein breiteres Fenster passen wieder alle in die Leiste.
-        if (hidden.Count == 0)
+        if (rows.Count == 0)
         {
             if (empty is null)
                 ImGui.CloseCurrentPopup();
@@ -357,26 +372,26 @@ public static class ChatTabStrip
 
         var tellColor = ChatColors.Get(ChatColor.Tell);
         var side = 26 * scale;
-        var width = hidden.Max(whisper => ImGui.CalcTextSize(whisper.FullName).X) + side;
+        var width = rows.Max(row => ImGui.CalcTextSize(row.Name).X) + side;
 
-        foreach (var whisper in hidden)
+        foreach (var row in rows)
         {
-            using var id = ImRaii.PushId(whisper.Id.ToString());
-            var isActive = whisper.Id == activeId;
+            using var id = ImRaii.PushId(row.Id.ToString());
+            var accent = row.IsTell ? tellColor : Theme.Gold;
             var clicked = ImGui.Selectable(
-                "##row", isActive, ImGuiSelectableFlags.DontClosePopups, new Vector2(width, rowHeight));
+                "##row", false, ImGuiSelectableFlags.DontClosePopups, new Vector2(width, rowHeight));
             var hovered = ImGui.IsItemHovered();
             var min = ImGui.GetItemRectMin();
             var max = ImGui.GetItemRectMax();
-            var overClose = hovered && ImGui.GetIO().MousePos.X >= max.X - side;
+            var overClose = row.IsTell && hovered && ImGui.GetIO().MousePos.X >= max.X - side;
 
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Middle) || (clicked && overClose))
+            if ((row.IsTell && ImGui.IsItemClicked(ImGuiMouseButton.Middle)) || (clicked && overClose))
             {
-                closed = whisper.Id;
+                closed = row.Id;
             }
             else if (clicked)
             {
-                picked = whisper.Id;
+                picked = row.Id;
                 ImGui.CloseCurrentPopup();
             }
 
@@ -384,20 +399,20 @@ public static class ChatTabStrip
             var textTop = min.Y + (max.Y - min.Y - ImGui.GetTextLineHeight()) / 2;
             draw.AddText(
                 new Vector2(min.X + 5 * scale, textTop),
-                Color(whisper.Unread > 0 ? tellColor : Vector4.One, 1f),
-                whisper.FullName);
+                Color(row.Unread > 0 ? accent : Vector4.One, 1f),
+                row.Name);
 
             // Wie in der Leiste derselbe Platz: ungelesen die Zahl, beim Zeigen das Kreuz.
             var center = new Vector2(max.X - side / 2, (min.Y + max.Y) / 2);
-            if (hovered)
+            if (hovered && row.IsTell)
             {
                 DrawCross(draw, center, overClose);
             }
-            else if (whisper.Unread > 0)
+            else if (row.Unread > 0)
             {
-                var count = whisper.Unread > 99 ? "99+" : whisper.Unread.ToString();
+                var count = row.Unread > 99 ? "99+" : row.Unread.ToString();
                 draw.AddText(
-                    new Vector2(center.X - ImGui.CalcTextSize(count).X / 2, textTop), Color(tellColor, 1f), count);
+                    new Vector2(center.X - ImGui.CalcTextSize(count).X / 2, textTop), Color(accent, 1f), count);
             }
 
             if (overClose)
@@ -419,16 +434,36 @@ public static class ChatTabStrip
         draw.AddLine(center + new Vector2(-arm, arm), center + new Vector2(arm, -arm), color, 1.5f * scale);
     }
 
-    private static float TabWidth(string name) => ImGui.CalcTextSize(name).X + 2 * Padding;
+    private static float TabWidth(string name, float padding) => ImGui.CalcTextSize(name).X + 2 * padding;
 
-    // Rechts daneben ist Platz für das Kreuz.
-    private static float WhisperWidth(string label) => TabWidth(label) + 12 * ImGuiHelpers.GlobalScale;
+    // Rechts neben dem Namen eines Gesprächs ist Platz für das Kreuz.
+    private static float CloseWidth => 12 * ImGuiHelpers.GlobalScale;
 
-    private static void DrawTab(ChatTab tab, bool isActive, int unread, float height, ref TabStripResult result)
+    private static float WhisperWidth(string label, float padding) => TabWidth(label, padding) + CloseWidth;
+
+    /// <summary>Der Name, zur Not mit Auslassungspunkten.</summary>
+    private static string Shorten(string name, float width)
+    {
+        // Ein Hauch Spielraum: Die Breite ist aus derselben Länge berechnet.
+        if (ImGui.CalcTextSize(name).X <= width + 0.5f)
+            return name;
+
+        var text = new StringInfo(name);
+        for (var length = text.LengthInTextElements - 1; length > 0; length--)
+        {
+            var shortened = text.SubstringByTextElements(0, length).TrimEnd() + "…";
+            if (ImGui.CalcTextSize(shortened).X <= width)
+                return shortened;
+        }
+
+        return "…";
+    }
+
+    private static void DrawTab(Row tab, bool isActive, Vector2 size, float padding, ref TabStripResult result)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var name = tab.DisplayName();
-        var size = new Vector2(TabWidth(name), height);
+        var name = Shorten(tab.Name, size.X - 2 * padding);
+        var unread = tab.Unread;
 
         if (ImGui.InvisibleButton($"##{tab.Id}", size))
             result = result with { ActiveId = tab.Id };
@@ -443,7 +478,7 @@ public static class ChatTabStrip
 
         // Im Spiel-Look sind alle Namen gleich hell, den offenen zeigt nur der Punkt.
         var textColor = isActive && !Theme.GameLook ? Vector4.One : unread > 0 ? Theme.Gold : Theme.Idle;
-        DrawFace(min, max, name, isActive, hovered, Theme.Accent, textColor);
+        DrawFace(min, max, name, padding, isActive, hovered, Theme.Accent, textColor);
 
         // Ein Punkt statt einer Zahl im Namen: Die Tabs behalten ihre Breite. Im Spiel-Look
         // zeigt das schon die goldene Schrift; ein Punkt steht dort für den offenen Tab.
@@ -451,12 +486,15 @@ public static class ChatTabStrip
         {
             if (!Theme.GameLook)
                 draw.AddCircleFilled(new Vector2(max.X - 4 * scale, min.Y + 5 * scale), 3 * scale, Color(Theme.Accent, 1f));
+        }
 
-            if (hovered)
-            {
-                using var tooltip = ImRaii.Tooltip();
+        if (hovered && (unread > 0 || name != tab.Name))
+        {
+            using var tooltip = ImRaii.Tooltip();
+            if (name != tab.Name)
+                ImGui.TextUnformatted(tab.Name);
+            if (unread > 0)
                 ImGui.TextUnformatted(L.Unread(unread));
-            }
         }
     }
 
@@ -465,10 +503,9 @@ public static class ChatTabStrip
     /// Spiel-Look wie dort ein Punkt vor dem Namen des offenen Tabs.
     /// </summary>
     private static void DrawFace(
-        Vector2 min, Vector2 max, string label, bool isActive, bool hovered, Vector4 accent, Vector4 textColor)
+        Vector2 min, Vector2 max, string label, float padding, bool isActive, bool hovered, Vector4 accent, Vector4 textColor)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var padding = Padding;
         var height = max.Y - min.Y;
         var draw = ImGui.GetWindowDrawList();
 
@@ -528,12 +565,10 @@ public static class ChatTabStrip
     /// Wie ein Tab, in der Farbe des Flüsterns. Rechts erscheint beim Zeigen ein
     /// Kreuz, auch die mittlere Maustaste schließt.
     /// </summary>
-    private static void DrawWhisper(WhisperTab whisper, bool isActive, float height, ref TabStripResult result)
+    private static void DrawWhisper(WhisperTab whisper, bool isActive, Vector2 size, float padding, ref TabStripResult result)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var padding = Padding;
-        var closeWidth = 12 * scale;
-        var size = new Vector2(WhisperWidth(whisper.Label), height);
+        var closeWidth = CloseWidth;
         var tellColor = ChatColors.Get(ChatColor.Tell);
 
         var clicked = ImGui.InvisibleButton($"##{whisper.Id}", size);
@@ -553,10 +588,11 @@ public static class ChatTabStrip
             result = result with { MenuRequested = true, MenuTabId = whisper.Id };
 
         var textColor = isActive ? (Theme.GameLook ? tellColor : Vector4.One) : whisper.Unread > 0 ? tellColor : Theme.Idle;
-        DrawFace(min, max, whisper.Label, isActive, hovered, tellColor, textColor);
+        var label = Shorten(whisper.Label, size.X - 2 * padding - closeWidth);
+        DrawFace(min, max, label, padding, isActive, hovered, tellColor, textColor);
 
         // Derselbe Platz: ungelesen ein Punkt, beim Zeigen oder im offenen Tab das Kreuz.
-        var center = new Vector2(max.X - padding / 2 - closeWidth / 2, min.Y + height / 2);
+        var center = new Vector2(max.X - padding / 2 - closeWidth / 2, min.Y + size.Y / 2);
         if (whisper.Unread > 0 && !hovered)
         {
             draw.AddCircleFilled(center, 3 * scale, Color(tellColor, 1f));
