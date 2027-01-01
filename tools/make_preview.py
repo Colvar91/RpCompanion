@@ -32,9 +32,9 @@ from webp_animation import write_animation
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = Path(__file__).resolve().parent / "preview" / "index.html"
 OUTPUT = ROOT / "docs"
-VERSION = 3
+VERSION = 4
 
-CARDS = ["hero", "write", "messenger", "tells", "snooper", "range", "people", "names", "look",
+CARDS = ["hero", "write", "tells", "messenger", "snooper", "range", "people", "names", "look",
          "button-install", "button-discord", "button-kofi"]
 SCALE = 2      # für scharfe Schrift auf hochauflösenden Bildschirmen
 STEP = 50      # Millisekunden je Bild

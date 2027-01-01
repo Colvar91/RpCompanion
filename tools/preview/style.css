@@ -26,27 +26,6 @@
 * { box-sizing: border-box; margin: 0; }
 body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var(--speech); }
 
-/* --- Kachel --- */
-
-/* Der durchsichtige Rand hält die Kacheln in der README auf Abstand. */
-#image { position: relative; padding: 6px; overflow: hidden; }
-.card {
-  position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 16px;
-  background:
-    radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--tint) 26%, transparent), transparent 70%),
-    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--tint) 10%, transparent), transparent 70%),
-    linear-gradient(#26213a, #100f18);
-}
-.card::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 50; pointer-events: none;
-  border: 1px solid rgba(232, 196, 120, .30);
-}
-.head { position: absolute; left: 20px; right: 20px; top: 15px; }
-.head h2 { font: 700 23px/30px "Title", serif; color: var(--parchment); }
-.head p { font-size: 15.5px; line-height: 20px; color: rgb(190, 184, 206); }
-.big .head { left: 28px; right: 28px; top: 20px; }
-.big .head h2 { font-size: 31px; line-height: 40px; }
-.big .head p { font-size: 18px; line-height: 24px; }
 .stage { position: absolute; inset: 0; }
 
 /* --- Chatfenster --- */
@@ -185,16 +164,3 @@ body { background: transparent; font: 500 15px/21px "UI", sans-serif; color: var
 
 .wipe { position: absolute; top: 92px; bottom: 0; width: 2px; margin-left: -1px; background: var(--gold); box-shadow: 0 0 12px rgba(232, 196, 120, .8); z-index: 5; }
 .wipe::after { content: "‹ ›"; position: absolute; left: -16px; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: rgb(38, 31, 42); border: 2px solid var(--gold); color: var(--gold); text-align: center; font: 600 19px/27px "UI"; letter-spacing: 1px; }
-
-/* --- Kopf und Knöpfe --- */
-
-.hero h1 { position: absolute; left: 186px; top: 66px; font: 700 57px/64px "Title", serif; color: var(--parchment); text-shadow: 0 3px 2px rgba(8, 7, 14, .8), 0 0 30px rgba(8, 7, 14, .6); letter-spacing: -.3px; }
-.hero h3 { position: absolute; left: 189px; top: 139px; padding-top: 9px; width: 372px; border-top: 2px solid var(--gold); font: italic 400 24px/32px "Title", serif; color: var(--gold); text-shadow: 0 2px 3px rgba(8, 7, 14, .9); }
-.hero .emblem { position: absolute; left: 34px; top: 48px; width: 146px; }
-.hero .typed { position: absolute; left: 189px; top: 206px; width: 372px; height: 38px; padding: 0 14px; line-height: 36px; border-radius: 8px; background: rgba(19, 18, 27, .82); border: 1px solid var(--border); font-size: 18px; white-space: nowrap; }
-.scenery { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 100%; border-radius: 10px; font-size: 18px; font-weight: 600; color: var(--parchment); background: linear-gradient(#2c2742, #1a1826); border: 1px solid rgba(232, 196, 120, .45); }
-.button svg { width: 20px; height: 20px; fill: var(--gold); }
-.button.main { color: #2a1608; background: linear-gradient(#ffb869, #ee8a3c); border-color: #ffcf94; }
-.button.main svg { fill: #2a1608; }

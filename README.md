@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme-hero-3.webp" alt="RP Companion – Your story, your voice" width="820">
+  <img src="docs/readme-hero-4.webp" alt="RP Companion – Your story, your voice" width="820">
 </p>
 
 <p align="center">
@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="#installation"><img src="docs/readme-button-install-3.webp" alt="Install" width="190"></a>&nbsp;
-  <a href="https://discord.gg/qP6JB7nsZZ"><img src="docs/readme-button-discord-3.webp" alt="Discord" width="190"></a>&nbsp;
-  <a href="https://ko-fi.com/colvar"><img src="docs/readme-button-kofi-3.webp" alt="Support on Ko-fi" width="190"></a>
+  <a href="#installation"><img src="docs/readme-button-install-4.webp" alt="Install" width="150"></a>&nbsp;
+  <a href="https://discord.gg/qP6JB7nsZZ"><img src="docs/readme-button-discord-4.webp" alt="Discord" width="150"></a>&nbsp;
+  <a href="https://ko-fi.com/colvar"><img src="docs/readme-button-kofi-4.webp" alt="Support on Ko-fi" width="150"></a>
 </p>
 
 <p align="center">
@@ -18,11 +18,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme-write-3.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
-  <img src="docs/readme-tells-3.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
-  <img src="docs/readme-snooper-3.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
-  <img src="docs/readme-range-3.webp" alt="Within earshot: a slider and a circle around your character limit the chat to people nearby, from 2 to 50 yalms" width="408">
-  <img src="docs/readme-names-3.webp" alt="Ready for screenshots: every name, your own included, becomes a stand-in such as Person A, also inside the text" width="408">
+  <img src="docs/readme-write-4.webp" alt="Write freely: a long emote is coloured as it is typed, a golden line shows where part two starts, and after one press of Enter both messages appear as one post" width="820">
+  <img src="docs/readme-tells-4.webp" alt="Never miss your name: a message that mentions you lights up, and a tell opens in its own tab" width="408">
+  <img src="docs/readme-messenger-4.webp" alt="Tells like a messenger: a small number appears on a button, and the conversation opens in a window of its own with history and reply line" width="408">
+  <img src="docs/readme-snooper-4.webp" alt="The snooper: a window above the chat shows only what your target says and does" width="408">
+  <img src="docs/readme-range-4.webp" alt="Within earshot: as the circle around your character gets smaller, messages from people further away disappear from the chat" width="408">
+  <img src="docs/readme-names-4.webp" alt="Ready for screenshots: every name, your own included, becomes a stand-in such as Person A, also inside the text" width="408">
+  <img src="docs/readme-look-4.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="408">
 </p>
 
 <p align="center"><sub>Illustrated previews with fictional characters</sub></p>
@@ -40,15 +42,6 @@
   commands are explained as you type.
 - **Your style.** Night blue or the game's own look, a colour for every channel, easy-to-read fonts and separate settings
   for each character.
-
-<details>
-<summary><b>See the messenger and both looks</b></summary>
-<br>
-<p align="center">
-  <img src="docs/readme-messenger-3.webp" alt="Tells like a messenger: a small number appears on a button in the chat, the conversation opens in a window of its own with history and reply line, and the dash at the top folds it away again" width="820">
-  <img src="docs/readme-look-3.webp" alt="Feels like home: the same chat in RP Companion's night blue and in a look like the game's own chat" width="408">
-</p>
-</details>
 
 ## Installation
 

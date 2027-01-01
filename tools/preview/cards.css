@@ -1,0 +1,79 @@
+/* Nur für die Kacheln der README: flach und mit einem einzigen Rahmen. Die Bausteine darin stehen in
+   style.css, die teilen sie sich mit dem Video. */
+
+/* Der durchsichtige Rand hält die Kacheln in der README auf Abstand. */
+#image { position: relative; padding: 6px; overflow: hidden; }
+.card { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; background: #15131d; }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 50; pointer-events: none; border: 1px solid rgba(255, 255, 255, .09); }
+
+.head { position: absolute; left: 20px; right: 20px; top: 14px; }
+.head h2 { font: 700 19px/25px "Title", serif; color: var(--parchment); }
+.head p { font-size: 14.5px; line-height: 20px; color: rgb(160, 156, 176); }
+.wide .head h2 { font-size: 22px; line-height: 27px; }
+.wide .head p { font-size: 15.5px; }
+.aside { position: absolute; right: 20px; top: 17px; display: flex; gap: 12px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted); white-space: pre; }
+.aside .icon { margin: -2px -6px 0 0; color: var(--muted); }
+.aside span { color: var(--gold); }
+.aside .badge { top: -5px; right: -5px; }
+
+/* --- Chat ohne Fenster darum --- */
+
+.history { position: absolute; left: 8px; right: 8px; top: 66px; bottom: 12px; overflow: hidden; }
+.history.half { left: 214px; right: 4px; top: 80px; }
+.history.half .lines { justify-content: center; }
+.history.half time { display: none; }
+.card .line .mark { background: rgba(232, 196, 120, .16); border-left-width: 2px; }
+.wide .history { right: 12px; font-size: 16px; line-height: 23px; }
+
+.card .front .window, .card .window:not(.dialog):not(.game) { background: none; border: 0; box-shadow: none; }
+.card .window:not(.game) .log { margin: 4px 0 0; border-radius: 0; background: none; }
+.card .tabs { height: 32px; margin: 0 12px 0 3px; border-color: rgba(255, 255, 255, .08); }
+.card .tab.tell { padding-right: 20px; }
+.card .input { margin: 4px 12px 0; }
+.card .input .channel, .card .input .field { background: rgba(255, 255, 255, .06); }
+
+.draft { position: absolute; left: 14px; right: 14px; top: 72px; bottom: 14px; padding: 9px 14px; border-radius: 8px; background: rgba(255, 255, 255, .045); font-size: 16px; line-height: 23px; }
+.card .key { right: 12px; bottom: 10px; height: 25px; padding: 0 10px; border-radius: 6px; font-size: 13.5px; line-height: 23px; color: var(--gold); background: #24212f; border: 1px solid rgba(232, 196, 120, .5); box-shadow: none; }
+
+.card .dialog { border-radius: 8px; border: 0; background: #211e2c; box-shadow: none; transform-origin: 0 0; }
+.card .dialog .tabs { margin: 0 8px; }
+.card .dialog .fresh { background: #211e2c; }
+.card .dialog .log { margin: 3px 0 2px; }
+.card .dialog .lines { padding: 0; mask-image: none; }
+.card .dialog .input { margin: 0 10px 10px; height: 28px; line-height: 27px; }
+
+.snoop { position: absolute; left: 14px; right: 14px; top: 70px; padding: 6px 0 5px; border-radius: 8px; background: #24212f; }
+.snoop .who { display: flex; align-items: center; gap: 8px; padding: 0 12px 2px; font-weight: 600; color: var(--gold); }
+.snoop .who svg { width: 15px; height: 15px; fill: currentColor; }
+.snoop .who .push + svg { width: 12px; fill: var(--muted); }
+.snoop .line .inner { padding-left: 12px; }
+
+.card .person span { font-size: 17px; line-height: 18px; bottom: 50px; font-weight: 500; }
+.card .menu { background: #24212f; border-color: rgba(255, 255, 255, .1); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+.card .plate { border-width: 1.5px; box-shadow: none; }
+.card .plate > div { padding: 9px 11px; }
+.card .plate h4 { font-size: 18px; line-height: 23px; }
+.card .plate p { font-size: 13px; line-height: 18px; }
+.card .plate p:nth-of-type(2) { display: none; }
+.card .plate p span { margin: 5px 4px 0 0; padding: 0 7px; font-size: 11.5px; line-height: 19px; }
+
+/* --- Die beiden Stile nebeneinander --- */
+
+.view { position: absolute; left: 0; right: 0; top: 66px; bottom: 0; overflow: hidden; }
+.view .front { background: #15131d; }
+.view .scenery { mask-image: linear-gradient(transparent, #000 36px); }
+.card .game .thumb { height: 56px; }
+.card .wipe { top: 0; width: 1.5px; box-shadow: none; }
+.card .wipe::after { display: none; }
+
+/* --- Kopf und Knöpfe --- */
+
+.hero h1 { position: absolute; left: 152px; top: 48px; font: 700 47px/54px "Title", serif; color: var(--parchment); text-shadow: 0 2px 12px rgba(8, 7, 14, .6); letter-spacing: -.3px; }
+.hero h3 { position: absolute; left: 154px; top: 104px; font: italic 400 21px/30px "Title", serif; color: var(--gold); }
+.hero .emblem { position: absolute; left: 32px; top: 42px; width: 106px; }
+.scenery { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; border-radius: 8px; font-size: 15.5px; font-weight: 600; color: var(--parchment); background: #211e2c; border: 1px solid rgba(232, 196, 120, .28); }
+.button svg { width: 16px; height: 16px; fill: var(--gold); }
+.button.main { color: #2a1608; background: #f29a4f; border-color: #f29a4f; }
+.button.main svg { fill: #2a1608; }

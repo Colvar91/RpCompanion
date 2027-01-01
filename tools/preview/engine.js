@@ -131,10 +131,6 @@ function chat(stage, box, { tabs = ["RP", "All", "Party"], active = "RP", icons 
   return Object.assign(parts, { log, input });
 }
 
-function switchTab(tl, from, to, at) {
-  tl.hide(from.face, at, 150).hide(from.label, at, 150).show(to.face, at, 150).show(to.label, at, 150);
-}
-
 /** Eine neue Nachricht schiebt den Verlauf nach oben. */
 function arrive(tl, node, at, duration = 300) {
   const height = node.firstChild.offsetHeight;
@@ -149,6 +145,16 @@ function leave(tl, node, at, duration = 380) {
   const height = node.firstChild.offsetHeight;
   tl.hide(node, at, duration * 0.6);
   tl.to(node, at + duration * 0.35, duration * 0.65, { height: `${height}px` }, { height: "0px" }, INOUT);
+}
+
+/** Ein Klick als Ring, der kurz aufleuchtet; zurück kommt, wann er wirkt. */
+function tap(stage, tl, [x, y], at) {
+  const ring = el("div", "ring");
+  stage.append(ring);
+  const css = scale => `translate(${x}px, ${y}px) scale(${scale})`;
+  tl.to(ring, at, 380, { transform: css(0.3), opacity: 1 }, { transform: css(1), opacity: 0 });
+  tl.to(ring, at + 380, 1, { opacity: 0 }, { opacity: 0 });
+  return at + 90;
 }
 
 /** Der Mauszeiger: kommt, klickt (Zeitpunkt wird zurückgegeben) und geht wieder. */
@@ -171,15 +177,7 @@ class Pointer {
     return at + duration;
   }
 
-  click(at) {
-    const ring = el("div", "ring");
-    this.stage.append(ring);
-    const [x, y] = this.at;
-    const css = scale => `translate(${x}px, ${y}px) scale(${scale})`;
-    this.tl.to(ring, at, 380, { transform: css(0.3), opacity: 1 }, { transform: css(1), opacity: 0 });
-    this.tl.to(ring, at + 380, 1, { opacity: 0 }, { opacity: 0 });
-    return at + 90;
-  }
+  click(at) { return tap(this.stage, this.tl, this.at, at); }
 
   leave(at) {
     this.tl.hide(this.node, at, 200);
