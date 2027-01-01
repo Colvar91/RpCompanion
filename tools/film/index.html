@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RP Companion – Film</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../preview/style.css">
+  <link rel="stylesheet" href="film.css">
+  <script type="importmap">{ "imports": { "three": "/modules/three/build/three.module.js", "three/addons/": "/modules/three/examples/jsm/", "https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/+esm": "/modules/opentype.js/dist/opentype.module.js" } }</script>
+</head>
+<body>
+  <!-- Braucht einen kleinen Server: python tools/make_film.py --serve, dann film/index.html?play (mit &at=8000 ab dort) -->
+  <script src="../preview/icons.js"></script>
+  <script src="../preview/engine.js"></script>
+  <script src="../preview/cards.js"></script>
+  <script type="module" src="film.js"></script>
+</body>
+</html>
