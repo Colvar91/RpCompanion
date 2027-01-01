@@ -29,6 +29,13 @@ public sealed class Configuration : IPluginConfiguration
     [SharedByCharacters]
     public UiLanguage Language { get; set; } = UiLanguage.Auto;
 
+    /// <summary>
+    /// Die Ersteinrichtung steht noch aus, siehe <see cref="ForFirstStart"/>. Wer das Plugin
+    /// schon vorher hatte, hat diese Angabe nicht und wird nicht danach gefragt.
+    /// </summary>
+    [SharedByCharacters]
+    public bool SetupPending { get; set; }
+
     public bool ShowTimestamps { get; set; } = true;
 
     /// <summary>Alle Namen durch Decknamen ersetzen, auch den eigenen, etwa für Screenshots.</summary>
@@ -36,9 +43,6 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Die Heimatwelt hinter Spielernamen zeigen.</summary>
     public bool ShowWorldNames { get; set; } = true;
-
-    /// <summary>Den Chat des Spiels ausblenden, solange unser Fenster offen ist.</summary>
-    public bool ReplaceNativeChat { get; set; } = true;
 
     /// <summary>Nach dem Senden im Eingabefeld bleiben, statt es zu verlassen.</summary>
     public bool KeepInputFocus { get; set; }
@@ -150,6 +154,9 @@ public sealed class Configuration : IPluginConfiguration
 
     // Leer initialisiert: Der JSON-Leser ergänzt vorhandene Listen, statt sie zu ersetzen.
     public List<ChatTab> Tabs { get; set; } = [];
+
+    /// <summary>Die Einstellungen, wenn es noch keine gespeicherten gibt: Dann wird zuerst eingerichtet.</summary>
+    public static Configuration ForFirstStart() => new() { SetupPending = true };
 
     /// <summary>Legt die Standard-Tabs an, wenn noch keine vorhanden sind.</summary>
     public void EnsureTabs()

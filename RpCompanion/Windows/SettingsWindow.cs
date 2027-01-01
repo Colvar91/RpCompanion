@@ -15,7 +15,7 @@ namespace RpCompanion.Windows;
 /// Das Einstellungsfenster: oben der Banner, links Suche und Seiten, rechts die gewählte Seite.
 /// Was auf den Seiten steht, siehe <see cref="SettingsPages"/>.
 /// </summary>
-public sealed class SettingsWindow : ThemedWindow, IDisposable
+public sealed class SettingsWindow : BannerWindow, IDisposable
 {
     public enum Page
     {
@@ -51,17 +51,14 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
 
     private readonly (Func<string> Title, PageInfo[] Pages)[] groups;
     private readonly PageInfo[] pages;
-    private readonly Motion motion;
     private readonly SettingsUi ui;
     private readonly SettingsFonts fonts;
-    private readonly AnimatedBanner banner;
     private readonly ChatPreview preview;
     private readonly TabsPage tabsPage;
     private readonly Func<string?> characterName;
 
     private PageInfo current;
     private double pageSince;
-    private double openSince;
     private bool wasSearching;
 
     // Aus dem vorigen Bild: Beides wird vor dem gezeichnet, wovon es abhängt.
@@ -81,17 +78,17 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         FontFiles fontFiles,
         Func<string?> characterName,
         ChatRangeControls range)
-        : base("RP Companion###RpCompanionSettings")
+        : base(
+            "RP Companion###RpCompanionSettings", FixedSize, BannerHeight, new AnimatedBanner(textures, imageDirectory),
+            new Motion(() => uiBuilder.ShouldUseReducedMotion))
     {
         this.characterName = characterName;
-        motion = new Motion(() => uiBuilder.ShouldUseReducedMotion);
-        ui = new SettingsUi(motion, saveConfiguration);
+        ui = new SettingsUi(Motion, saveConfiguration);
         fonts = new SettingsFonts(uiBuilder, log, fontFiles, Titles);
-        banner = new AnimatedBanner(textures, imageDirectory);
-        preview = new ChatPreview(configuration, chatFonts, motion);
+        preview = new ChatPreview(configuration, chatFonts, Motion);
         tabsPage = new TabsPage(configuration, saveConfiguration, chatFonts);
 
-        var content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range);
+        var content = Content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range);
         var colors = new ColorsPage(configuration, saveConfiguration);
         var changes = new ChangesPage();
         var about = new AboutPage(textures, imageDirectory, fonts);
@@ -134,15 +131,10 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         ];
         pages = [.. groups.SelectMany(group => group.Pages)];
         current = pages[0];
-
-        // Immer dieselbe Größe, auch wenn jemand früher eine andere gezogen hat.
-        Size = FixedSize;
-        SizeCondition = ImGuiCond.Always;
-
-        // Ohne Titelleiste: Der Banner ist der Kopf des Fensters und dient auch zum Verschieben.
-        Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize
-            | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
     }
+
+    /// <summary>Die Karten der Seiten; einige davon zeigt auch die Ersteinrichtung.</summary>
+    public SettingsPages Content { get; }
 
     public void Dispose() => fonts.Dispose();
 
@@ -150,29 +142,10 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
 
     private string Titles() => string.Concat(pages.Select(page => page.Title())) + L.SearchTitle;
 
-    public override void OnOpen() => openSince = pageSince = ImGui.GetTime();
-
-    /// <summary>Die feste Größe, auf einem kleinen Bildschirm so viel davon, wie hineinpasst.</summary>
-    /// <param name="screen">Der Bildschirm in Pixeln.</param>
-    public static Vector2 SizeFor(Vector2 screen, float scale) => Vector2.Min(FixedSize, screen / scale);
-
-    public override void PreDraw()
+    public override void OnOpen()
     {
-        base.PreDraw();
-        Size = SizeFor(ImGui.GetMainViewport().Size, ImGuiHelpers.GlobalScale);
-
-        // Kein Innenabstand, damit der Banner bis an den Rand reicht.
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-
-        // Beim Öffnen blendet es kurz ein.
-        var entrance = motion.Entrance((float)(ImGui.GetTime() - openSince), 0.22f);
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * (0.05f + 0.95f * entrance));
-    }
-
-    public override void PostDraw()
-    {
-        ImGui.PopStyleVar(2);
-        base.PostDraw();
+        base.OnOpen();
+        pageSince = ImGui.GetTime();
     }
 
     public void Open(Page page)
@@ -205,21 +178,9 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         current = page;
     }
 
-    public override void Draw()
+    protected override void DrawContent(float margin, float height)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var margin = 10 * scale;
-
-        // Die Bereiche unter dem Banner bekommen wieder ihren normalen Innenabstand.
-        using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(margin));
-
-        var width = ImGui.GetWindowWidth();
-        var top = BannerHeight * scale;
-        banner.Draw(new Vector2(width, top), motion.Reduced);
-        DrawCloseButton(width);
-
-        ImGui.SetCursorPos(new Vector2(margin, top));
-        var height = ImGui.GetWindowHeight() - top - margin;
         using (var sidebar = ImRaii.Child(
             "##sidebar", new Vector2(SidebarWidth * scale, height), false, ImGuiWindowFlags.NoBackground))
         {
@@ -241,7 +202,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
 
         ui.Begin(PageAge);
         using var content = ImRaii.Child(
-            "##content", new Vector2(width - ImGui.GetCursorPosX() - margin, height), false,
+            "##content", new Vector2(ImGui.GetWindowWidth() - ImGui.GetCursorPosX() - margin, height), false,
             ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse);
         if (!content.Success)
             return;
@@ -340,7 +301,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         var start = ImGui.GetCursorScreenPos();
         var size = new Vector2(ImGui.CalcTextSize(title).X + 44 * scale, ImGui.GetTextLineHeight() + 8 * scale);
         var clicked = ImGui.InvisibleButton("##open", size);
-        var hover = motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
+        var hover = Motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
         if (ImGui.IsItemHovered())
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
@@ -358,7 +319,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         var scale = ImGuiHelpers.GlobalScale;
         var start = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
-        var bob = motion.Reduced ? 0 : MathF.Sin((float)ImGui.GetTime() * 1.8f) * 3 * scale;
+        var bob = Motion.Reduced ? 0 : MathF.Sin((float)ImGui.GetTime() * 1.8f) * 3 * scale;
         SettingsUi.Icon(start + new Vector2(width / 2, 60 * scale + bob), FontAwesomeIcon.Search, Theme.Muted with { W = 0.5f }, 2.2f);
 
         var y = start.Y + 98 * scale;
@@ -370,34 +331,6 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
             var size = ImGui.CalcTextSize(text, false, width);
             SettingsUi.Text(new Vector2(start.X + (width - size.X) / 2, y), color, text, width);
             y += size.Y + 5 * scale;
-        }
-    }
-
-    /// <summary>Runder Schließen-Knopf oben rechts auf dem Banner.</summary>
-    private void DrawCloseButton(float windowWidth)
-    {
-        var scale = ImGuiHelpers.GlobalScale;
-        var side = 26 * scale;
-
-        ImGui.SetCursorPos(new Vector2(windowWidth - side - 9 * scale, 9 * scale));
-        if (ImGui.InvisibleButton("##close", new Vector2(side)))
-            IsOpen = false;
-
-        var hover = motion.To(ImGui.GetID("##close"), ImGui.IsItemHovered());
-        var center = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) / 2;
-        var draw = ImGui.GetWindowDrawList();
-        draw.AddCircleFilled(
-            center, side / 2 + scale * hover,
-            SettingsUi.Color(Vector4.Lerp(new Vector4(0f, 0f, 0f, 0.45f), Theme.Accent, hover)));
-
-        // Das Kreuz dreht sich unter der Maus um ein Viertel.
-        var arm = 4.5f * scale;
-        var color = SettingsUi.Color(Vector4.Lerp(Theme.Gold, Vector4.One, hover));
-        for (var i = 0; i < 2; i++)
-        {
-            var angle = MathF.PI * (0.25f + 0.5f * i + 0.5f * hover);
-            var end = new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * arm;
-            draw.AddLine(center - end, center + end, color, 2 * scale);
         }
     }
 
@@ -432,8 +365,8 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         }
 
         draw.ChannelsSetCurrent(0);
-        var visible = motion.To(ImGui.GetID("marked"), !ui.Searching);
-        var y = motion.To(ImGui.GetID("mark"), marked, 17f);
+        var visible = Motion.To(ImGui.GetID("marked"), !ui.Searching);
+        var y = Motion.To(ImGui.GetID("mark"), marked, 17f);
         if (visible > 0.01f)
         {
             using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * visible);
@@ -461,8 +394,8 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         if (ImGui.IsItemHovered())
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
-        var on = motion.To(ImGui.GetID("on"), page == current && !ui.Searching);
-        var hover = motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
+        var on = Motion.To(ImGui.GetID("on"), page == current && !ui.Searching);
+        var hover = Motion.To(ImGui.GetID("hover"), ImGui.IsItemHovered());
         ImGui.GetWindowDrawList().AddRectFilled(
             min, min + size, SettingsUi.Color(Vector4.One, 0.045f * hover * (1f - on)), 8 * scale);
 
@@ -484,7 +417,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
         var clear = size.Y;
 
         // Rahmen und Lupe sind selbst gezeichnet, das Feld darin ist durchsichtig.
-        var focus = motion.To(ImGui.GetID("focus"), searchActive);
+        var focus = Motion.To(ImGui.GetID("focus"), searchActive);
         SettingsUi.Glow(draw, min, min + size, size.Y / 2, Theme.Accent, 0.22f * focus);
         draw.AddRectFilled(min, min + size, SettingsUi.Color(new Vector4(0.145f, 0.135f, 0.20f, 1f)), size.Y / 2);
         draw.AddRect(
@@ -513,7 +446,7 @@ public sealed class SettingsWindow : ThemedWindow, IDisposable
             if (ImGui.InvisibleButton("##clear", new Vector2(clear)))
                 ui.Search = string.Empty;
 
-            var over = motion.To(ImGui.GetID("##clear"), ImGui.IsItemHovered());
+            var over = Motion.To(ImGui.GetID("##clear"), ImGui.IsItemHovered());
             if (ImGui.IsItemHovered())
             {
                 ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);

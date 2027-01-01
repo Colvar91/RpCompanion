@@ -24,7 +24,7 @@ public sealed class AboutPage(ITextureProvider textures, string imageDirectory, 
 
         using (ui.BeginCard(FontAwesomeIcon.Terminal, L.CommandsHeading))
         {
-            ui.Keys(L.CommandChat, null, "/rpchat");
+            ui.Keys(L.CommandChat, L.CommandChatHint, "/rpchat");
             ui.Keys(L.CommandSettings, null, "/rpconfig");
             ui.Keys(L.CommandSnoop, null, "/rpsnoop");
         }

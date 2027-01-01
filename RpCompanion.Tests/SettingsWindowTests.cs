@@ -146,9 +146,9 @@ public static class SettingsWindowTests
     private static void FixedSize()
     {
         var size = SettingsWindow.FixedSize;
-        Check.Equal("Fenstergröße: fest", SettingsWindow.SizeFor(new Vector2(1920, 1080), 1f), size);
-        Check.Equal("Fenstergröße: auch auf großem Bild", SettingsWindow.SizeFor(new Vector2(3840, 2160), 1f), size);
-        Check.Equal("Fenstergröße: wächst mit der Skalierung", SettingsWindow.SizeFor(new Vector2(3840, 2160), 2f), size);
-        Check.Equal("Fenstergröße: passt auf kleinen Bildschirm", SettingsWindow.SizeFor(new Vector2(1280, 720), 1.5f), new Vector2(1280 / 1.5f, 480));
+        Check.Equal("Fenstergröße: fest", BannerWindow.SizeFor(size, new Vector2(1920, 1080), 1f), size);
+        Check.Equal("Fenstergröße: auch auf großem Bild", BannerWindow.SizeFor(size, new Vector2(3840, 2160), 1f), size);
+        Check.Equal("Fenstergröße: wächst mit der Skalierung", BannerWindow.SizeFor(size, new Vector2(3840, 2160), 2f), size);
+        Check.Equal("Fenstergröße: passt auf kleinen Bildschirm", BannerWindow.SizeFor(size, new Vector2(1280, 720), 1.5f), new Vector2(1280 / 1.5f, 480));
     }
 }

@@ -50,9 +50,12 @@ public sealed class ChatTab
     /// </summary>
     public static IReadOnlyList<ChatTab> WithoutTells(IReadOnlyList<ChatTab> tabs)
     {
-        var rest = tabs.Where(tab => tab.Channels.Count == 0 || tab.Channels.Any(kind => kind != ChatChannelKind.Tell)).ToList();
+        var rest = tabs.Where(tab => !tab.ShowsOnlyTells()).ToList();
         return rest.Count > 0 ? rest : tabs;
     }
+
+    /// <summary>Ob der Tab nur Geflüstertes zeigt. Ohne Auswahl zeigt er alle Kanäle.</summary>
+    public bool ShowsOnlyTells() => Channels.Count > 0 && Channels.All(kind => kind == ChatChannelKind.Tell);
 
     // Leer initialisiert: Der JSON-Leser ergänzt vorhandene Sammlungen, statt sie zu ersetzen.
     public HashSet<ChatChannelKind> Channels { get; set; } = [];

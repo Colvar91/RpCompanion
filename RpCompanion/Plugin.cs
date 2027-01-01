@@ -61,6 +61,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly GroupWatcher groupWatcher;
     private readonly TooltipMover tooltipMover;
     private readonly SettingsWindow settings;
+    private readonly SetupWindow setup;
     private readonly ChatFonts fonts;
     private readonly ItemInfoService items;
     private readonly RangeCircle rangeCircle;
@@ -81,7 +82,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public Plugin()
     {
-        configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.ForFirstStart();
         ApplyLanguage();
         configuration.EnsureTabs();
         ChatColors.Chosen = configuration.Colors;
@@ -115,11 +116,12 @@ public sealed class Plugin : IDalamudPlugin
             ObjectTable, GameGui, configuration, () => ClientState.IsLoggedIn && !IsInCutscene() && !ClientState.IsGPosing);
         var rangeControls = new ChatRangeControls(configuration, SaveConfiguration, rangeCircle);
 
+        var images = Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images");
         settings = new SettingsWindow(
             configuration,
             SaveConfiguration,
             TextureProvider,
-            Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "images"),
+            images,
             archive,
             characterSettings,
             fonts,
@@ -129,6 +131,15 @@ public sealed class Plugin : IDalamudPlugin
             () => loggedIn?.Name,
             rangeControls);
         windowSystem.AddWindow(settings);
+
+        setup = new SetupWindow(
+            configuration, SaveConfiguration, settings, TextureProvider, images, fonts, PluginInterface.UiBuilder, Log, fontFiles);
+        windowSystem.AddWindow(setup);
+        settings.Content.OpenSetup = () =>
+        {
+            settings.IsOpen = false;
+            setup.Open();
+        };
 
         items = new ItemInfoService(DataManager, Log);
         items.Preload();
@@ -235,6 +246,7 @@ public sealed class Plugin : IDalamudPlugin
         chatSender.Dispose();
         fonts.Dispose();
         titleFont.Dispose();
+        setup.Dispose();
         settings.Dispose();
         chatLog.Dispose();
     }
@@ -250,6 +262,10 @@ public sealed class Plugin : IDalamudPlugin
         characterSettings.ApplyTakeOver();
         if (loggedIn is { } character)
             characterSettings.LogIn(character.ContentId, character.Name, character.World);
+
+        // Erst eingeloggt ist der Chat daneben zu sehen; mitten im Kampf stört sie nur.
+        if (configuration.SetupPending && !setup.IsOpen && loggedIn is not null && !IsBusy())
+            setup.Open();
 
         whisperWindows.Sync();
         windowSystem.Draw();

@@ -69,6 +69,8 @@ You need [XIVLauncher](https://goatcorp.github.io/) with Dalamud enabled.
    ```
 
 3. Open `/xlplugins`, search for **RP Companion** and install it.
+4. A small window then walks you through the most important settings. You can open it again later in the settings
+   under **General**.
 
 | Command     | Effect                        |
 |-------------|-------------------------------|

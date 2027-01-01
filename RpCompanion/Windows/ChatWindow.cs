@@ -130,7 +130,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
     /// <summary>Das Gespräch, in dessen Fenster man zuletzt war; null, sobald man wieder im Chat ist.</summary>
     public Conversation? LastWhisper { get; set; }
 
-    public bool WantsToReplaceNativeChat => IsOpen && configuration.ReplaceNativeChat;
+    public bool WantsToReplaceNativeChat => IsOpen;
 
     public bool CanTakeEnter
     {

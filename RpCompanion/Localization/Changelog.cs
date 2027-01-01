@@ -22,6 +22,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.27.0", new DateOnly(2027, 1, 1),
+            new Change(
+                "Neu: Beim ersten Start richtest du RP Companion jetzt in einem kleinen Fenster ein, Schritt für Schritt: Sprache, Stil, Tabs, Schreiben, Messenger und Ansprache. Nutzt du es schon länger, bleibt alles, wie es ist; öffnen kannst du das Fenster jederzeit in den Einstellungen unter \"Allgemein\".",
+                "New: on the first start a small window now helps you set up RP Companion step by step: language, style, tabs, writing, messenger and mentions. If you already use it, everything stays as it is; you can open the window at any time in the settings under \"General\".",
+                "Nouveau : au premier démarrage, une petite fenêtre vous aide désormais à configurer RP Companion étape par étape : langue, style, onglets, écriture, messagerie et mentions. Si vous l'utilisez déjà, rien ne change ; vous pouvez ouvrir cette fenêtre à tout moment dans les réglages sous « Général ».",
+                "新機能：初めて起動したとき、小さなウィンドウでRP Companionを順番に設定できるようになりました（言語、スタイル、タブ、入力、メッセンジャー、呼びかけ）。すでにお使いの場合、設定はそのまま変わりません。このウィンドウは設定の「全般」からいつでも開けます。"),
+            new Change(
+                "Solange das Fenster von RP Companion offen ist, bleibt der Original-Chat des Spiels jetzt immer ausgeblendet; die Einstellung dafür entfällt. Schließt du das Fenster, etwa mit /rpchat, ist er wieder da.",
+                "While the RP Companion window is open, the game's own chat now always stays hidden; the setting for it is gone. Close the window, for example with /rpchat, and it is back.",
+                "Tant que la fenêtre de RP Companion est ouverte, le chat d'origine du jeu reste désormais toujours masqué ; le réglage correspondant disparaît. Fermez la fenêtre, par exemple avec /rpchat, et il revient.",
+                "RP Companionのウィンドウを開いている間、ゲーム本来のチャットは常に非表示になりました（この設定項目は廃止しました）。/rpchat などでウィンドウを閉じると、また表示されます。")),
         new("0.5.26.0", new DateOnly(2026, 12, 31),
             new Change(
                 "Neu: Der Abenteurerpass öffnet sich im Menü zu einem Namen jetzt in jedem Chat, etwa in Gesellschaft, Kontaktkreis und Flüstern, auch wenn die Person weit weg ist. Sie muss nur etwas geschrieben haben, seit du angemeldet bist.",

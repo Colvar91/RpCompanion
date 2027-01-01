@@ -223,7 +223,11 @@ public static class CharacterSettingsTests
 
     private static void EverySettingIsIncluded()
     {
-        string[] shared = [nameof(Configuration.Characters), nameof(Configuration.ActiveCharacter), nameof(Configuration.Language)];
+        string[] shared =
+        [
+            nameof(Configuration.Characters), nameof(Configuration.ActiveCharacter), nameof(Configuration.Language),
+            nameof(Configuration.SetupPending),
+        ];
         var expected = typeof(Configuration).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Select(property => property.Name).Except(shared).Order();
 

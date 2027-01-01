@@ -750,18 +750,6 @@ public static class L
 
     public static string AssistHeading => T("Hilfe beim Tippen", "Typing help", "Aide à la saisie", "入力の補助");
 
-    public static string HideNativeChat => T(
-        "Original-Chat des Spiels ausblenden",
-        "Hide the game's own chat",
-        "Masquer le chat d'origine du jeu",
-        "ゲーム本来のチャットを隠す");
-
-    public static string HideNativeChatHint => T(
-        "Er ist wieder da, sobald du das Fenster von RP Companion schließt.",
-        "It comes back as soon as you close the RP Companion window.",
-        "Il revient dès que vous fermez la fenêtre de RP Companion.",
-        "RP Companionのウィンドウを閉じると、また表示されます。");
-
     public static string LockWindow => T("Fenster sperren", "Lock window", "Verrouiller la fenêtre", "ウィンドウを固定");
 
     public static string LockWindowHint => T(
@@ -969,6 +957,89 @@ public static class L
     public static string SampleTell => T(
         "Ich halte dir einen Platz frei.", "I'll save you a seat.", "Je te garde une place.", "席を取っておくね。");
 
+    // Ersteinrichtung
+    public static string SetupHeading => T(
+        "Ersteinrichtung", "First-time setup", "Première configuration", "初期設定");
+
+    public static string SetupAgain => T(
+        "Ersteinrichtung öffnen", "Open the first-time setup", "Ouvrir la première configuration", "初期設定を開く");
+
+    public static string SetupAgainHint => T(
+        "Die wichtigsten Einstellungen Schritt für Schritt. Was du nicht änderst, bleibt, wie es ist.",
+        "The most important settings step by step. What you don't change stays as it is.",
+        "Les réglages les plus importants, étape par étape. Ce que vous ne changez pas reste tel quel.",
+        "重要な設定を順番に確認します。変更しない項目はそのまま残ります。");
+
+    public static string SetupWelcome => T("Willkommen!", "Welcome!", "Bienvenue !", "ようこそ！");
+
+    public static string AboutSetupWelcome => T(
+        "In wenigen Schritten passt der Chat zu dir.",
+        "A few steps and the chat suits you.",
+        "Quelques étapes et le chat vous convient.",
+        "いくつかの手順で、チャットを自分好みにします。");
+
+    public static string SetupWelcomeNote => T(
+        "Was du hier wählst, gilt sofort, du siehst es gleich am Chat. In den Einstellungen (/rpconfig) kannst du später alles ändern.",
+        "Whatever you choose applies at once, and you can see it in the chat right away. You can change everything later in the settings (/rpconfig).",
+        "Vos choix s'appliquent aussitôt et se voient directement dans le chat. Tout reste modifiable plus tard dans les réglages (/rpconfig).",
+        "選んだ内容はすぐにチャットへ反映されます。後から設定画面（/rpconfig）ですべて変更できます。");
+
+    public static string SetupFontSizeHint => T(
+        "Gilt für alle Tabs.", "Applies to all tabs.", "S'applique à tous les onglets.", "すべてのタブに適用されます。");
+
+    public static string AboutSetupChat => T(
+        "Was im Chat zu sehen ist.", "What the chat shows.", "Ce que le chat affiche.", "チャットに表示する内容。");
+
+    public static string SetupTabs => T("Deine Tabs", "Your tabs", "Vos onglets", "使うタブ");
+
+    public static string SetupTabsHint => T(
+        "\"RP\" zeigt Sagen, Rufen, Schreien, Emotes und Würfeln, \"Community\" deine Freie Gesellschaft und die Kontaktkreise. Mindestens einer bleibt.",
+        "\"RP\" shows say, yell, shout, emotes and dice rolls, \"Community\" your Free Company and linkshells. At least one stays.",
+        "« RP » affiche Dire, Crier, Hurler, les emotes et les dés, « Communauté » votre compagnie libre et les linkshells. Il en reste au moins un.",
+        "「RP」はSay・Yell・Shout・エモート・ダイス、「コミュニティ」はフリーカンパニーとリンクシェルを表示します。少なくとも1つは残ります。");
+
+    public static string SetupTabsNote => T(
+        "Eigene Tabs mit frei gewählten Kanälen legst du in den Einstellungen unter \"Chat-Tabs\" an.",
+        "You can add tabs of your own with any channels in the settings under \"Chat tabs\".",
+        "Vous pouvez créer vos propres onglets, avec les canaux de votre choix, dans les réglages sous « Onglets ».",
+        "好きなチャンネルを選んだ独自のタブは、設定の「チャットタブ」で作れます。");
+
+    public static string SetupWriting => T(
+        "Schreiben und Flüstern", "Writing and tells", "Écriture et messages privés", "入力とTell");
+
+    public static string AboutSetupWriting => T(
+        "Wo du schreibst und wo Geflüstertes steht.",
+        "Where you write and where tells show up.",
+        "Où vous écrivez et où s'affichent les messages privés.",
+        "文章を書く場所と、Tellを表示する場所。");
+
+    public static string SetupDone => T("Fertig!", "All set!", "C'est prêt !", "準備完了！");
+
+    public static string AboutSetupDone => T(
+        "Viel Spaß beim Rollenspiel.", "Enjoy your roleplay.", "Bon jeu de rôle !", "ロールプレイを楽しんでください。");
+
+    public static string SetupDoneNote => T(
+        "Ein Rechtsklick auf einen Namen im Chat öffnet Flüstern, Einladen und mehr. Zu den Einstellungen führt auch das Zahnrad in der Tab-Leiste.",
+        "Right-click a name in the chat for tells, invites and more. The gear in the tab bar also leads to the settings.",
+        "Un clic droit sur un nom dans le chat permet d'envoyer un message privé, d'inviter et plus encore. L'engrenage de la barre d'onglets mène aussi aux réglages.",
+        "チャットの名前を右クリックすると、Tellやパーティへの誘いなどを選べます。タブバーの歯車からも設定を開けます。");
+
+    public static string AllSettings => T("Alle Einstellungen", "All settings", "Tous les réglages", "すべての設定");
+
+    public static string SetupNext => T("Weiter", "Next", "Suivant", "次へ");
+
+    public static string SetupBack => T("Zurück", "Back", "Retour", "戻る");
+
+    public static string SetupSkip => T("Überspringen", "Skip", "Passer", "スキップ");
+
+    public static string SetupSkipHint => T(
+        "Alles steht auch in den Einstellungen (/rpconfig).",
+        "Everything is in the settings as well (/rpconfig).",
+        "Tout se trouve aussi dans les réglages (/rpconfig).",
+        "すべて設定画面（/rpconfig）でも変更できます。");
+
+    public static string SetupFinish => T("Los geht's", "Let's go", "C'est parti", "はじめる");
+
     // Einstellungen: Über und Befehle
     public static string CommandsHeading => T("Befehle", "Commands", "Commandes", "コマンド");
 
@@ -979,6 +1050,12 @@ public static class L
         "Open or close the chat window",
         "Ouvrir ou fermer la fenêtre de chat",
         "チャットウィンドウの表示切替");
+
+    public static string CommandChatHint => T(
+        "Solange es offen ist, ersetzt es den Original-Chat des Spiels.",
+        "While it is open, it replaces the game's own chat.",
+        "Tant qu'elle est ouverte, elle remplace le chat d'origine du jeu.",
+        "開いている間は、ゲーム本来のチャットの代わりになります。");
 
     public static string CommandSettings => T("Diese Einstellungen", "These settings", "Ces réglages", "この設定画面");
 

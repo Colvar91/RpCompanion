@@ -21,14 +21,14 @@ public sealed class SettingsPages(
     private ulong chosenCharacter;
     private long takenOverAt = long.MinValue / 2;
 
+    /// <summary>Öffnet die Ersteinrichtung; setzt das Plugin.</summary>
+    public Action OpenSetup { get; set; } = () => { };
+
     /// <summary>Verhalten des Chatfensters.</summary>
     public void DrawChat(SettingsUi ui)
     {
         using (ui.BeginCard(FontAwesomeIcon.WindowMaximize, L.WindowHeading))
         {
-            ui.Toggle(
-                L.HideNativeChat, configuration.ReplaceNativeChat, v => configuration.ReplaceNativeChat = v,
-                L.HideNativeChatHint);
             ui.Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v, L.LockWindowHint);
         }
 
@@ -198,6 +198,15 @@ public sealed class SettingsPages(
 
     private void DrawLook(SettingsUi ui)
     {
+        DrawLookPicker(ui);
+        using var more = ui.BeginReveal("game", configuration.GameLook);
+        if (more.Visible)
+            ui.Note(L.GameLookHint);
+    }
+
+    /// <summary>Nur die Auswahl des Stils.</summary>
+    public void DrawLookPicker(SettingsUi ui)
+    {
         var look = configuration.ChatLook();
         if (ui.Shows([.. Enum.GetValues<Look>().SelectMany(l => new[] { L.LookName(l), L.LookHint(l) })])
             && LookPicker.Draw(ui, look) is { } chosen && chosen != look)
@@ -206,10 +215,6 @@ public sealed class SettingsPages(
             configuration.CompactLook = chosen == Look.Compact;
             save();
         }
-
-        using var more = ui.BeginReveal("game", configuration.GameLook);
-        if (more.Visible)
-            ui.Note(L.GameLookHint);
     }
 
     private void DrawOpacity(SettingsUi ui)
@@ -286,9 +291,15 @@ public sealed class SettingsPages(
         }
 
         DrawCharacters(ui);
+
+        using (ui.BeginCard(FontAwesomeIcon.Magic, L.SetupHeading))
+        {
+            if (ui.Shows(L.SetupAgain, L.SetupAgainHint) && ui.Link(L.SetupAgain, L.SetupAgainHint))
+                OpenSetup();
+        }
     }
 
-    private void DrawLanguage(SettingsUi ui)
+    public void DrawLanguage(SettingsUi ui)
     {
         using var card = ui.BeginCard(FontAwesomeIcon.Globe, L.LanguageHeading);
         var languages = Enum.GetValues<UiLanguage>();
