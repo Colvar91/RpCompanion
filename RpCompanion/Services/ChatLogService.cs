@@ -198,7 +198,7 @@ public sealed class ChatLogService : IDisposable
         lock (sync)
         {
             var id = ++lastId;
-            entry = entry with { Id = id, LastId = id };
+            entry = entry with { Id = id, LastId = id, MentionId = id };
 
             // Teile einer langen Nachricht wachsen zu einem Block zusammen.
             MessageMerger.Append(entries, entry);

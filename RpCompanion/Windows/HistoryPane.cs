@@ -14,7 +14,7 @@ namespace RpCompanion.Windows;
 /// </summary>
 public sealed class HistoryPane(
     Configuration configuration, ChatFonts fonts, ItemTooltip itemTooltip, MessageClicks clicks, NameMask mask,
-    HistorySelection selection)
+    HistorySelection selection, ReadMentions readMentions)
 {
     // So viele unsichtbare Nachrichten werden je Bild höchstens neu gemessen. Sonst misst
     // etwa beim Ziehen am Fensterrand jedes Bild den ganzen Verlauf (bei 1000 rund 30 ms).
@@ -27,6 +27,10 @@ public sealed class HistoryPane(
 
     // Die neueste Nummer zur zuletzt gesehenen Liste; sie ändert sich nur mit einer neuen Liste.
     private (IReadOnlyList<ChatEntry>? Entries, long Id) latest;
+
+    // Ob man im vorigen Bild schon schrieb und ob man sich in diesem dem Chat zuwendet.
+    private bool wasWriting;
+    private bool attended;
 
     /// <summary>Öffnet das Flüstergespräch mit einer angeklickten Person.</summary>
     public Action<PlayerLink> Whisper { get; set; } = _ => { };
@@ -46,6 +50,9 @@ public sealed class HistoryPane(
     /// <summary>Wird im Verlauf gezeichnet, etwa ein Griff, der sonst die Maus nicht bekäme.</summary>
     public Action? Overlay { get; set; }
 
+    /// <summary>Ob man gerade außerhalb dieses Fensters für den Chat schreibt, also im Schreibfenster.</summary>
+    public Func<bool> WritesElsewhere { get; set; } = () => false;
+
     /// <param name="footerHeight">So viel Platz bleibt darunter für die Eingabe.</param>
     public void Draw(
         ChatTab tab,
@@ -54,6 +61,8 @@ public sealed class HistoryPane(
         IReadOnlyList<ChatEntry> entries,
         float footerHeight)
     {
+        attended = Attends();
+
         // Im Spiel-Look stehen die Nachrichten wie dort so dicht wie die Zeilen in ihnen.
         var scale = ImGuiHelpers.GlobalScale;
         var gameLook = Theme.GameLook;
@@ -315,10 +324,31 @@ public sealed class HistoryPane(
     /// <summary>Ändert sich, sobald die Reichweite anders entscheidet; 0 ohne Reichweite.</summary>
     public int RangeFilter => configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : 0;
 
-    /// <summary>Ein goldener Balken am linken Rand und ein Schimmer, wenn jemand einen anspricht.</summary>
+    /// <summary>
+    /// Ein Klick irgendwo ins Fenster, oder man fängt an zu schreiben: Dann gelten die Ansprachen,
+    /// die gerade zu sehen sind, als gelesen. Wer schon schreibt, übersieht eine neue dagegen leicht.
+    /// </summary>
+    private bool Attends()
+    {
+        var writing = ImGui.GetIO().WantTextInput
+            && (ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || WritesElsewhere());
+        var starts = writing && !wasWriting;
+        wasWriting = writing;
+
+        // Ein Textfeld, das noch aktiv ist, hielte den Klick sonst zurück.
+        return starts
+            || ((ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right))
+                && ImGui.IsWindowHovered(
+                    ImGuiHoveredFlags.RootAndChildWindows | ImGuiHoveredFlags.AllowWhenBlockedByActiveItem));
+    }
+
+    /// <summary>
+    /// Ein goldener Balken am linken Rand und ein Schimmer, wenn jemand einen anspricht. Ist es
+    /// gelesen, bleibt nur der Balken, blass, damit man die Stelle wiederfindet.
+    /// </summary>
     private void MarkLine(ChatEntry entry, float top)
     {
-        if (!entry.IsMention || !configuration.HighlightMentions)
+        if (!entry.IsMention)
             return;
 
         var scale = ImGuiHelpers.GlobalScale;
@@ -328,9 +358,19 @@ public sealed class HistoryPane(
         var draw = ImGui.GetWindowDrawList();
 
         var right = ImGui.GetWindowPos().X + ImGui.GetWindowSize().X;
-        draw.AddRectFilled(new Vector2(left, top), new Vector2(left + thickness, bottom), ImGui.GetColorU32(Theme.Gold));
+        var now = Environment.TickCount64;
+        if (attended && ImGui.IsRectVisible(new Vector2(left, top), new Vector2(right, bottom)))
+            readMentions.Read(entry, now);
+
+        if (!configuration.HighlightMentions)
+            return;
+
+        var glow = readMentions.Glow(entry, now);
         draw.AddRectFilled(
-            new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(Theme.Gold with { W = 0.12f }));
+            new Vector2(left, top), new Vector2(left + thickness, bottom),
+            ImGui.GetColorU32(Theme.Gold with { W = 0.35f + 0.65f * glow }));
+        draw.AddRectFilled(
+            new Vector2(left, top), new Vector2(right, bottom), ImGui.GetColorU32(Theme.Gold with { W = 0.12f * glow }));
     }
 
     // Ein weiter oben stehender Block kann den neuesten Teil enthalten.

@@ -154,9 +154,11 @@ public sealed class Plugin : IDalamudPlugin
         // Was jedes Fenster für sich braucht, das Nachrichten zeigt oder schreiben lässt.
         var written = new InputHistory();
         var selection = new HistorySelection();
+        var readMentions = new ReadMentions(() => PluginInterface.UiBuilder.ShouldUseReducedMotion);
         ChatMenu NewMenu(ChatInputBar input) => new(chatActions, items, nameMask, configuration, input);
         HistoryPane NewHistory(ChatInputBar input, bool inWhisperWindow) => new(
-            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask, selection)
+            configuration, fonts, itemTooltip, new MessageClicks(NewMenu(input), chatActions), nameMask, selection,
+            readMentions)
         {
             InWhisperWindow = inWhisperWindow,
         };

@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.28.3", new DateOnly(2027, 1, 1),
+            new Change(
+                "Neu: Nachrichten mit deinem Namen gelten als gelesen, sobald du in den Chat klickst oder zu schreiben beginnst. Das goldene Leuchten verschwindet dann, und nur ein blasser Strich am Rand zeigt noch die Stelle. Was gerade nicht zu sehen ist, leuchtet weiter, bis du dort warst.",
+                "New: messages with your name count as read as soon as you click into the chat or start writing. The golden glow then fades, and only a faint line at the edge still marks the spot. Anything not in view keeps glowing until you have been there.",
+                "Nouveau : les messages contenant votre nom sont considérés comme lus dès que vous cliquez dans le chat ou commencez à écrire. La lueur dorée disparaît alors, et seul un trait pâle au bord indique encore l'endroit. Ce qui n'est pas visible continue de briller jusqu'à ce que vous y soyez passé.",
+                "新機能：自分の名前を含むメッセージは、チャットをクリックするか入力を始めると既読になります。金色の強調が消え、端の薄い線だけが残ります。画面に表示されていないものは、そこを見るまで強調されたままです。")),
         new("0.5.28.2", new DateOnly(2027, 1, 1),
             new Change(
                 "Behoben: Ausgeblendete Klammern nahmen andere Zeichen direkt daneben mit, aus \"[<3]\" wurde \"3\". Jetzt verschwindet nur, was du ausgewählt hast.",

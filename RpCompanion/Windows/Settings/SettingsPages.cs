@@ -113,7 +113,9 @@ public sealed class SettingsPages(
     {
         using (ui.BeginCard(FontAwesomeIcon.At, L.OwnNameHeading))
         {
-            ui.Toggle(L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v);
+            ui.Toggle(
+                L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v,
+                L.HighlightMentionsHint);
             ui.TextField(
                 L.MentionWords, configuration.MentionWords, 200, v => configuration.MentionWords = v, L.MentionWordsHint);
         }

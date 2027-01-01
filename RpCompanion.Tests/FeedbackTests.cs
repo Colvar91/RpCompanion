@@ -17,6 +17,8 @@ public static class FeedbackTests
         HideSingleMarkers();
         DiceInRoleplayTab();
         WatchedChanges();
+        ReadMentionsFade();
+        ReadMentionsInBlocks();
         ScreenOfWindow();
     }
 
@@ -31,6 +33,51 @@ public static class FeedbackTests
         old.Tabs[0].Channels.Remove(ChatChannelKind.Dice);
         Check.True("Würfeln: abgewählt bleibt es",
             !Load(JsonConvert.SerializeObject(old)).Tabs[0].Channels.Contains(ChatChannelKind.Dice));
+    }
+
+    private static ChatEntry Mention(long id, string text, bool mentions) =>
+        new(id, new DateTime(2027, 1, 1, 20, 0, 0), XivChatType.Say, "Kira Falkenau", "Phoenix", text) { IsMention = mentions };
+
+    private static void ReadMentionsFade()
+    {
+        var read = new ReadMentions(() => false);
+        var first = Mention(1, "Aria, kommst du?", true);
+        var second = Mention(2, "Aria?", true);
+        Check.Equal("Ansprache: leuchtet zuerst", read.Glow(first, 5000), 1f);
+
+        read.Read(first, 5000);
+        Check.Equal("Ansprache: klingt erst noch ab", read.Glow(first, 5000), 1f);
+        Check.Equal("Ansprache: auf halbem Weg", read.Glow(first, 5300), 0.5f);
+        Check.Equal("Ansprache: dann gelesen", read.Glow(first, 5600), 0f);
+        Check.Equal("Ansprache: und bleibt es", read.Glow(first, 9_999_999), 0f);
+        Check.Equal("Ansprache: die nächste leuchtet trotzdem", read.Glow(second, 9000), 1f);
+
+        read.Read(first, 9000);
+        Check.Equal("Ansprache: ein zweiter Klick lässt nichts aufleuchten", read.Glow(first, 9000), 0f);
+
+        var still = new ReadMentions(() => true);
+        still.Read(first, 5000);
+        Check.Equal("Ansprache: ohne Bewegung sofort", still.Glow(first, 5000), 0f);
+    }
+
+    private static void ReadMentionsInBlocks()
+    {
+        var read = new ReadMentions(() => true);
+        var block = Mention(1, "Aria, hör zu …", true);
+        read.Read(block, 0);
+
+        var longer = MessageMerger.Merge(block, Mention(2, "und dann ging er.", false));
+        Check.True("Ansprache im Block: bleibt markiert", longer.IsMention);
+        Check.Equal("Ansprache im Block: weiterer Text lässt sie gelesen", read.Glow(longer, 1), 0f);
+
+        var again = MessageMerger.Merge(longer, Mention(3, "Hast du gehört, Aria?", true));
+        Check.Equal("Ansprache im Block: neu genannt leuchtet sie wieder", read.Glow(again, 1), 1f);
+        read.Read(again, 1);
+        Check.Equal("Ansprache im Block: auch das wird gelesen", read.Glow(again, 1), 0f);
+
+        // Erst der zweite Teil nennt den Namen; gelesen war davon noch nichts.
+        var late = MessageMerger.Merge(Mention(4, "Sie dreht sich um …", false), Mention(5, "Aria!", true));
+        Check.Equal("Ansprache im Block: spät genannt", read.Glow(late, 1), 1f);
     }
 
     private static void WatchedChanges()

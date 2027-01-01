@@ -160,6 +160,7 @@ public static class MessageMerger
         {
             Text = blockText + gap + nextText,
             IsMention = block.IsMention || next.IsMention,
+            MentionId = next.IsMention ? next.MentionId : block.MentionId,
             Distance = ChatRange.Closer(block.Distance, next.Distance),
             Links = [.. blockLinks, .. ChatLinks.Shift(nextLinks, blockText.Length + gap.Length)],
             LastId = next.LastId,

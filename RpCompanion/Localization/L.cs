@@ -187,6 +187,12 @@ public static class L
     public static string HighlightMentions => T(
         "Nachrichten mit deinem Namen hervorheben", "Highlight messages with your name", "Surligner les messages avec votre nom", "自分の名前を含む発言を強調");
 
+    public static string HighlightMentionsHint => T(
+        "Klickst du in den Chat oder fängst an zu schreiben, gelten sie als gelesen.",
+        "Clicking into the chat or starting to write marks them as read.",
+        "Cliquer dans le chat ou commencer à écrire les marque comme lus.",
+        "チャットをクリックするか入力を始めると既読になります。");
+
     public static string MentionWords => T("Weitere Namen", "More names", "Autres noms", "その他の名前");
 
     public static string MentionWordsHint => T(

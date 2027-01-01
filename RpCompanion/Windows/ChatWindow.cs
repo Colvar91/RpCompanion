@@ -89,6 +89,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         Editor = new EditorWindow(
             inputBar, () => configuration.UseWritingWindow, DrawConditions, areas,
             completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts, titleFont, configuration.ChatLook);
+        history.WritesElsewhere = () => Editor.IsFocused;
 
         Size = new Vector2(520, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
