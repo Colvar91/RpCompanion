@@ -1113,9 +1113,6 @@ public static class L
 
     public static string SelectNone => T("Keine", "None", "Aucun", "なし");
 
-    public static string Position(int index, int count) => T(
-        $"Position {index} von {count}", $"Position {index} of {count}", $"Position {index} sur {count}", $"{index}/{count}番目");
-
     public static string Delete => T("Löschen (Strg)", "Delete (Ctrl)", "Supprimer (Ctrl)", "削除 (Ctrl)");
 
     // Kanäle und Gruppen

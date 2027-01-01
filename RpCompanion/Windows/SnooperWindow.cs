@@ -231,7 +231,7 @@ public sealed class SnooperWindow : ThemedWindow
             configuration.SnooperHeight = Math.Clamp(shownHeight / scale + (below ? delta : -delta), MinHeight, MaxHeight);
         }
 
-        if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && configuration.SnooperHeight > 0))
+        if (ImGui.IsItemDeactivated() && configuration.SnooperHeight > 0)
             saveConfiguration();
 
         ImGui.SetCursorPos(cursor);

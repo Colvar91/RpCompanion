@@ -83,9 +83,10 @@ public sealed class ChatLogService : IDisposable
         ChatEntry divider;
         lock (sync)
         {
-            var id = ++lastId;
-            divider = Dividers.Create(id, DateTime.Now, text);
-            Dividers.Add(entries, divider);
+            divider = Dividers.Create(++lastId, DateTime.Now, text);
+            if (!Dividers.Add(entries, divider))
+                return;
+
             HistoryLimit.Apply(entries, configuration.MaxChatMessages);
             snapshotOutdated = true;
         }

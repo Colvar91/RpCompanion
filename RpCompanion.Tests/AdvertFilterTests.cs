@@ -33,6 +33,7 @@ public static class AdvertFilterTests
             "Raid giveaways tonight, she carries the VIP drinks. discord.gg/silverstag",
             "Static for savage raids, no carries please. discord.gg/silverstag",
             "Can someone carry me through the extreme trial? Paying in gil",
+            "LF 2 European crafters, I buy mats with gil",
         ];
 
         foreach (var text in adverts)

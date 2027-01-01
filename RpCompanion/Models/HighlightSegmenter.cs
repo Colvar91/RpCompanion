@@ -239,14 +239,19 @@ public static class HighlightSegmenter
         return result;
     }
 
-    // Ein Link mittendrin teilt das Stück; jeder Teil verliert nur das Zeichen an seinem Rand.
+    // Ein Link mittendrin teilt das Stück; jeder Teil verliert nur das Zeichen an seinem Rand. Andere
+    // Zeichen direkt daneben bleiben, etwa das Herz in "[<3]".
     private static string Unwrap(string text, RpMark mark)
     {
-        if (mark == RpMark.Star)
-            return text.Trim('*');
-
-        if (mark is RpMark.Angle or RpMark.Square)
-            return text.TrimStart('<', '[').TrimEnd('>', ']');
+        switch (mark)
+        {
+            case RpMark.Star:
+                return text.Trim('*');
+            case RpMark.Angle:
+                return text.TrimStart('<').TrimEnd('>');
+            case RpMark.Square:
+                return text.TrimStart('[').TrimEnd(']');
+        }
 
         var start = QuoteClosersFor(text[0]) is not null ? 1 : 0;
         var end = text.Length > start && "\"“”»«".Contains(text[^1]) ? text.Length - 1 : text.Length;

@@ -505,11 +505,12 @@ public sealed class SettingsUi(Motion motion, Action save)
 
     /// <summary>Eine Auswahlliste.</summary>
     /// <param name="entries">Bezeichnung, ob sie gewählt ist und was beim Wählen geschieht.</param>
-    public void Combo(
+    /// <returns>Falsch, wenn sie nicht zur Suche passt und deshalb fehlt.</returns>
+    public bool Combo(
         string label, string current, IEnumerable<(string Label, bool Selected, Action Choose)> entries, string? hint = null)
     {
         if (!Shows(label, hint))
-            return;
+            return false;
 
         using var id = ImRaii.PushId(label);
         var size = new Vector2(ControlWidth * Scale, ImGui.GetFrameHeight());
@@ -541,6 +542,7 @@ public sealed class SettingsUi(Motion motion, Action save)
         var center = row.Control + new Vector2(size.X - 15 * Scale, size.Y / 2);
         Chevron(center, turn, Color(Theme.Gold));
         EndRow(row);
+        return true;
     }
 
     /// <summary>Ein Textfeld; gespeichert wird beim Verlassen.</summary>

@@ -482,11 +482,8 @@ public static class ChatTabStrip
 
         // Ein Punkt statt einer Zahl im Namen: Die Tabs behalten ihre Breite. Im Spiel-Look
         // zeigt das schon die goldene Schrift; ein Punkt steht dort für den offenen Tab.
-        if (unread > 0)
-        {
-            if (!Theme.GameLook)
-                draw.AddCircleFilled(new Vector2(max.X - 4 * scale, min.Y + 5 * scale), 3 * scale, Color(Theme.Accent, 1f));
-        }
+        if (unread > 0 && !Theme.GameLook)
+            draw.AddCircleFilled(new Vector2(max.X - 4 * scale, min.Y + 5 * scale), 3 * scale, Color(Theme.Accent, 1f));
 
         if (hovered && (unread > 0 || name != tab.Name))
         {

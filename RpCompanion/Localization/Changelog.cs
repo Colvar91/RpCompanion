@@ -22,6 +22,27 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.28.2", new DateOnly(2027, 1, 1),
+            new Change(
+                "Behoben: Ausgeblendete Klammern nahmen andere Zeichen direkt daneben mit, aus \"[<3]\" wurde \"3\". Jetzt verschwindet nur, was du ausgewählt hast.",
+                "Fixed: hidden brackets took other characters right next to them along, so \"[<3]\" became \"3\". Now only what you chose disappears.",
+                "Corrigé : les crochets masqués emportaient aussi les signes juste à côté, « [<3] » devenait « 3 ». Seul ce que vous avez choisi disparaît désormais.",
+                "修正：カッコを非表示にすると、すぐ隣の別の記号まで消え、「[<3]」が「3」になっていました。選んだ記号だけが消えるようになりました。"),
+            new Change(
+                "Behoben: Der Filter für Gil-Werbung hielt Angaben wie \"2 Europeans\" für einen Preis in Euro und konnte so normale Nachrichten ausblenden.",
+                "Fixed: the filter for gil adverts took wording such as \"2 Europeans\" for a price in euros and could hide normal messages because of it.",
+                "Corrigé : le filtre des publicités de gils prenait une tournure comme « 2 Europeans » pour un prix en euros et pouvait ainsi masquer des messages normaux.",
+                "修正：ギル販売の宣伝フィルターが「2 Europeans」のような表現をユーロの価格とみなし、普通のメッセージを隠してしまうことがありました。"),
+            new Change(
+                "Behoben: In den gespeicherten Textdateien konnte dieselbe Trennlinie, etwa \"Neue Gruppe\", mehrmals hintereinander stehen.",
+                "Fixed: in the saved text files the same divider, such as \"New party\", could appear several times in a row.",
+                "Corrigé : dans les fichiers texte enregistrés, la même ligne de séparation, comme « Nouvelle équipe », pouvait apparaître plusieurs fois de suite.",
+                "修正：保存されたテキストファイルに、「新しいパーティ」などの同じ区切り線が続けて何度も入ることがありました。"),
+            new Change(
+                "Mit verborgenen Namen läuft der Chat unter vielen Leuten jetzt flüssiger.",
+                "With names hidden, the chat now runs more smoothly among many people.",
+                "Avec les noms masqués, le chat est désormais plus fluide quand il y a beaucoup de monde.",
+                "名前を隠しているとき、人が多い場所でもチャットの動作が軽くなりました。")),
         new("0.5.28.1", new DateOnly(2027, 1, 1),
             new Change(
                 "Behoben: Strg+C kopiert den markierten Text jetzt auch wirklich. Bisher ging das nur per Rechtsklick.",

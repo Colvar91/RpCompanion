@@ -26,6 +26,10 @@ public sealed class NameMask
     private readonly ConditionalWeakTable<ChatEntry, Masked> cache = new();
     private readonly Func<string> word;
 
+    // Was im Text zu suchen ist und wem es gehört, das Längste zuerst; gilt für diesen Stand.
+    private (string Text, string? Owner)[] searched = [];
+    private int searchedVersion = -1;
+
     private string? ownName;
     private int others;
     private object? learnedFrom;
@@ -211,11 +215,7 @@ public sealed class NameMask
         }
 
         // Namen im Text: erst die vollen, dann Vor- und Nachnamen.
-        var names = pseudonyms.Keys.Select(name => (Text: name, Owner: (string?)name))
-            .Concat(parts.Select(pair => (Text: pair.Key, Owner: pair.Value)))
-            .OrderByDescending(item => item.Text.Length);
-
-        foreach (var (name, owner) in names)
+        foreach (var (name, owner) in Searched())
         {
             for (var at = text.IndexOf(name, StringComparison.Ordinal); at >= 0; at = text.IndexOf(name, at + 1, StringComparison.Ordinal))
             {
@@ -247,7 +247,6 @@ public sealed class NameMask
         var result = new StringBuilder(text.Length);
         var links = new List<ChatLink>();
         var position = 0;
-        var shift = 0;
 
         foreach (var (start, length, with) in cuts)
         {
@@ -257,38 +256,9 @@ public sealed class NameMask
 
         result.Append(text, position, text.Length - position);
 
-        // Links mitnehmen: ersetzte Namen bekommen die neue Länge, alles dahinter rückt.
         foreach (var link in entry.Links)
         {
-            shift = 0;
-            ChatLink? moved = link;
-            foreach (var (start, length, with) in cuts)
-            {
-                var end = start + length;
-                if (start == link.Start && length == link.Length)
-                {
-                    moved = link with { Start = link.Start + shift, Length = with.Length };
-                    break;
-                }
-
-                if (end <= link.Start)
-                {
-                    shift += with.Length - length;
-                    continue;
-                }
-
-                if (start < link.End)
-                {
-                    // Ein Name mitten in einem anderen Link: der Link fällt weg.
-                    moved = null;
-                    break;
-                }
-            }
-
-            if (moved is not null && moved.Start == link.Start && moved.Length == link.Length)
-                moved = link with { Start = link.Start + shift };
-
-            if (moved is not null)
+            if (Moved(link, cuts) is { } moved)
                 links.Add(moved);
         }
 
@@ -299,6 +269,48 @@ public sealed class NameMask
             Text = result.ToString(),
             Links = links,
         };
+    }
+
+    /// <summary>
+    /// Alle Namen und ihre Teile. Nur neu sortiert, wenn jemand dazugekommen ist: Unter vielen
+    /// Leuten dauerte das je Nachricht sonst länger als das Ersetzen selbst.
+    /// </summary>
+    private (string Text, string? Owner)[] Searched()
+    {
+        if (searchedVersion != version)
+        {
+            searchedVersion = version;
+            searched =
+            [
+                .. pseudonyms.Keys.Select(name => (Text: name, Owner: (string?)name))
+                    .Concat(parts.Select(pair => (Text: pair.Key, Owner: pair.Value)))
+                    .OrderByDescending(item => item.Text.Length),
+            ];
+        }
+
+        return searched;
+    }
+
+    /// <summary>
+    /// Der Link im Text mit den Decknamen: Ein ersetzter Name bekommt die neue Länge, alles
+    /// dahinter rückt. Null, wenn mitten darin ein Name ersetzt wurde.
+    /// </summary>
+    /// <param name="cuts">Die ersetzten Stellen, nach Position geordnet.</param>
+    private static ChatLink? Moved(ChatLink link, List<(int Start, int Length, string With)> cuts)
+    {
+        var shift = 0;
+        foreach (var (start, length, with) in cuts)
+        {
+            if (start == link.Start && length == link.Length)
+                return link with { Start = link.Start + shift, Length = with.Length };
+
+            if (start + length <= link.Start)
+                shift += with.Length - length;
+            else if (start < link.End)
+                return null;
+        }
+
+        return link with { Start = link.Start + shift };
     }
 
     private sealed record Masked(int Version, bool ShowWorld, string Word, ChatEntry Entry);

@@ -27,6 +27,13 @@ public static class HighlightSegmenterTests
         Case("Rede deutsch", HighlightSegmenter.Speech("„Hallo“ sagt sie"), "+Hallo|- sagt sie");
         Case("normaler Text bleibt", HighlightSegmenter.Actions("2 * 3 = 6"), "-2 * 3 = 6");
         Case("Link bleibt", [new TextSegment("[Schwert]", true, Link: 1)], "+[Schwert]");
+        Case("Herz in eckigen", HighlightSegmenter.Actions("Ja [<3] gut"), "-Ja |+<3|- gut");
+
+        // Nur das gewählte Zeichen verschwindet, auch wenn ein anderes direkt daneben steht.
+        static string Only(RpMark mark, string text) =>
+            Show(HighlightSegmenter.WithoutMarkers(HighlightSegmenter.Actions(text), new HashSet<RpMark> { mark }));
+        Check.Equal("Ohne Zeichen: nur spitze", Only(RpMark.Angle, "<[winkt]>"), "+[winkt]");
+        Check.Equal("Ohne Zeichen: nur eckige", Only(RpMark.Square, "[<winkt>]"), "+<winkt>");
     }
 
     // "+" markiert hervorgehobene Teile, "-" normale.

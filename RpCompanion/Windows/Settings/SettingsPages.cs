@@ -335,7 +335,7 @@ public sealed class SettingsPages(
 
         using var card = ui.BeginCard(FontAwesomeIcon.UserFriends, L.CharactersHeading);
         var named = others.Where(character => character.Name.Length > 0).ToList();
-        if (named.Count > 0 && ui.Shows(L.TakeOverFrom, L.TakeOverFromHint))
+        if (named.Count > 0)
             DrawTakeOver(ui, named);
 
         if (named.Count < others.Count)
@@ -347,7 +347,7 @@ public sealed class SettingsPages(
         // Gibt es nur einen, muss man ihn nicht erst wählen.
         var chosen = characters.Find(character => character.ContentId == chosenCharacter)
             ?? (characters.Count == 1 ? characters[0] : null);
-        ui.Combo(
+        var visible = ui.Combo(
             L.TakeOverFrom,
             chosen is null ? L.ChooseCharacter : Name(chosen),
             characters.Select(character => (
@@ -355,6 +355,8 @@ public sealed class SettingsPages(
                 character == chosen,
                 (Action)(() => chosenCharacter = character.ContentId))),
             L.TakeOverFromHint);
+        if (!visible)
+            return;
 
         ui.PlaceButton();
 

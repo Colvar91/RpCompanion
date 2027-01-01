@@ -273,7 +273,6 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         mask.Enabled = configuration.HideNames;
         mask.Learn(entries);
-        ChatMessageRenderer.HiddenMarkers = configuration.HiddenMarkers;
         FrameTiming.Mark("Chat-Vorbereitung");
 
         var whispers = conversations.Open

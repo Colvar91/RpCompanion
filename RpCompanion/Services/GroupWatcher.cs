@@ -119,7 +119,7 @@ public sealed class GroupWatcher : IDisposable
         if (others.Count == 0 && crossRealm != null && crossRealm->IsInCrossRealmParty
             && crossRealm->LocalPlayerGroupIndex < crossRealm->GroupCount)
         {
-            var ownGroup = crossRealm->CrossRealmGroups[crossRealm->LocalPlayerGroupIndex];
+            ref var ownGroup = ref crossRealm->CrossRealmGroups[crossRealm->LocalPlayerGroupIndex];
             for (var i = 0; i < ownGroup.GroupMemberCount; i++)
             {
                 var id = ownGroup.GroupMembers[i].ContentId;

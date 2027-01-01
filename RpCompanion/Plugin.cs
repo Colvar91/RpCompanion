@@ -86,7 +86,7 @@ public sealed class Plugin : IDalamudPlugin
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.ForFirstStart();
         ApplyLanguage();
         configuration.EnsureTabs();
-        ChatColors.Chosen = configuration.Colors;
+        ShareAppearance();
         characterSettings = new CharacterSettingsStore(configuration);
         characterSettings.Switched += OnSettingsSwitched;
         characterSettings.Named += SaveConfiguration;
@@ -298,9 +298,19 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Wer lange nicht angemeldet war, kann noch Angaben aus einer früheren Version haben.
         configuration.EnsureTabs();
-        ChatColors.Chosen = configuration.Colors;
+        ShareAppearance();
         snooperWindow.IsOpen = configuration.SnooperOpen;
         SaveConfiguration();
+    }
+
+    /// <summary>
+    /// Farben und ausgeblendete RP-Zeichen gelten überall, wo Nachrichten stehen, auch in der
+    /// Vorschau der Einstellungen, wenn der Chat selbst gerade nicht zu sehen ist.
+    /// </summary>
+    private void ShareAppearance()
+    {
+        ChatColors.Chosen = configuration.Colors;
+        ChatMessageRenderer.HiddenMarkers = configuration.HiddenMarkers;
     }
 
     private void OnFrameworkUpdate(IFramework framework)

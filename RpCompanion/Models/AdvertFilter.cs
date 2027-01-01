@@ -116,7 +116,8 @@ public static partial class AdvertFilter
     [GeneratedRegex(@"[\s\-_*~=]+")]
     private static partial Regex Separators();
 
-    [GeneratedRegex("[0-9] ?(usd|eur|gbp|[$€£])|[$€£] ?[0-9]")]
+    // "3 Europeans" ist kein Preis, "3 euros" schon.
+    [GeneratedRegex("[0-9] ?(usd|eur(?!op)|gbp|[$€£])|[$€£] ?[0-9]")]
     private static partial Regex RealMoney();
 
     [GeneratedRegex("(?<![a-z])g[i1l]l(?![a-z])|g[o0]ld")]

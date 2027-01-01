@@ -17,7 +17,8 @@ public static class Dividers
     /// Hängt die Trennlinie an. Steht direkt davor (im Gruppenverlauf) schon eine, wird sie
     /// mit ihr eins, wenn sie kurz davor kam; dieselbe Linie zweimal hintereinander entfällt.
     /// </summary>
-    public static void Add(List<ChatEntry> entries, ChatEntry divider)
+    /// <returns>Falsch, wenn sie entfallen ist.</returns>
+    public static bool Add(List<ChatEntry> entries, ChatEntry divider)
     {
         for (var i = entries.Count - 1; i >= 0; i--)
         {
@@ -29,7 +30,7 @@ public static class Dividers
                 break;
 
             if (last.Text.Split(Separator).Contains(divider.Text))
-                return;
+                return false;
 
             if (divider.Time - last.LastTime <= JoinWindow)
             {
@@ -39,13 +40,14 @@ public static class Dividers
                     LastId = divider.LastId,
                     LastTime = divider.Time,
                 };
-                return;
+                return true;
             }
 
             break;
         }
 
         entries.Add(divider);
+        return true;
     }
 
     /// <summary>Namen aus den Spieldaten beginnen teils klein ("the Navel").</summary>

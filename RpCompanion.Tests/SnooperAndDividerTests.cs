@@ -106,14 +106,16 @@ public static class SnooperAndDividerTests
         Check.True("Trennlinie: als solche markiert", entries[1].IsDivider);
 
         // Neue Gruppe kurz danach: eine Linie.
-        Dividers.Add(entries, Dividers.Create(3, Start.AddSeconds(14), "Neue Gruppe"));
+        var joined = Dividers.Add(entries, Dividers.Create(3, Start.AddSeconds(14), "Neue Gruppe"));
         Check.Equal("Trennlinie: kurz danach vereint", entries.Count, 2);
+        Check.True("Trennlinie: vereinte kommt in die Textdatei", joined);
         Check.Equal("Trennlinie: vereinter Text", entries[1].Text, "Neuer Inhalt: Sastasha · Neue Gruppe");
 
         // Eine Systemmeldung dazwischen gehört nicht zum Gruppenverlauf.
         entries.Add(Entry(4, XivChatType.SystemMessage, "", null, "Die Prüfung beginnt.", 15));
-        Dividers.Add(entries, Dividers.Create(5, Start.AddSeconds(40), "Neue Gruppe"));
+        var repeated = Dividers.Add(entries, Dividers.Create(5, Start.AddSeconds(40), "Neue Gruppe"));
         Check.Equal("Trennlinie: dieselbe nicht zweimal", entries.Count, 3);
+        Check.True("Trennlinie: entfallene kommt auch nicht in die Textdatei", !repeated);
 
         Dividers.Add(entries, Dividers.Create(6, Start.AddSeconds(60), "Neuer Inhalt: Halatali"));
         Check.Equal("Trennlinie: später eine eigene", entries.Count, 4);
