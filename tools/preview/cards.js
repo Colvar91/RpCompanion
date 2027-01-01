@@ -13,7 +13,6 @@ const CARDS = {
   messenger: { size: TILE, build: messenger, title: "Tells like a messenger", text: "If you like, each conversation in its own window." },
   snooper: { size: TILE, build: snooper, title: "The snooper", text: "A window for what your target says and does." },
   range: { size: TILE, build: range, title: "Within earshot", text: "Only see chat from nearby, 2 to 50 yalms." },
-  people: { size: TILE, build: people, title: "Right-click a name", text: "Plate, block and report. Even from afar." },
   names: { size: TILE, build: hiddenNames, title: "Ready for screenshots", text: "One click gives everyone a stand-in name." },
   look: { size: TILE, build: look, title: "Feels like home", text: "Our night blue, or just like the game’s chat." },
   "button-install": { size: [150, 40], build: button("install", "Install", "main") },
@@ -381,7 +380,7 @@ function range(stage, tl, aside) {
   aside.style.color = "var(--gold)";
 }
 
-// --- Das Menü zu einem Namen ----------------------------------------------------------
+// --- Das Menü zu einem Namen, nur fürs Video -----------------------------------------
 
 /** Ein Abenteurerpass, frei gezeichnet. */
 function plate(box) {
@@ -404,35 +403,6 @@ const PERSON_MENU = `<div class="name">Nia Vale</div><div>Tell</div><div>Invite 
 const BLOCK_MENU = `<div>Add to blacklist</div><div>Add to mute list</div><div>Add to term filters</div>`;
 
 const FC_TALK = [["20:12", "Dex Rowe: Sold out, at last!"], ["20:14", "Nia Vale: Home again. Who wants soup?"], ["20:15", "Bo Berg: Save me a bowl!"]];
-
-function people(stage, tl) {
-  tl.duration = 10000;
-  tl.poster = 3600;
-  const lines = history(stage, ...FC_TALK.map(([time, text]) => line(time, text.replace(/^[^:]+/, '<span class="who">$&</span>'), "fc")));
-  const nia = tl.spot(lines.children[1].querySelector(".who"), 0);
-
-  // Ein Ausschnitt aus dem Menü, das ganze wäre höher als die Kachel.
-  const menu = el("div", "menu tight", `<div>Tell</div><div class="hover plates">Adventurer plate</div><div class="hover blocks">Block functions<em>›</em></div><div>Report</div>`);
-  const blocks = el("div", "menu tight", BLOCK_MENU), pass = plate([98, 76, 246, 140]);
-  menu.style.cssText = "left: 64px; top: 76px";
-  stage.append(menu, blocks, pass);
-  const entries = [menu.querySelector(".plates"), menu.querySelector(".blocks")];
-  const [mx, my] = tl.spot(entries[1], 0, 1, 0);
-  blocks.style.cssText = `left: ${mx + 8}px; top: ${my - 6}px; width: 146px`;
-  menu.style.opacity = blocks.style.opacity = pass.style.opacity = 0;
-
-  const hidden = { opacity: 0, transform: "translateX(-10px)" }, there = { opacity: 1, transform: "none" };
-  tl.show(menu, tap(stage, tl, nia, 700), 200);
-  const at = tap(stage, tl, tl.spot(entries[0], 0), 2200);
-  tl.hide(menu, at, 200).to(pass, at + 100, 420, hidden, there).hide(pass, 5000, 250)
-    .to(lines, at, 300, { opacity: 1 }, { opacity: .25 }).to(lines, 5000, 250, { opacity: .25 }, { opacity: 1 });
-  tl.show(menu, tap(stage, tl, nia, 5400), 200).to(blocks, 6600, 250, hidden, there);
-  tl.hide(menu, 9200, 250).hide(blocks, 9200, 250);
-  tl.each(time => {
-    entries[0].style.setProperty("--on", smooth((time - 1700) / 150) - smooth((time - 5100) / 150));
-    entries[1].style.setProperty("--on", smooth((time - 6350) / 150));
-  });
-}
 
 // --- Verborgene Namen ---------------------------------------------------------------
 
