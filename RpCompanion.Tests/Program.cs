@@ -24,6 +24,7 @@ FeedbackTests.Run();
 TabOverflowTests.Run();
 CharacterSettingsTests.Run();
 CompletionTests.Run();
+SpellingTests.Run();
 ChatFontsTests.Run();
 GameLookTests.Run();
 ChatRangeTests.Run();

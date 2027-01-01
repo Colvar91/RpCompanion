@@ -62,7 +62,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         HistoryPane history,
         ChatInputBar inputBar,
         NameMask mask,
-        CompletionData completionData,
+        InputCompletion editorCompletion,
         Func<bool> isLoggedIn,
         Func<bool> isInCutscene,
         Func<bool> isBusy,
@@ -88,7 +88,7 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         history.Overlay = DrawGrip;
         Editor = new EditorWindow(
             inputBar, () => configuration.UseWritingWindow, DrawConditions, areas,
-            completionData.CreateCompletion(() => configuration.ShowCommandHelp), fonts, titleFont, configuration.ChatLook);
+            editorCompletion, fonts, titleFont, configuration.ChatLook);
         history.WritesElsewhere = () => Editor.IsFocused;
 
         Size = new Vector2(520, 360);

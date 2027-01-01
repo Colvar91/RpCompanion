@@ -43,6 +43,8 @@
   commands are explained as you type. Names lead to the adventurer plate, invites, block functions and reports.
 - **Your style.** Night blue or the game's own look, a colour for every channel, easy-to-read fonts and separate settings
   for each character. A short setup helps on the first start.
+- **Dyslexia mode for German.** With the plugin set to German, misspelled words are underlined as you write, with
+  suggestions one click away. If you like, the chat uses the OpenDyslexic font.
 
 ## Installation
 

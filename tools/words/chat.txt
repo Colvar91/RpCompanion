@@ -1,0 +1,40 @@
+# Was Chats aus Eorzea außer den Wörtern des Dudens brauchen. Zeilen mit "#" sind Kommentare.
+# Ein "-" davor heißt: gilt als richtig, wird aber nie vorgeschlagen.
+
+# Umgangssprache
+-nen -nem -ner -nich -nix -ned -net -isses -ists -gibts -gehts -hats -wars -habs -wirds -machts -kanns -solls -gings
+-siehts -läufts -tuts -weils -obs -wenns -dus -ichs -wies -stimmts -reichts -passts -klappts -brauchts -musses -ham
+-hamse -haste -biste -kannste -willste -weißte -siehste -gehste -machste -musste -hättste -wärste -sollste -hörste
+-son -sone -sonen -nochn -ausm -aufm -vorm -hinterm -unterm -überm -übern -hintern -untern -mitm -beim -fürn -nen -ma -mal
+-wa -gell -gelle -woll -jau -jo -joa -jop -jup -jupp -jepp -yep -yup -nope -nö -nöö -nee -ne -nä -och -ach -ei -ohje -ojemine
+-naja -tja -tjoa -hm -hmm -hmmm -hmpf -mhm -mh -mm -mmh -ähm -äh -öhm -öh -uhm -eh -ehm -aha -oha -uff -puh -pff -pfft -psst -pst -tz -tzz
+-argh -arg -autsch -aua -igitt -iih -bäh -boah -wow -wuhu -juhu -yay -hui -huch -hoppla -ups -upsi -hihi -haha -hahaha
+-hehe -hehehe -höhö -kicher -knuff -knuddel -seufz -grins -zwinker -schnief -schluchz -gähn -räusper -hust -hüstel -schulterzuck
+-okay -ok -okey -okidoki -sorry -thx -danköö -bitteschön -dankeschön -moin -moinsen -servus -tschö -tschüssi -ciao -hi -hey -huhu -heya
+-jemandn -ihrs -ders -dies -drauf -dran -drin -drüber -drunter -drum -draus -dahinten -hierhin -raus -rein -rauf -runter -rüber -rum
+
+# Kürzel
+-rp -ooc -ic -icly -oocly -dm -gm -fc -ls -cwls -dps -hp -mp -tp -pvp -pve -lb -cd -cds -npc -npcs -NPCs -OOC -IC -afk -brb -omg -omfg -lol -rofl -lmao -xd -kp -ka
+-vllt -vlt -evtl -evt -bzw -usw -etc -zb -ggf -sog -inkl -bzgl -ca -nr -min -std -sek -mfg -lg -hdl -gn -gnacht -gm -bb -cu -np -ty -tyvm
+-btw -imo -imho -tbh -nvm -idk -gg -wp -gl -hf -wtf -ffs -asap -faq -dc -wip -tba -ad -ads -aoe -dot -dots -hot -hots -gcd -ui -ping -lag -lags
+
+# Aus dem Spiel
+Eorzea Eorzeaner Eorzeanerin Eorzeanern eorzeisch eorzeische eorzeischen eorzeischer Hydaelyn Zodiark Aldenard Vylbrand Othard Ilsabard Norvrandt Tural
+Limsa Lominsa Lominsaner Lominsanerin Lominsanern Gridania Gridanier Gridanierin Ul'dah Ul'daher Ul'daherin Ishgard Ishgarder Ishgarderin Ishgardern
+Ala Mhigo Mhigo Mhiganer Doma Domaner Domanerin Kugane Hingashi Sharlayan Sharlayaner Alt-Sharlayan Thavnair Radz-at-Han Garlemald Garlear Garlearin
+garleisch garleische garleischen Tuliyollal Mor Dhona Thanalan Noscea Coerthas Dravania Gyr Abania Abalathia Yanxia Ilmheg Kholusia Lakeland Eulmore Crystarium
+Idyllshire Mord Souq Revenant Mist Empyreum Shirogane Lavendelbeete Kelchkuppe Dorf Nebelstadt Finkensmaragd Küstenstaat Treibsand Goldsaucer Saucer
+Hyuran Hyuraner Hyuranerin Hyur Miqo'te Miqote Miqo Lalafell Lalafells Lala Elezen Roegadyn Au Ra Raen Xaela Viera Hrothgar Mamool Ja Sylphe Sylphen Ixal Kobold Kobolde
+Amalj'aa Sahagin Sahuagin Moogle Moogles Mogry Mogrys Chocobo Chocobos Chocobostall Kaktor Kaktoren Morbol Morbole Tomberry Bomber Ifrit Garuda Titan Leviathan Ramuh Shiva Bahamut Odin Phönix
+Primae Primus Ascian Ascians Äther Äthers ätherisch ätherische ätherischen Ätheryt Ätheryten Ätherytkristall Ätherstrom Linkperle Linkperlen Linkschale Linkmuschel Gil Gils
+Allag allagisch allagische allagischen Maelstrom Legion Flammen Grandcompagnie Staatsgesellschaft Freie Gesellschaft Gehilfe Gehilfen Gehilfin Inhaltssuche Gruppensuche
+Dunkelritter Revolverheld Weißmagier Schwarzmagier Rotmagier Blaumagier Barde Bardin Dragoon Maschinist Maschinistin Samurai Schnitter Schnitterin Astrologe Astrologin Gelehrter Gelehrte
+Weiser Hermetiker Hermetikerin Faustkämpfer Thaumaturg Thaumaturgin Druide Druidin Waldläufer Waldläuferin Marodeur Marodeurin Gladiator Pikenier Viper Piktomant Piktomantin Beschwörer Beschwörerin
+Gerber Gerberin Grobschmied Plattner Goldschmied Weber Alchemist Alchemistin Gourmet Minenarbeiter Gärtner Fischer Zimmerer
+Seelenkristall Seelenkristalle Kristallturm Warrior Lichtkrieger Kriegerin Thancred Y'shtola Alphinaud Alisaie Urianger Estinien Aymeric Tataru Krile G'raha Tia Emet-Selch Haurchefant Minfilia Merlwyb Raubahn Nanamo Kan-E-Senna Cid Nero Zenos Lyse Hien Yugiri Wuk Lamat Sphene Erenville Fandaniel Venat
+Instanz Instanzen Inis Ini Dungeon Dungeons Raid Raids Raidboss Trial Trials Loot Mount Mounts Minion Minions Housing Glamour Emote Emotes Gpose Makro Makros Plugin Plugins Addon Addons Discord Twitch YouTube Stream Streams Server Datenzentrum
+Roleplay Roleplayer Rollenspiel Rollenspiele Rollenspieler Rollenspielerin Rollenspielern RPler RPlerin RPlern Charakterbogen Tank Tanks Healer Heiler Heilerin Support Carry Farming Grind Crafter Gatherer Savage Ultimate Buff Buffs Debuff Debuffs Patch Patches Update Updates Event Events Venue Venues Level Levels Quest Quests Skill Skills Skin Skins Account Accounts Bug Bugs Chat Chats Link Links Online offline online Lalas Katzenohren
+vielsagend vielsagende vielsagenden vielsagender vielsagendes vielsagendem Karfunkel Karfunkelchen Drachentöter Drachentöterin Spitzohr Spitzohren Langohr Langohren Taverne Tavernen Schankraum Schankräume Schankmaid Wirtsstube Magd Mägde Met Metkrug Humpen Gambeson Kettenhemd Dolche Söldnerin Söldnerinnen Abenteurergilde Gilde Gilden Gildenhaus Coeurl Coeurls Messenger Snooper Chatfenster Kampflog Relog Login Logout Zwischensequenz Questreihe
+einloggen einloggt eingeloggt einlogge ausloggen ausloggt ausgeloggt auslogge umloggen umloggt umgeloggt umlogge logge loggen loggt geloggt
+scrollen scrollt gescrollt scrolle hochscrollen hochgescrollt runterscrollen klicken klickt geklickt anklicken whispern geflüstert
+leveln gelevelt levelt crafte craften craftet gecraftet farme farmen farmt gefarmt queue queuen streame streamen streamt gestreamt poste posten postet gepostet pinge pingen pingt gepingt tanke tanken heale healen healt geheilt porte porten portet geportet

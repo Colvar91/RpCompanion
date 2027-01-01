@@ -162,7 +162,7 @@ public static class ChatFontsTests
             var file = new FontFile(File.ReadAllBytes(path));
             Check.True(
                 $"{font}: Kleinbuchstaben und Zeile plausibel",
-                file.LowercaseHeight is > 0.4f and < 0.6f && file.LineHeight is > 1f and < 1.6f);
+                file.LowercaseHeight is > 0.4f and < 0.6f && file.LineHeight is > 1f and < 1.9f);
             Check.Equal(
                 $"{font}: hat, was Deutsch und Französisch brauchen",
                 string.Concat("AZaz09ÄÖÜäöüßàâçéèêëîïôùûœŒ«»„“”‚‘’–—…!?*()".Where(c => !file.Characters.Contains(c))),
@@ -183,6 +183,14 @@ public static class ChatFontsTests
 
         // Wie in der Datei: ō fehlt Atkinson, die übrigen haben es.
         FontFile Read(ChatFont font) => new(File.ReadAllBytes(paths[font]));
+        Check.Equal(
+            "Schriftdateien: Bereiche ohne ein Zeichen zu viel", "97 99 101 101 8221 8221 0",
+            string.Join(" ", ChatFonts.ExactRanges("e”cab")));
+        Check.Equal("Schriftdateien: keine Zeichen", "0", string.Join(" ", ChatFonts.ExactRanges([])));
+        Check.True(
+            "Schriftdateien: „ kommt bei OpenDyslexic aus Noto Sans",
+            ChatFonts.IsFlawed(ChatFont.OpenDyslexic, '„') && !ChatFonts.IsFlawed(ChatFont.OpenDyslexic, '“')
+            && !ChatFonts.IsFlawed(ChatFont.Gelasio, '„'));
         Check.True("Schriftdateien: fehlende Zeichen erkannt", !Read(ChatFont.AtkinsonHyperlegible).Characters.Contains('ō'));
         Check.True("Schriftdateien: vorhandene auch", Read(ChatFont.Gelasio).Characters.Contains('ō'));
         Check.Equal("Schriftdateien: Zeilenhöhe", MathF.Round(Read(ChatFont.FiraSans).LineHeight, 3), 1.2f);

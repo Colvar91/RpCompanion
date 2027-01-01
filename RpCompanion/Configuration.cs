@@ -36,6 +36,30 @@ public sealed class Configuration : IPluginConfiguration
     [SharedByCharacters]
     public bool SetupPending { get; set; }
 
+    /// <summary>
+    /// Der Legasthenie-Modus. Ihn gibt es nur auf Deutsch, siehe <see cref="UsesDyslexiaMode"/>.
+    /// Er gilt dem Menschen und nicht der Figur, deshalb für alle Charaktere.
+    /// </summary>
+    [SharedByCharacters]
+    public bool DyslexiaMode { get; set; }
+
+    /// <summary>Im Legasthenie-Modus: falsch Geschriebenes unterstreichen und verbessern.</summary>
+    [SharedByCharacters]
+    public bool SpellingHelp { get; set; } = true;
+
+    /// <summary>Im Legasthenie-Modus: die Schrift OpenDyslexic mit mehr Abstand.</summary>
+    [SharedByCharacters]
+    public bool EasyReading { get; set; } = true;
+
+    /// <summary>Wörter, die die Rechtschreibhilfe als richtig gelten lässt, mit Komma getrennt.</summary>
+    [SharedByCharacters]
+    public string OwnWords { get; set; } = string.Empty;
+
+    /// <summary>Ob der Modus gerade wirkt. In einer anderen Sprache ruht er und merkt sich seine Schalter.</summary>
+    public bool UsesDyslexiaMode() => DyslexiaMode && L.Current == UiLanguage.German;
+
+    public bool ChecksSpelling() => UsesDyslexiaMode() && SpellingHelp;
+
     public bool ShowTimestamps { get; set; } = true;
 
     /// <summary>Alle Namen durch Decknamen ersetzen, auch den eigenen, etwa für Screenshots.</summary>
@@ -101,7 +125,10 @@ public sealed class Configuration : IPluginConfiguration
     /// Methode, damit sie nicht mitgespeichert wird.
     /// </summary>
     public ChatFont ChosenFont() =>
-        Font is { } font && Enum.IsDefined(font) ? font : SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud;
+        Font is { } font && font != ChatFont.OpenDyslexic && Enum.IsDefined(font) ? font : SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud;
+
+    /// <summary>Womit der Chat gerade zu sehen ist: Der Legasthenie-Modus geht vor.</summary>
+    public ChatFont ShownFont() => UsesDyslexiaMode() && EasyReading ? ChatFont.OpenDyslexic : ChosenFont();
 
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;

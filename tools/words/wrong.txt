@@ -1,0 +1,35 @@
+# Was die Rechtschreibhilfe immer unterstreicht. Mit "=" steht dahinter, was gemeint ist,
+# ein "_" darin ist ein Leerzeichen.
+
+# Wird gern zusammen- oder mit dem falschen "wieder" geschrieben.
+garnicht=gar_nicht garnichts=gar_nichts garkein=gar_kein garkeine=gar_keine garkeinen=gar_keinen garkeiner=gar_keiner
+immernoch=immer_noch nochnicht=noch_nicht nochnie=noch_nie nochwas=noch_was nochimmer=noch_immer vorallem=vor_allem
+aufjedenfall=auf_jeden_Fall aufkeinenfall=auf_keinen_Fall aufgarkeinenfall=auf_gar_keinen_Fall aufeinmal=auf_einmal
+ausversehen=aus_Versehen zuende=zu_Ende desweiteren=des_Weiteren zumindestens=zumindest zuviel=zu_viel zuviele=zu_viele
+zuwenig=zu_wenig inordnung=in_Ordnung zumbeispiel=zum_Beispiel unteranderem=unter_anderem wiegesagt=wie_gesagt
+wiederspiegeln=widerspiegeln wiederspiegelt=widerspiegelt wiedersprechen=widersprechen wiederspricht=widerspricht
+wiederspruch=Widerspruch wiederstand=Widerstand wiederlich=widerlich wiederstehen=widerstehen wiederwillig=widerwillig
+wiederwillen=Widerwillen wiederrum=wiederum vorraus=voraus vorraussetzung=Voraussetzung vorraussichtlich=voraussichtlich
+standart=Standard standarts=Standards uhrlaub=Urlaub gefahrdung=Gefährdung ebend=eben
+
+# Steht im Duden, ist in einem Chat aber fast immer ein anderes Wort mit Fehler.
+weis=weiß hatt=hat must=musst Must=Musst Dan=Dann Fon=Von Hunt=Hund Hauß=Haus Grose=Große Herlich=Herrlich
+muste=musste musten=mussten mustest=musstest wuste=wusste währe=wäre währen=wären währ=wär währst=wärst
+bischen=bisschen stet=steht sied=sieht freund=Freund fuhrt=führt lehr=leer vergas=vergaß verwand=verwandt spas=Spaß wirt=wird
+läst=lässt hei=hey mahl=mal wellt=Welt dan=dann grose=große Groses=Großes Grosen=Großen hunt=Hund fon=von har=Haar hauß=Haus leit=leid wist=wisst
+seihn bischt hascht wäg Wurte Wurten Beie Meien Tein wöllen wöllt wöllte wöllten wölltest wölltet wölle phater Kuten Kute bruter drahn liekt
+liekst lieke Lieken Hollen miet hieher tagg gär dreie beeide läng jobb länd seihte seihten seiht seih seihst Geest gedächt tuscht blutt
+Plätz plätz aalten Lauffen kümpel Jetes gebrächt reest Brinke Pis zweie dorrt jähr jähre jähren weid Waken pett petten gaum wiedersähen
+fernsähen nachsähen zusähen erwahrtet erwahrte erwahrten erwahrtest Phallen luvt lüft Hool märk märkt märke märken märkst gemärkt Beginen
+Karde karde gebähten gebähte bähten bähte bähenden feint feinte feiend feiende teutsche teutschen teutscher Solen wehrend beiten Laten
+Rüfe Rüfen kahmen Kahm kahmst Kleien bekant bekante bekanten nähn Sönne sönne Saubär halltet dangen verdangen bedangen Fanten Fant Vleisch
+Taxie Fasen fasen anfasen angefast gefast clubb gewallt Hunte käste Lekt Lekte Raisen teest Lössen Lößen spanende spanend kieste kiesten
+Mondtag Beden haarte haarten haart stad fier fierte fierten fierst Käufen Genomen gemeind rott stucke Neer garte Eiß Eißen Renen Rif Raden
+liehest Stroom Sterke Housse häutige häutigen Kapittel Kapitäl Stek forteil forteile baket gehle Teins Bien Alls Bey dun sonnst Kab
+Gefällen Munt Kaput Platts wehsten wehst wehste barrt Kannada ticcet anlas gemallt Gattes lackst Schapfe geltes frohst preit Mohre
+vorhatt gespant Gerant gerännt Stuhr husstet hussten huschtet mall dang offnen offne rahn Trum Zahne Komplet Traumen raumen loschen Storen
+Sturzen Anwalte vorwurfe genant hangt nähmt wänd muhe hohlst gestallt fitt schrag enthalt fliest merz wennde maller Past Wunsche hangen
+Traume langst Gaste gaste Arzte Hutte Suden Marchen Gerausche höfflich Mutze Vorrate einfallt Arsche Hute Kaffe Tranen Votze Packet packet
+Muter Schilt schilt Walt Wasa Bluhme Farad Sone Gelt Want Fux gluck klaub Ales Lase Mahls Blatte blatte Hinden Forth verwanden
+Radschläge Engelin Krankenwägen Wohnwägen fotographieren versägt versägen entfuhrt Dränen Rätzel überlas Gewinst gebackt
+Erzte erzte Mieschen Pärken Schlapfen wirrst Ersätzen

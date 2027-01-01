@@ -53,9 +53,9 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
         var scale = ImGuiHelpers.GlobalScale;
         var look = configuration.ChatLook();
         var now = ImGui.GetTime();
-        if (shown != (look, configuration.ChosenFont()))
+        if (shown != (look, configuration.ShownFont()))
         {
-            shown = (look, configuration.ChosenFont());
+            shown = (look, configuration.ShownFont());
             shownSince = now;
         }
 

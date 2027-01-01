@@ -191,7 +191,8 @@ public sealed class SettingsPages(
                     save();
                 }
 
-                ui.Note(L.FontHint(chosen), FontAwesomeIcon.InfoCircle);
+                ui.Note(
+                    configuration.ShownFont() == chosen ? L.FontHint(chosen) : L.FontFromDyslexiaMode, FontAwesomeIcon.InfoCircle);
             }
 
             ui.Note(L.FontSizeHint);
@@ -274,6 +275,7 @@ public sealed class SettingsPages(
     public void DrawGeneral(SettingsUi ui)
     {
         DrawLanguage(ui);
+        DrawDyslexia(ui);
 
         using (ui.BeginCard(FontAwesomeIcon.History, L.HistoryHeading))
         {
@@ -299,6 +301,27 @@ public sealed class SettingsPages(
             if (ui.Shows(L.SetupAgain, L.SetupAgainHint) && ui.Link(L.SetupAgain, L.SetupAgainHint))
                 OpenSetup();
         }
+    }
+
+    /// <summary>Gleich unter der Sprache, weil es ihn nur auf Deutsch gibt.</summary>
+    private void DrawDyslexia(SettingsUi ui)
+    {
+        if (L.Current != UiLanguage.German)
+            return;
+
+        using var card = ui.BeginCard(FontAwesomeIcon.BookReader, L.DyslexiaHeading);
+        ui.Toggle(L.DyslexiaMode, configuration.DyslexiaMode, v => configuration.DyslexiaMode = v, L.DyslexiaModeHint);
+
+        using var more = ui.BeginReveal("dyslexia", configuration.DyslexiaMode);
+        if (!more.Visible)
+            return;
+
+        ui.Toggle(L.SpellingHelp, configuration.SpellingHelp, v => configuration.SpellingHelp = v, L.SpellingHelpHint);
+        ui.Toggle(L.EasyReading, configuration.EasyReading, v => configuration.EasyReading = v, L.EasyReadingHint);
+
+        using var words = ui.BeginReveal("words", configuration.SpellingHelp);
+        if (words.Visible)
+            ui.TextField(L.OwnWords, configuration.OwnWords, 4000, v => configuration.OwnWords = v, L.OwnWordsHint);
     }
 
     public void DrawLanguage(SettingsUi ui)

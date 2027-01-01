@@ -37,8 +37,8 @@ public sealed class CompletionData(
     });
 
     /// <summary>Jedes Eingabefeld braucht seine eigene Ergänzung.</summary>
-    public InputCompletion CreateCompletion(Func<bool> showCommands) =>
-        new(() => phrases, FindCommands, ExplainCommand, showCommands);
+    public InputCompletion CreateCompletion(Func<bool> showCommands, Func<SpellChecker?> spelling) =>
+        new(() => phrases, FindCommands, ExplainCommand, showCommands, spelling);
 
     private IReadOnlyList<Suggestion> FindCommands(string prefix) =>
         [.. AllCommands().Find(prefix, InputCompletion.Limit).Select(match => Describe(match.Entry, match.Name))];

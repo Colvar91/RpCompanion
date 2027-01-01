@@ -226,7 +226,8 @@ public static class CharacterSettingsTests
         string[] shared =
         [
             nameof(Configuration.Characters), nameof(Configuration.ActiveCharacter), nameof(Configuration.Language),
-            nameof(Configuration.SetupPending),
+            nameof(Configuration.SetupPending), nameof(Configuration.DyslexiaMode), nameof(Configuration.SpellingHelp),
+            nameof(Configuration.EasyReading), nameof(Configuration.OwnWords),
         ];
         var expected = typeof(Configuration).GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Select(property => property.Name).Except(shared).Order();

@@ -29,6 +29,7 @@ public sealed class EditorWindow : FramedWindow
     private readonly ChatScreenAreas areas;
     private readonly InputCompletion completion;
     private readonly SuggestionKeys suggestionKeys;
+    private readonly SpellMarks spellMarks;
     private readonly ChatFonts fonts;
     private readonly Func<Look> look;
 
@@ -62,6 +63,7 @@ public sealed class EditorWindow : FramedWindow
         this.areas = areas;
         this.completion = completion;
         suggestionKeys = new SuggestionKeys(completion);
+        spellMarks = new SpellMarks(completion);
         this.fonts = fonts;
         this.look = look;
 
@@ -373,6 +375,7 @@ public sealed class EditorWindow : FramedWindow
         var origin = clipMin + padding - new Vector2(scrolledX, ImGui.GetScrollY());
         var lineHeight = ImGui.GetTextLineHeight();
         var lines = wrapped.Split('\n');
+        var misspelled = spellMarks.Find(inputBar.Draft, active ? caret : null, caretMovedAt);
         var lineStart = 0;
 
         for (var number = 0; number < lines.Length; number++)
@@ -385,6 +388,8 @@ public sealed class EditorWindow : FramedWindow
             {
                 InputTextPainter.DrawLine(
                     position, line, lineStart, segments, normal, highlighted, clipMin, clipMax);
+
+                spellMarks.DrawLine(position, line, lineStart, misspelled, active, clipMin, clipMax);
 
                 if (active && caret >= lineStart && caret <= lineStart + line.Length)
                     InputTextPainter.DrawCaret(position, line, caret - lineStart, normal, caretMovedAt);

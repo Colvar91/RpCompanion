@@ -28,12 +28,19 @@ public static class SuggestionList
 
         // Strg+Tab wechselt den Chat-Tab.
         var io = ImGui.GetIO();
-        if (tab ? io.KeyCtrl || io.KeyAlt : !completion.HasAccepted && !HasPhrase(data))
+        if (tab ? io.KeyCtrl || io.KeyAlt : !completion.HasAccepted && !completion.HasRequest && !HasPhrase(data))
             return;
 
         // Das große Feld bricht mit Zeilenwechseln um, im Entwurf sind es Leerzeichen.
         var text = Encoding.UTF8.GetString(data.BufTextSpan).Replace('\n', ' ');
         var caret = Encoding.UTF8.GetCharCount(data.BufTextSpan[..data.CursorPos]);
+        if (!tab && completion.TakeRequest() is { } clicked && clicked <= text.Length)
+        {
+            SetCaret(data, Encoding.UTF8.GetByteCount(text.AsSpan(0, clicked)));
+            completion.Step(text, clicked, 1);
+            return;
+        }
+
         if (io.KeyCtrl && (ImGui.IsKeyPressed(ImGuiKey.Z) || ImGui.IsKeyPressed(ImGuiKey.Y)))
             completion.Undone = text;
 

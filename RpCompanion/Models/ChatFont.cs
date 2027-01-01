@@ -17,4 +17,7 @@ public enum ChatFont
 
     /// <summary>Mit Serifen, wie in einem Buch.</summary>
     Gelasio = 7,
+
+    /// <summary>Für Menschen mit Legasthenie; kommt nur mit dem Legasthenie-Modus, nicht zur Auswahl.</summary>
+    OpenDyslexic = 8,
 }

@@ -70,6 +70,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly WindowTitleFont titleFont;
 
     private readonly NameMask nameMask;
+    private readonly Spelling spelling;
     private readonly CharacterSettingsStore characterSettings;
 
     // Aus dem Framework-Update; die Einstellungen wechseln erst vor dem nächsten Zeichnen, damit
@@ -104,6 +105,10 @@ public sealed class Plugin : IDalamudPlugin
 
         var completionData = new CompletionData(DataManager, CommandManager, TextEvaluator, Log);
         completionData.Preload();
+        spelling = new Spelling(
+            configuration, SaveConfiguration, Path.Combine(PluginInterface.AssemblyLocation.DirectoryName!, "words", "deutsch.bin"),
+            () => completionData.Phrases, () => nameMask?.OwnName, Log);
+        chatLog.Received += spelling.Hear;
         chatSender = new ChatSender(
             Framework, ClientState, Log, () => completionData.Phrases,
             () => configuration.ContinuationMark, () => configuration.PartPauseSeconds);
@@ -115,7 +120,7 @@ public sealed class Plugin : IDalamudPlugin
             DataManager,
             Log,
             fontFiles,
-            configuration.ChosenFont,
+            configuration.ShownFont,
             () => configuration.Tabs.Select(tab => tab.FontSize));
 
         // Nur wo auch der Chat zu sehen ist.
@@ -168,8 +173,10 @@ public sealed class Plugin : IDalamudPlugin
         {
             InWhisperWindow = inWhisperWindow,
         };
+        InputCompletion NewCompletion() =>
+            completionData.CreateCompletion(() => configuration.ShowCommandHelp, () => spelling.Checker);
         ChatInputBar NewInput(bool inWhisperWindow) => new(
-            chatSender, SaveConfiguration, completionData.CreateCompletion(() => configuration.ShowCommandHelp), written)
+            chatSender, SaveConfiguration, NewCompletion(), written)
         {
             DisplayName = nameMask.Name,
             InWhisperWindow = inWhisperWindow,
@@ -182,7 +189,7 @@ public sealed class Plugin : IDalamudPlugin
         var chatInput = NewInput(inWhisperWindow: false);
         chatWindow = new ChatWindow(
             chatLog, configuration, SaveConfiguration, settings, fonts, titleFont,
-            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, completionData, () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
+            NewHistory(chatInput, inWhisperWindow: false), chatInput, nameMask, NewCompletion(), () => ClientState.IsLoggedIn, IsInCutscene, IsBusy, chatAreas, rangeControls)
         {
             // Ohne Fenster säße man ohne Chat da; schließen geht über das Menü und /rpchat.
             IsOpen = true,
@@ -262,6 +269,7 @@ public sealed class Plugin : IDalamudPlugin
         // Zuerst den Original-Chat zurückholen.
         nativeChat.Dispose();
         windowSystem.RemoveAllWindows();
+        chatLog.Received -= spelling.Hear;
         chatLog.Received -= chatSender.OnReceived;
         chatSender.Dispose();
         fonts.Dispose();
@@ -304,6 +312,7 @@ public sealed class Plugin : IDalamudPlugin
         chatSender.Reset();
         chatLog.Clear();
         personIds.Clear();
+        spelling.Clear();
         // Zuerst die Fenster, sonst reichten sie ihre Entwürfe an den Chat weiter.
         whisperWindows.Reset();
         chatWindow.ResetSession();
@@ -347,6 +356,8 @@ public sealed class Plugin : IDalamudPlugin
         try
         {
             sessionKeeper.Restore(session);
+            foreach (var entry in session.Entries)
+                spelling.Hear(entry);
             Log.Debug($"{session.Entries.Count} Nachrichten von vor dem Update sind wieder da.");
         }
         catch (Exception ex)

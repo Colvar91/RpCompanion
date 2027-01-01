@@ -16,6 +16,7 @@ public sealed class FontFiles(string folder)
         ChatFont.FiraSans => "FiraSans-Regular.ttf",
         ChatFont.RobotoCondensed => "RobotoCondensed-Regular.ttf",
         ChatFont.Gelasio => "Gelasio-Regular.ttf",
+        ChatFont.OpenDyslexic => "OpenDyslexic-Regular.otf",
         _ => null,
     };
 }

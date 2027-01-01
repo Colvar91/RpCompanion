@@ -40,6 +40,7 @@ public sealed class ChatInputBar(
     private bool overflows;
 
     private readonly SuggestionKeys suggestionKeys = new(completion);
+    private readonly SpellMarks spellMarks = new(completion);
 
     // Nach einem Klick in die Liste ist das Feld kurz verlassen; so viele Bilder bleibt sie offen.
     private int keepSuggestions;
@@ -843,6 +844,8 @@ public sealed class ChatInputBar(
         var highlighted = ImGui.GetColorU32(isEmote ? ChatColors.Speech : ChatColors.Emote);
 
         InputTextPainter.DrawLine(textOrigin, input, 0, segments, normal, highlighted, frameMin, frameMax);
+        spellMarks.DrawLine(
+            textOrigin, input, 0, spellMarks.Find(input, active ? caret : null, caretMovedAt), active, frameMin, frameMax);
 
         if (active)
         {

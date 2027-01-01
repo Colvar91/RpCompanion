@@ -450,6 +450,36 @@ public static class L
         "Flèches : choisir, Entrée : ouvrir, Échap : retour",
         "矢印キー：選択、Enter：開く、Esc：戻る");
 
+    // Der Legasthenie-Modus. Ihn gibt es nur, wenn das Plugin Deutsch spricht, deshalb nur auf Deutsch.
+
+    public static string DyslexiaHeading => "Lesen und Schreiben";
+
+    public static string DyslexiaMode => "Legasthenie-Modus";
+
+    public static string DyslexiaModeHint =>
+        "Gilt für alle deine Charaktere. Es gibt ihn nur, wenn das Plugin auf Deutsch ist.";
+
+    public static string SpellingHelp => "Rechtschreibhilfe";
+
+    public static string SpellingHelpHint =>
+        "Unterstreicht beim Schreiben, was falsch aussieht. Tab oder ein Rechtsklick auf das Wort zeigt, was du gemeint haben könntest.";
+
+    public static string EasyReading => "Leichter lesen";
+
+    public static string EasyReadingHint =>
+        "Zeigt den Chat in der Schrift OpenDyslexic, etwas größer und mit mehr Platz zwischen Buchstaben und Zeilen.";
+
+    public static string OwnWords => "Eigene Wörter";
+
+    public static string OwnWordsHint => "Gelten immer als richtig. Trenne sie mit Komma.";
+
+    public static string LearnWord(string word) => $"„{word}“ stimmt so";
+
+    public static string SpellingTooltip => "Tab oder Rechtsklick zeigt Vorschläge.";
+
+    public static string FontFromDyslexiaMode =>
+        "Gerade zeigt der Legasthenie-Modus den Chat in OpenDyslexic. Deine Auswahl gilt wieder, wenn du dort „Leichter lesen“ ausschaltest.";
+
     // Menü zu Namen, Links und Nachrichten
     public static string TellNotToSelf => T(
         "Flüstern (nicht an dich selbst)", "Tell (not to yourself)",
@@ -819,6 +849,7 @@ public static class L
         ChatFont.FiraSans => "Fira Sans",
         ChatFont.RobotoCondensed => "Roboto Condensed",
         ChatFont.Gelasio => "Gelasio",
+        ChatFont.OpenDyslexic => "OpenDyslexic",
         _ => "Noto Sans",
     };
 

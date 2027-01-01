@@ -1,3 +1,5 @@
+using RpCompanion.Localization;
+
 namespace RpCompanion.Models;
 
 /// <param name="Insert">Was im Text landet.</param>
@@ -11,6 +13,12 @@ public sealed record Suggestion(string Insert, string Label, string Summary, str
 
     /// <summary>Die Kategorie, die der Eintrag öffnet, sonst null.</summary>
     public PhraseCategory? Category { get; init; }
+
+    /// <summary>Die Änderung, wenn sie nicht das angefangene Wort betrifft, sondern ein falsch geschriebenes.</summary>
+    public TextEdit? Correction { get; init; }
+
+    /// <summary>Das Wort, das sich die Rechtschreibhilfe als richtig merken soll, sonst null.</summary>
+    public string? Learn { get; init; }
 }
 
 /// <summary>Ersetzt einen Abschnitt des Textes; der Cursor steht danach hinter dem Eingefügten.</summary>
@@ -22,10 +30,12 @@ public readonly record struct TextEdit(int Start, int Length, string Text)
 }
 
 /// <summary>
-/// Ergänzt beim Schreiben Befehle und übersetzbare Begriffe.
+/// Ergänzt beim Schreiben Befehle und übersetzbare Begriffe und verbessert falsch Geschriebenes.
 ///
 /// Begriffe wie im Spiel: Tab öffnet die Liste zum angefangenen Wort oder, ohne Wort, alle
 /// Kategorien. Der Text ändert sich erst, wenn etwas übernommen wird; Weitertippen grenzt ein.
+///
+/// Ist die Rechtschreibhilfe an und das Wort unbekannt, stehen darüber die Verbesserungen.
 ///
 /// Befehle erscheinen von selbst. Tab setzt den ersten ein und geht danach reihum weiter, am
 /// Ende wieder zum Getippten. Pfeiltasten und Enter behalten hier ihre Bedeutung im Chat.
@@ -34,8 +44,11 @@ public sealed class InputCompletion(
     Func<PhraseBook> phrases,
     Func<string, IReadOnlyList<Suggestion>> findCommands,
     Func<string, Suggestion?> explainCommand,
-    Func<bool> showCommands)
+    Func<bool> showCommands,
+    Func<SpellChecker?>? spelling = null)
 {
+    private const int MaxCorrections = 5;
+
     /// <summary>So viele Treffer zeigt eine Suche höchstens.</summary>
     public const int Limit = 60;
 
@@ -58,6 +71,10 @@ public sealed class InputCompletion(
     private bool browsing;
     private PhraseCategory? category;
     private (string Text, TextEdit Edit)? accepted;
+    private int? requested;
+
+    /// <summary>Die Rechtschreibhilfe; null, wenn sie aus ist.</summary>
+    public SpellChecker? Spelling => spelling?.Invoke();
 
     public IReadOnlyList<Suggestion> Items { get; private set; } = [];
 
@@ -113,8 +130,29 @@ public sealed class InputCompletion(
         spot = null;
         category = null;
         accepted = null;
+        requested = null;
         SetItems([], selected: -1);
         Explained = null;
+    }
+
+    /// <summary>
+    /// Ein Rechtsklick auf ein unterstrichenes Wort: Der Cursor soll dahinter, dann öffnet sich
+    /// die Liste. Das Textfeld holt sich die Stelle mit <see cref="TakeRequest"/>.
+    /// </summary>
+    public void RequestAt(UnknownWord word)
+    {
+        Close();
+        requested = word.End;
+    }
+
+    public bool HasRequest => requested is not null;
+
+    /// <summary>Liefert einmalig, wohin der Cursor nach <see cref="RequestAt"/> soll.</summary>
+    public int? TakeRequest()
+    {
+        var taken = requested;
+        requested = null;
+        return taken;
     }
 
     /// <summary>Tab (1) oder Umschalt+Tab (-1).</summary>
@@ -141,6 +179,7 @@ public sealed class InputCompletion(
         if (!IsInCommand(text, caret))
         {
             OpenPhrases(text, caret);
+            AddCorrections(text, caret);
             return null;
         }
 
@@ -157,7 +196,7 @@ public sealed class InputCompletion(
     public void Move(int direction)
     {
         if (ChoosesPhrase && Items.Count > 0)
-            Select((Selected + direction + Items.Count) % Items.Count);
+            Select(Selected < 0 && direction < 0 ? Items.Count - 1 : (Selected + direction + Items.Count) % Items.Count);
     }
 
     /// <summary>Bild runter (1) oder hoch (-1).</summary>
@@ -171,7 +210,7 @@ public sealed class InputCompletion(
     public void Scroll(int rows)
     {
         First = Math.Clamp(First + rows, 0, Math.Max(0, Items.Count - MaxRows));
-        if (ChoosesPhrase)
+        if (ChoosesPhrase && Selected >= 0)
             Selected = Math.Clamp(Selected, First, Math.Min(First + MaxRows, Items.Count) - 1);
     }
 
@@ -181,8 +220,11 @@ public sealed class InputCompletion(
     /// </summary>
     public void Accept()
     {
+        // Ohne Verbesserung ist nichts gewählt; dann geht nur die Liste zu.
         var text = spot?.Text;
-        if (Choose(Selected) is { } edit)
+        if (Selected < 0)
+            Close();
+        else if (Choose(Selected) is { } edit)
             accepted = (text!, edit);
     }
 
@@ -276,6 +318,50 @@ public sealed class InputCompletion(
         ShowCategories(null);
     }
 
+    /// <summary>Stellt die Verbesserungen für das Wort am Cursor an den Anfang der Liste.</summary>
+    private void AddCorrections(string text, int caret)
+    {
+        if (Spelling is not { } checker || FindMistake(checker, text, caret) is not { } word)
+            return;
+
+        var wrong = text.Substring(word.Start, word.Length);
+        var end = Math.Max(word.End, caret);
+        List<Suggestion> items =
+        [
+            .. checker.Suggest(wrong, MaxCorrections).Select(right => new Suggestion(right, right, string.Empty)
+            {
+                Correction = new TextEdit(word.Start, end - word.Start, right + text[word.End..end]),
+            }),
+        ];
+        var found = items.Count > 0;
+        items.Add(new Suggestion(string.Empty, L.LearnWord(wrong), string.Empty) { Learn = wrong });
+
+        // Nach dem Leerzeichen hinter dem Wort wären es sonst alle Kategorien.
+        if (ChoosesPhrase && !browsing)
+            items.AddRange(Items);
+
+        spot = new PhraseSpot(text[..word.Start], text[word.Start..caret], text[caret..]);
+        browsing = false;
+        category = null;
+        Explained = null;
+        SetItems(items, selected: found ? 0 : -1);
+    }
+
+    /// <summary>Das unbekannte Wort, in dem oder hinter dem der Cursor steht; ein Leerzeichen oder Satzzeichen darf dazwischen sein.</summary>
+    private static UnknownWord? FindMistake(SpellChecker checker, string text, int caret)
+    {
+        foreach (var word in checker.Check(text))
+        {
+            if (word.Start < caret && caret <= word.End + 2
+                && !text[word.End..Math.Max(word.End, caret)].Any(char.IsLetterOrDigit))
+            {
+                return word;
+            }
+        }
+
+        return null;
+    }
+
     private bool Search(PhraseSpot at)
     {
         var found = phrases().Find(at.Typed, Limit);
@@ -314,10 +400,17 @@ public sealed class InputCompletion(
             return null;
         }
 
+        if (Items[index].Learn is { } word)
+        {
+            Close();
+            Spelling?.Learn(word);
+            return null;
+        }
+
         if (Items[index].Phrase is { } phrase)
             phrases().Prefer(phrase);
 
-        var edit = new TextEdit(at.Before.Length, at.Typed.Length, Items[index].Insert);
+        var edit = Items[index].Correction ?? new TextEdit(at.Before.Length, at.Typed.Length, Items[index].Insert);
         Close();
         return edit;
     }

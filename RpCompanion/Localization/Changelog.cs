@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.30.0", new DateOnly(2027, 1, 1),
+            new Change(
+                "Neu: der Legasthenie-Modus, unter „Allgemein“. Beim Schreiben unterstreicht er, was falsch aussieht, und Tab oder ein Rechtsklick auf das Wort zeigt, was du gemeint haben könntest. Auf Wunsch steht der Chat in der Schrift OpenDyslexic, etwas größer und mit mehr Platz. Es gibt ihn nur, wenn das Plugin auf Deutsch ist.",
+                "New: a dyslexia mode for German, under \"General\". It underlines misspelled words while you write and suggests what you may have meant, and it can show the chat in the OpenDyslexic font. It is only available while the plugin is set to German.",
+                "Nouveau : un mode dyslexie pour l'allemand, sous « Général ». Il souligne les mots mal écrits pendant la saisie, propose des corrections et peut afficher le chat dans la police OpenDyslexic. Il n'est disponible que lorsque le plugin est en allemand.",
+                "新機能：ドイツ語向けのディスレクシア（読み書き障害）モードを「全般」に追加しました。入力中につづりの誤りに下線を引いて候補を表示し、チャットをOpenDyslexicフォントで表示することもできます。プラグインの言語がドイツ語のときだけ利用できます。")),
         new("0.5.29.0", new DateOnly(2027, 1, 1),
             new Change(
                 "Neu: Der Chat überdauert künftige Updates des Plugins. Nachrichten, offene Gespräche und angefangene Texte sind danach wieder da, erst beim Ausloggen oder Beenden des Spiels verschwinden sie. Bei diesem Update beginnt er noch ein letztes Mal leer.",

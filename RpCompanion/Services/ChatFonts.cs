@@ -1,3 +1,4 @@
+using System.Numerics;
 using Dalamud;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
@@ -39,6 +40,13 @@ public sealed class ChatFonts(
 
     // Wo in der Zeile die Buchstaben stehen, wie bei der Spielschrift.
     private const float Baseline = 0.8f;
+
+    // OpenDyslexic ist etwas größer und bekommt Luft zwischen den Zeilen, gemessen an der
+    // Schriftgröße. Zwischen den Buchstaben hat sie von sich aus so viel, dass in den Chat wenig
+    // passt; davon geht etwas ab, sie bleibt trotzdem deutlich weiter als die anderen.
+    private const float DyslexicScale = 1.1f;
+    private const float DyslexicLetterSpace = -0.06f;
+    private const float ExtraLineSpace = 0.35f;
 
     // Die eben noch gezeigte Größe springt ein, bis die neue geladen ist.
     private const long KeepUnusedMs = 500;
@@ -150,9 +158,11 @@ public sealed class ChatFonts(
         try
         {
             file = new FontFile(File.ReadAllBytes(path));
-            var sizePx = PixelsFor(file, size);
-            font = toolkit.AddFontFromFile(
-                path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
+            var sizePx = PixelsFor(file, size) * (choice == ChatFont.OpenDyslexic ? DyslexicScale : 1);
+            font = choice == ChatFont.OpenDyslexic
+                ? AddOpenDyslexic(toolkit, path, size, sizePx)
+                : toolkit.AddFontFromFile(
+                    path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
         }
         catch (Exception ex)
         {
@@ -160,16 +170,58 @@ public sealed class ChatFonts(
             return false;
         }
 
-        // Was ihr fehlt, vor allem Japanisch. Nur das: Sonst gälten auch für ihre eigenen
+        // Was ihr fehlt oder misslungen ist, vor allem Japanisch. Nur das: Sonst gälten auch für ihre eigenen
         // Buchstaben die Abstände, die Noto Sans zwischen einzelnen Paaren vorsieht.
-        var missing = Glyphs().Where(c => !file.Characters.Contains(c)).ToGlyphRange();
+        var missing = Glyphs().Where(c => IsFlawed(choice, c) || !file.Characters.Contains(c)).ToGlyphRange();
         toolkit.AddDalamudAssetFont(
             DalamudAsset.NotoSansCjkRegular,
             new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = missing, MergeFont = font });
 
-        Complete(toolkit, font, size, Path.GetFileName(path));
+        Complete(toolkit, font, size, Path.GetFileName(path), choice == ChatFont.OpenDyslexic ? size * ExtraLineSpace : 0);
         return true;
     }
+
+    /// <summary>Nur Buchstaben rücken zusammen; Ziffern, Satzzeichen und das schmale ß klebten sonst aneinander.</summary>
+    private ImFontPtr AddOpenDyslexic(IFontAtlasBuildToolkitPreBuild toolkit, string path, float size, float sizePx)
+    {
+        var usable = Glyphs().Where(c => !IsFlawed(ChatFont.OpenDyslexic, c)).ToLookup(c => char.IsLetter(c) && c != 'ß');
+        var font = toolkit.AddFontFromFile(
+            path,
+            new SafeFontConfig
+            {
+                SizePx = sizePx,
+                GlyphRanges = ExactRanges(usable[true]),
+                // Anders als die Größe vergrößert Dalamud den Abstand nicht mit.
+                GlyphExtraSpacing = new Vector2(MathF.Round(size * toolkit.Scale * DyslexicLetterSpace), 0),
+            });
+        toolkit.AddFontFromFile(
+            path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = ExactRanges(usable[false]), MergeFont = font });
+        return font;
+    }
+
+    /// <summary>
+    /// Genau diese Zeichen, als Paare aus erstem und letztem, am Ende eine Null. ToGlyphRange aus Dalamud
+    /// nimmt hinter jedem Bereich ein Zeichen zu viel mit.
+    /// </summary>
+    public static ushort[] ExactRanges(IEnumerable<char> characters)
+    {
+        var ranges = new List<ushort>();
+        foreach (var c in characters.Order())
+        {
+            if (ranges.Count > 0 && ranges[^1] == c - 1)
+                ranges[^1] = c;
+            else
+                ranges.AddRange([c, c]);
+        }
+
+        return [.. ranges, 0];
+    }
+
+    /// <summary>
+    /// Zeichen, die in einer Schrift falsch aussehen: In OpenDyslexic ist das deutsche „ unten nur
+    /// ein einzelnes Komma.
+    /// </summary>
+    public static bool IsFlawed(ChatFont font, char c) => font == ChatFont.OpenDyslexic && c == '„';
 
     /// <summary>So groß anfordern, damit die Schrift neben den anderen gleich groß wirkt.</summary>
     public static float PixelsFor(FontFile file, float size) =>
@@ -194,7 +246,7 @@ public sealed class ChatFonts(
         return true;
     }
 
-    private void Complete(IFontAtlasBuildToolkitPreBuild toolkit, ImFontPtr font, float size, string name)
+    private void Complete(IFontAtlasBuildToolkitPreBuild toolkit, ImFontPtr font, float size, string name, float lineSpace = 0)
     {
         toolkit.Font = font;
 
@@ -203,7 +255,7 @@ public sealed class ChatFonts(
         toolkit.AttachExtraGlyphsForDalamudLanguage(new SafeFontConfig { SizePx = size * Enlarge, MergeFont = font });
         toolkit.RegisterPostBuild(() =>
         {
-            FitLine(font, size, toolkit.Scale);
+            FitLine(font, size, toolkit.Scale, lineSpace);
             log.Information($"Schrift geladen: {name}, {size} px, {font.Glyphs.Size} Zeichen.");
         });
     }
@@ -212,22 +264,22 @@ public sealed class ChatFonts(
     /// Macht die Zeile so hoch wie bestellt und setzt die Buchstaben auf dieselbe Grundlinie wie
     /// bei der Spielschrift. Ihre Symbole sitzen schon richtig.
     /// </summary>
-    public static void FitLine(ImFontPtr font, float size, float scale)
+    /// <param name="extra">So viel höher wird die Zeile, je zur Hälfte über und unter den Buchstaben.</param>
+    public static void FitLine(ImFontPtr font, float size, float scale, float extra = 0)
     {
         float Snap(float value) => MathF.Round(value * scale) / scale;
 
-        var baseline = Snap(size * Baseline);
+        var above = Snap(extra / 2);
+        var baseline = Snap(size * Baseline) + above;
         var shift = baseline - Snap(font.Ascent);
         foreach (ref var glyph in font.GlyphsWrapped().DataSpan)
         {
-            if (IsGameSymbol((char)glyph.Codepoint))
-                continue;
-
-            glyph.Y0 += shift;
-            glyph.Y1 += shift;
+            var down = IsGameSymbol((char)glyph.Codepoint) ? above : shift;
+            glyph.Y0 += down;
+            glyph.Y1 += down;
         }
 
-        font.FontSize = Snap(size);
+        font.FontSize = Snap(size + extra);
         font.Ascent = baseline;
         font.Descent = font.FontSize - baseline;
     }
