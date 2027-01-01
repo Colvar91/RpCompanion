@@ -23,11 +23,11 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/Colvar91/RpCompanion/master/dist/testing.zip",
-    "LastUpdate": 1798779388,
+    "LastUpdate": 1798781673,
     "DownloadCount": 0,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "TestingAssemblyVersion": "0.5.27.1",
+    "TestingAssemblyVersion": "0.5.28.0",
     "TestingDalamudApiLevel": 15
   }
 ]
