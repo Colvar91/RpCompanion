@@ -32,6 +32,7 @@ public static class MessageMergerTests
     public static void Run()
     {
         SplitMessageBecomesOneBlock();
+        LongLinksStayInOneBlock();
 
         static int Count(XivChatType type, string sender, string text, double second) => new Log()
             .Receive(XivChatType.Say, "A", FullPart, 0)
@@ -85,6 +86,42 @@ public static class MessageMergerTests
             .Receive((XivChatType)41, "", FullPart, 0)
             .Receive((XivChatType)41, "", FullPart, 1);
         Check.Equal("Block: nie im Kampflog", combatLog.Entries.Count, 2);
+    }
+
+    /// <summary>Vor einem langen Link endet ein Teil früh; trotzdem gehört er zum selben Block.</summary>
+    private static void LongLinksStayInOneBlock()
+    {
+        foreach (var mark in Enum.GetValues<ContinuationMark>())
+        {
+            foreach (var length in new[] { 60, 120, 180, 200, 220, 236, 245, 250 })
+            {
+                // Mit " (1/3)" dahinter passt so ein Link in keine Nachricht und wird selbst geteilt.
+                if (mark == ContinuationMark.Numbered && length == 250)
+                    continue;
+
+                var link = "https://example.com/" + new string('x', length - 20);
+                foreach (var before in new[] { 2, 8, 30, 60, 90 })
+                {
+                    var body = string.Join(' ', Enumerable.Repeat("wort", before)) + " " + link + " und danach noch etwas mehr.";
+                    var log = new Log();
+                    var second = 0.0;
+                    foreach (var part in MessageSplitter.Split("/em " + body, mark).Parts)
+                        log.Receive(XivChatType.CustomEmote, "Aria", part.Message["/em ".Length..], second += 1.5);
+
+                    Check.Equal($"Link {length} nach {before} Wörtern, {mark}", string.Join("¦", log.Entries.Select(entry => entry.Text)), body);
+                }
+            }
+        }
+
+        var almost = new Log()
+            .Receive(XivChatType.Say, "A", "Schau mal:", 0)
+            .Receive(XivChatType.Say, "A", "https://example.com/" + new string('x', 200), 2);
+        Check.Equal("Link: passte noch dahinter, also eine neue Nachricht", almost.Entries.Count, 2);
+
+        var japanese = new Log()
+            .Receive(XivChatType.Say, "A", "はい", 0)
+            .Receive(XivChatType.Say, "A", new string('あ', 254), 2);
+        Check.Equal("Link: Japanisch ohne Leerzeichen ist keiner", japanese.Entries.Count, 2);
     }
 
     private static void SplitMessageBecomesOneBlock()

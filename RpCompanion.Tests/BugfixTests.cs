@@ -251,13 +251,13 @@ public static class BugfixTests
     {
         byte[] halves = [0xED, 0xA0, 0xBD, 0xED, 0xB8, 0x80];
         byte[] text = [.. "Hallo "u8, .. halves, .. " du"u8];
-        Check.Equal("Emoji: letzte Hälfte zuerst", Utf16Halves.LastIn(text), 9);
-        Check.Equal("Emoji: dann die andere", Utf16Halves.LastIn(text.AsSpan(0, 9)), 6);
-        Check.Equal("Emoji: eine allein am Ende", Utf16Halves.LastIn(halves.AsSpan(0, 3)), 0);
-        Check.Equal("Emoji: abgeschnitten", Utf16Halves.LastIn(halves.AsSpan(0, 2)), -1);
-        Check.Equal("Emoji: Ersatzzeichen weg", Utf16Halves.Clean(System.Text.Encoding.UTF8.GetString(text)), "Hallo  du");
+        Check.Equal("Emoji: letzte Hälfte zuerst", StrayCharacters.LastIn(text), 9);
+        Check.Equal("Emoji: dann die andere", StrayCharacters.LastIn(text.AsSpan(0, 9)), 6);
+        Check.Equal("Emoji: eine allein am Ende", StrayCharacters.LastIn(halves.AsSpan(0, 3)), 0);
+        Check.Equal("Emoji: abgeschnitten", StrayCharacters.LastIn(halves.AsSpan(0, 2)), -1);
+        Check.Equal("Emoji: Ersatzzeichen weg", StrayCharacters.Clean(System.Text.Encoding.UTF8.GetString(text)), "Hallo  du");
         foreach (var normal in new[] { "", "a", "Ärger – „ja“…", "こんにちは", "한국어 힣 ퟿", "\uE040\uE041\uE0BB", "😀" })
-            Check.Equal($"Emoji: nichts in '{normal}'", Utf16Halves.LastIn(System.Text.Encoding.UTF8.GetBytes(normal)), -1);
+            Check.Equal($"Emoji: nichts in '{normal}'", StrayCharacters.LastIn(System.Text.Encoding.UTF8.GetBytes(normal)), -1);
     }
 
     private static void AbbreviatedOwnName()

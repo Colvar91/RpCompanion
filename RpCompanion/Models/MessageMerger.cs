@@ -8,7 +8,8 @@ namespace RpCompanion.Models;
 /// zusammen. Ohne Markierung im Text gilt als Fortsetzung: gleicher Absender und
 /// Kanal, kurz nacheinander, und der vorige Teil war nahezu voll. Ein kürzerer Teil, den
 /// <see cref="MessageSplitter"/> an einem Satzende abgeschnitten hat, zählt, wenn der
-/// nächste gleich darauf kommt. Mit Fortsetzungszeichen wie "…" oder "(1/3)" am Ende, auch
+/// nächste gleich darauf kommt, und einer von beliebiger Länge, wenn danach ein so langer
+/// Link kommt, dass er nicht mehr hineinpasste. Mit Fortsetzungszeichen wie "…" oder "(1/3)" am Ende, auch
 /// von Hand geschriebenen, darf der nächste Teil länger dauern; die Zeichen verschwinden
 /// beim Zusammensetzen.
 /// </summary>
@@ -95,11 +96,12 @@ public static class MessageMerger
                 return -1;
 
             var pause = next.Time - candidate.LastTime;
-            if (Announced(candidate) is { } trailer)
+            if (Announced(candidate, next) is { } trailer)
                 return ContinuesMarked(trailer, next, pause, latest: i == entries.Count - 1) ? i : -1;
 
             return (pause <= MaxPause && LastPartReaches(candidate, FullPartChars, FullPartBytes))
-                || (pause <= QuickPause && LastPartReaches(candidate, QuickPartChars, QuickPartBytes))
+                || (pause <= QuickPause
+                    && (LastPartReaches(candidate, QuickPartChars, QuickPartBytes) || HadNoRoomFor(candidate, next)))
                 ? i
                 : -1;
         }
@@ -125,8 +127,25 @@ public static class MessageMerger
     }
 
     /// <summary>Das Fortsetzungszeichen, mit dem der letzte Teil des Blocks endet.</summary>
-    private static ContinuationTrailer? Announced(ChatEntry entry) =>
-        ContinuationMarks.Announcing(entry.Text, entry.LastPartLength, LastPartBytes(entry));
+    private static ContinuationTrailer? Announced(ChatEntry entry, ChatEntry next) =>
+        ContinuationMarks.Announcing(entry.Text, entry.LastPartLength, LastPartBytes(entry))
+        ?? (HadNoRoomFor(entry, next) && ContinuationMarks.Find(entry.Text) is { IsLast: false } trailer ? trailer : null);
+
+    /// <summary>
+    /// Ob <paramref name="next"/> mit einem Link oder Wort beginnt, das hinter den letzten Teil nicht
+    /// mehr in eine Nachricht passte. Dann musste dort geteilt werden, auch wenn er noch kurz war.
+    /// </summary>
+    private static bool HadNoRoomFor(ChatEntry entry, ChatEntry next)
+    {
+        // Japanisch hat keine Leerzeichen und lässt sich fast überall teilen: kein langes Wort.
+        var word = next.Text.AsSpan();
+        var end = word.IndexOf(' ');
+        if (end >= 0)
+            word = word[..end];
+
+        return entry.LastPartLength + 1 + word.Length > MessageSplitter.PartChars
+            && !word.ContainsAnyInRange('\u2E80', '\uFFEF');
+    }
 
     private static bool LastPartReaches(ChatEntry entry, int chars, int bytes) =>
         entry.LastPartLength >= chars || LastPartBytes(entry) >= bytes;
@@ -137,7 +156,7 @@ public static class MessageMerger
     public static ChatEntry Merge(ChatEntry block, ChatEntry next)
     {
         // Das Fortsetzungszeichen hat seinen Zweck erfüllt.
-        var trailer = Announced(block);
+        var trailer = Announced(block, next);
         var blockText = trailer is { } announced ? block.Text[..^announced.Length] : block.Text;
         var blockLinks = trailer is null ? block.Links : [.. block.Links.Where(link => link.End <= blockText.Length)];
 

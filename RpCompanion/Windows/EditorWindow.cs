@@ -252,7 +252,7 @@ public sealed class EditorWindow : FramedWindow
         // Escape würde sonst alles seit dem Anklicken verwerfen.
         var draft = cancelled ? before : text.Replace("\r", string.Empty).Replace('\n', ' ');
         if (left)
-            draft = Utf16Halves.Clean(draft);
+            draft = StrayCharacters.Clean(draft);
 
         inputBar.Draft = draft;
         fieldText = draft;

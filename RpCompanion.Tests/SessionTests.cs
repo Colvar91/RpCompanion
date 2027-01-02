@@ -1,4 +1,7 @@
+using System.Reflection;
+using System.Text;
 using Dalamud.Game.Text;
+using Dalamud.Plugin.Services;
 using RpCompanion.Models;
 using RpCompanion.Services;
 
@@ -15,6 +18,7 @@ public static class SessionTests
         OtherVersions();
         EveryLinkHasAName();
         MemoryIsEmptyAfterwards();
+        UnreadableStartsEmpty();
         LongMessageContinues();
         ClosedConversationsStayClosed();
         WrittenTexts();
@@ -121,6 +125,20 @@ public static class SessionTests
         SessionMemory.Keep(new SessionSnapshot { Character = 7 });
         Check.Equal("Speicher: nach dem Update da", SessionMemory.Take(null!)?.Character, 7UL);
         Check.True("Speicher: danach wieder leer", SessionMemory.Take(null!) is null);
+    }
+
+    /// <summary>Ein unlesbarer Chat darf das Plugin nach einem Update nicht am Starten hindern.</summary>
+    private static void UnreadableStartsEmpty()
+    {
+        var kept = Encoding.UTF8.GetString(new SessionSnapshot { Entries = [Line(1, XivChatType.Say, "Kira Falkenau", "Hallo")] }.ToBytes());
+        Check.True("Unlesbar: Probe enthält den Text", kept.Contains("\"Text\"", StringComparison.Ordinal));
+        string[] broken = [kept.Replace("\"Text\"", "\"Words\""), kept.Replace("\"Hallo\"", "null"), kept[..^5], "[]", "{\"Entries\":[null]}"];
+        foreach (var text in broken)
+        {
+            AppDomain.CurrentDomain.SetData("RpCompanion.Session", Encoding.UTF8.GetBytes(text));
+            _ = SessionMemory.Take(DispatchProxy.Create<IPluginLog, MessengerTests.Silent>());
+            Check.True("Unlesbar: danach ist er weg", SessionMemory.Take(null!) is null);
+        }
     }
 
     private static void LongMessageContinues()

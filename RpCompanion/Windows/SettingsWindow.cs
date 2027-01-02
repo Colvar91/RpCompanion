@@ -441,7 +441,7 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
                     "##search", L.SearchHint, ref search, 60, ImGuiInputTextFlags.CallbackAlways,
                     (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data)))
             {
-                ui.Search = Utf16Halves.Clean(search);
+                ui.Search = StrayCharacters.Clean(search);
             }
         }
 

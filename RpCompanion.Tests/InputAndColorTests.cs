@@ -82,6 +82,24 @@ public static class InputAndColorTests
         Check.Equal("Einfügen: Windows-Umbruch", PasteText.Flatten("Ende.\r\nAnfang"), "Ende. Anfang");
         Check.Equal("Einfügen: Absätze", PasteText.Flatten("a \n\n\n b\n"), "a b");
         Check.Equal("Einfügen: einzeilig bleibt", PasteText.Flatten("a  b"), "a  b");
+        Check.Equal("Einfügen: Tabulator trennt", PasteText.Flatten("eins\tzwei"), "eins zwei");
+        Check.Equal("Einfügen: geschütztes Leerzeichen", PasteText.Flatten("20\u00A0Gil"), "20 Gil");
+        Check.Equal("Einfügen: Emoji zwischen Wörtern", PasteText.Flatten("Hallo \U0001F600 Welt"), "Hallo Welt");
+        Check.Equal("Einfügen: Emoji klebt nichts zusammen", PasteText.Flatten("Hallo\U0001F600Welt"), "Hallo Welt");
+        Check.Equal("Einfügen: Emoji am Ende", PasteText.Flatten("Hallo \U0001F44D\U0001F3FD"), "Hallo");
+        Check.Equal("Einfügen: nur Emojis", PasteText.Flatten("\U0001F468\u200D\U0001F469\u200D\U0001F467"), string.Empty);
+        Check.Equal("Einfügen: weiches Trennzeichen", PasteText.Flatten("Taver\u00ADne"), "Taverne");
+        Check.Equal("Einfügen: Zeichen ohne Breite", PasteText.Flatten("Ta\u200Bver\uFEFFne"), "Taverne");
+        Check.Equal("Einfügen: einzelne Pünktchen", PasteText.Flatten("La\u0308cheln"), "Lächeln");
+        Check.Equal("Einfügen: Japanisch bleibt", PasteText.Flatten("こんにちは、世界！"), "こんにちは、世界！");
+        Check.Equal("Einfügen: Zeichen des Spiels bleiben", PasteText.Flatten("\uE0BBHallo „Welt“ – …"), "\uE0BBHallo „Welt“ – …");
+
+        Check.Equal("Abgelehnt: nichts", RefusedCharacters.Between("Hallo", "Hallo").Count, 0);
+        Check.Equal("Abgelehnt: jedes einmal", string.Join("|", RefusedCharacters.Between("a★b☆c★", "abc")), "★|☆");
+        Check.Equal("Abgelehnt: auch am Anfang und Ende", string.Join("|", RefusedCharacters.Between("★a☆", "a")), "★|☆");
+        Check.Equal("Abgelehnt: Unsichtbares mit Nummer", RefusedCharacters.Describe(["★", "\u200B"]), "★  U+200B");
+        Check.True("Abgelehnt: höchstens fünf", RefusedCharacters.Describe(["1", "2", "3", "4", "5", "6"]).EndsWith("5 …", StringComparison.Ordinal));
+        Check.True("Abgelehnt: ersetzt statt entfernt", RefusedCharacters.Between("a★", "a=").Count > 0);
     }
 
     private static void Colors()

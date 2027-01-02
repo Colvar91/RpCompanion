@@ -56,7 +56,7 @@ public sealed record SessionSnapshot
 
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this, Options);
 
-    /// <exception cref="JsonException">Eine andere Version hat es unlesbar anders abgelegt.</exception>
+    /// <remarks>Hat eine andere Version es unlesbar anders abgelegt, kommt irgendeine Ausnahme.</remarks>
     public static SessionSnapshot? FromBytes(byte[] data) => JsonSerializer.Deserialize<SessionSnapshot>(data, Options);
 }
 

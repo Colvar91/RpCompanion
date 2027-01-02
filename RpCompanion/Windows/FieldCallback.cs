@@ -35,14 +35,14 @@ public static class FieldCallback
     }
 
     /// <summary>
-    /// Nimmt Emojis wieder heraus und berichtigt die Länge: Dalamud zählt vier Bytes, im Feld
-    /// stehen sechs, und der Cursor läge hinter dem Ende.
+    /// Nimmt Emojis und Unsichtbares wieder heraus und berichtigt die Länge: Bei einem Emoji zählt
+    /// Dalamud vier Bytes, im Feld stehen sechs, und der Cursor läge hinter dem Ende.
     /// </summary>
     private static unsafe void Repair(ImGuiInputTextCallbackDataPtr data)
     {
         data.BufTextLen = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(data.Buf).Length;
 
-        if (Utf16Halves.LastIn(data.BufTextSpan) < 0)
+        if (StrayCharacters.LastIn(data.BufTextSpan) < 0)
             return;
 
         // Ausgewählt ist, was die Eingabehilfe gerade erst vorschlägt. Das tauscht sie selbst wieder
@@ -56,7 +56,7 @@ public static class FieldCallback
             return;
         }
 
-        while (Utf16Halves.LastIn(data.BufTextSpan) is >= 0 and var half)
-            data.DeleteChars(half, Utf16Halves.Size);
+        while (StrayCharacters.LastIn(data.BufTextSpan) is >= 0 and var stray)
+            data.DeleteChars(stray, StrayCharacters.Size);
     }
 }

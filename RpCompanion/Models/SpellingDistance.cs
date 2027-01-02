@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace RpCompanion.Models;
 
 /// <summary>
@@ -14,6 +16,9 @@ public sealed class SpellingDistance
 {
     /// <summary>Längere Wörter aus dem Wörterbuch kommen nicht als Vorschlag.</summary>
     public const int LongestWord = 32;
+
+    /// <summary>Weniger kostet kein Buchstabe, den das getippte Wort zu viel hat.</summary>
+    public const float Cheapest = 0.1f;
 
     private const float Any = 1f;
     private const float Swapped = 0.7f;
@@ -44,21 +49,26 @@ public sealed class SpellingDistance
 
     private readonly record struct Confusion(string Right, string Typed, float Cost);
 
-    // Nach dem letzten Buchstaben des richtigen Wortes sortiert, der beim Rechnen gerade dazukommt.
-    private static readonly Dictionary<char, Confusion[]> ByLastLetter = Confusions
-        .SelectMany(entry => new[] { new Confusion(entry.Right, entry.Typed, entry.Cost), new Confusion(entry.Typed, entry.Right, entry.Cost) })
-        .GroupBy(entry => entry.Right[^1])
-        .ToDictionary(group => group.Key, group => group.ToArray());
+    private static readonly Confusion[] BothWays =
+    [
+        .. Confusions.SelectMany(entry => new[]
+        {
+            new Confusion(entry.Right, entry.Typed, entry.Cost), new Confusion(entry.Typed, entry.Right, entry.Cost),
+        }),
+    ];
 
-    // Womit eine Verwechslung aus mehreren Buchstaben anfängt, und was sie mindestens kostet.
-    private static readonly Dictionary<string, float>.AlternateLookup<ReadOnlySpan<char>> Beginnings = Confusions
-        .SelectMany(entry => new[] { (entry.Right, entry.Cost), (Right: entry.Typed, entry.Cost) })
-        .SelectMany(entry => Enumerable.Range(1, entry.Right.Length - 1).Select(length => (Start: entry.Right[..length], entry.Cost)))
-        .GroupBy(entry => entry.Start)
-        .ToDictionary(group => group.Key, group => group.Min(entry => entry.Cost))
-        .GetAlternateLookup<ReadOnlySpan<char>>();
+    // Alle Buchstaben in den Verwechslungen liegen darunter.
+    private const int Letters = 256;
 
-    private const int LongestBeginning = 4;
+    /// <summary>Eine Verwechslung, die im getippten Wort vorkommen kann, und die Spalten, in denen sie dort endet.</summary>
+    private readonly record struct Match(string Right, int TypedLength, float Cost, int[] Columns);
+
+    // Nur was zum getippten Wort passt: Die Suche fragt das hunderttausendfach. Sortiert nach dem
+    // Buchstaben, der beim Rechnen gerade dazukommt.
+    private readonly Match[]?[] matches = new Match[]?[Letters];
+
+    // Womit eine davon anfängt, wenn sie mehrere Buchstaben hat, und was sie mindestens kostet.
+    private readonly (string Start, float Cost)[]?[] beginnings = new (string, float)[]?[Letters];
 
     private readonly string typed;
     private readonly float[] rows;
@@ -74,6 +84,21 @@ public sealed class SpellingDistance
         rows = new float[width * (LongestWord + 1)];
         for (var column = 1; column < width; column++)
             rows[column] = rows[column - 1] + Extra(column);
+
+        var fitting = BothWays.Select(entry => new Match(entry.Right, entry.Typed.Length, entry.Cost, EndsOf(entry.Typed)))
+            .Where(match => match.Columns.Length > 0)
+            .ToList();
+        foreach (var group in fitting.GroupBy(match => match.Right[^1]))
+            matches[group.Key] = [.. group];
+
+        foreach (var group in fitting
+                     .SelectMany(match => Enumerable.Range(1, match.Right.Length - 1).Select(length => (Start: match.Right[..length], match.Cost)))
+                     .GroupBy(begun => begun.Start)
+                     .Select(same => (Start: same.Key, Cost: same.Min(begun => begun.Cost)))
+                     .GroupBy(begun => begun.Start[^1]))
+        {
+            beginnings[group.Key] = [.. group];
+        }
     }
 
     public float Budget { get; }
@@ -86,6 +111,7 @@ public sealed class SpellingDistance
 
     /// <summary>Der nächste Buchstabe des Wortes, klein geschrieben.</summary>
     /// <returns>Ob es mit ihm noch nah genug werden kann.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public bool Push(char letter)
     {
         word[Depth++] = letter;
@@ -113,7 +139,7 @@ public sealed class SpellingDistance
             row[column] = best;
         }
 
-        if (ByLastLetter.TryGetValue(letter, out var confusions))
+        if (letter < Letters && matches[letter] is { } confusions)
         {
             foreach (var confusion in confusions)
                 Apply(confusion, row);
@@ -132,10 +158,13 @@ public sealed class SpellingDistance
             return true;
 
         // Hier ist es schon zu weit weg, aber eine angefangene Verwechslung setzt weiter oben an.
-        for (var length = 1; length <= Math.Min(LongestBeginning, Depth); length++)
+        if (letter < Letters && beginnings[letter] is { } begun)
         {
-            if (Beginnings.TryGetValue(word.AsSpan(Depth - length, length), out var cost) && lowest[Depth - length] + cost <= Budget)
-                return true;
+            foreach (var (start, cost) in begun)
+            {
+                if (EndsWith(start) && lowest[Depth - start.Length] + cost <= Budget)
+                    return true;
+            }
         }
 
         return false;
@@ -143,22 +172,22 @@ public sealed class SpellingDistance
 
     public void Pop() => Depth--;
 
-    private void Apply(Confusion confusion, Span<float> row)
+    private void Apply(in Match match, Span<float> row)
     {
-        var (right, wrong, cost) = confusion;
-        if (Depth < right.Length || !word.AsSpan(Depth - right.Length, right.Length).SequenceEqual(right))
+        if (!EndsWith(match.Right))
             return;
 
-        var from = (Depth - right.Length) * width;
-        for (var column = wrong.Length; column < width; column++)
-        {
-            if (rows[from + column - wrong.Length] + cost < row[column]
-                && typed.AsSpan(column - wrong.Length, wrong.Length).SequenceEqual(wrong))
-            {
-                row[column] = rows[from + column - wrong.Length] + cost;
-            }
-        }
+        var from = (Depth - match.Right.Length) * width;
+        foreach (var column in match.Columns)
+            row[column] = Math.Min(row[column], rows[from + column - match.TypedLength] + match.Cost);
     }
+
+    /// <summary>Ob die zuletzt dazugekommenen Buchstaben diese sind.</summary>
+    private bool EndsWith(string letters) =>
+        Depth >= letters.Length && word.AsSpan(Depth - letters.Length, letters.Length).SequenceEqual(letters);
+
+    private int[] EndsOf(string part) =>
+        [.. Enumerable.Range(part.Length, Math.Max(0, typed.Length - part.Length + 1)).Where(end => typed.AsSpan(end - part.Length, part.Length).SequenceEqual(part))];
 
     // Ein Buchstabe des Wortes fehlt im Getippten, am ehesten die Hälfte eines doppelten.
     private float Missing(char letter) =>

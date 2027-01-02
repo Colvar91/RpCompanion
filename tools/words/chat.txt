@@ -38,3 +38,17 @@ vielsagend vielsagende vielsagenden vielsagender vielsagendes vielsagendem Karfu
 einloggen einloggt eingeloggt einlogge ausloggen ausloggt ausgeloggt auslogge umloggen umloggt umgeloggt umlogge logge loggen loggt geloggt
 scrollen scrollt gescrollt scrolle hochscrollen hochgescrollt runterscrollen klicken klickt geklickt anklicken whispern geflüstert
 leveln gelevelt levelt crafte craften craftet gecraftet farme farmen farmt gefarmt queue queuen streame streamen streamt gestreamt poste posten postet gepostet pinge pingen pingt gepingt tanke tanken heale healen healt geheilt porte porten portet geportet
+
+# Aus Emotes. Was sich aus häufigen Wörtern zusammensetzt, kennt die Rechtschreibhilfe auch so; hier
+# steht, was seltenere Teile hat.
+Achsel Achseln Achselzucken Zähneknirschen Zähneklappern Augenrollen Schulterzucken Kopfschütteln Kopfnicken Stirnrunzeln
+achselzuckend zornesrot zornesrote zornesroten zornesrotem zornesroter zornesrotes schamesrot schamesrote schamesroten schamesrotem schamesroter schamesrotes
+schwanzwedelnd schwanzwedelnde schwanzwedelnden schwanzwedelnder Schwanzspitze Schwanzspitzen Schwanzende Schwanzwedeln Schwanzschlag Schwanzhaare
+Katzenschwanz Katzenschwänze Fuchsschwanz Drachenschwanz Schuppenschwanz Schnurrhaar Schnurrhaare Schnurrhaaren Ohrenzucken Fellohr Fellohren
+spitzohrig spitzohrige spitzohrigen spitzohriger spitzohriges schmalschultrig schmalschultrige schmalschultrigen schmalschultriger schmalschultriges
+raubtierhaft raubtierhafte raubtierhaften raubtierhafter raubtierhaftes raubtierhaftem Zornesfalte Zornesfalten Zornesröte Schamesröte Flechtzopf Flechtzöpfe Dreitagebart
+verwuscheln verwuschelt verwuschelte verwuschelten verwuschelter verwuscheltes wuscheln wuschelt wuschelte gewuschelt strubbeln strubbelt strubbelte
+erschaudern erschaudert erschauderte erschaudernd zuprosten zuprostet zuprostete zugeprostet zuprostend prosten prostet prostete prostend
+herüberbeugen herüberbeugt herüberbeugte herübergebeugt herüberbeugend beugend
+Knauf Knäufe Knaufs Schemel Schemeln Schemels Karaffe Karaffen Stummel Stummeln Harnisch Harnische Harnischs Gugel Gugeln Parierstange Parierstangen Einhänder Zweihänder
+Zuber Zubern Flakon Flakons Kommode Kommoden Yukata Yukatas Kitsune gepeitscht Räucherfisch Räucherfische Alchemistenküche Assassinin Assassininnen Assassine Assassinen

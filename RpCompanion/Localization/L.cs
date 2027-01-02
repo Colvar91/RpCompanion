@@ -612,11 +612,11 @@ public static class L
         "Envoi en cours. Patientez ou annulez.",
         "送信中です。しばらく待つか、中止してください。");
 
-    public static string ForbiddenCharacters => T(
-        "Die Nachricht enthält Zeichen, die der Spielchat nicht zulässt.",
-        "The message contains characters the game chat does not allow.",
-        "Le message contient des caractères refusés par le chat du jeu.",
-        "ゲームのチャットで使用できない文字が含まれています。");
+    public static string ForbiddenCharacters(string which) => T(
+        $"Diese Zeichen lässt der Spielchat nicht zu: {which}",
+        $"The game chat does not allow these characters: {which}",
+        $"Le chat du jeu refuse ces caractères : {which}",
+        $"ゲームのチャットで使用できない文字が含まれています：{which}");
 
     public static string SendFailed => T(
         "Senden fehlgeschlagen.", "Sending failed.", "Échec de l'envoi.", "送信に失敗しました。");

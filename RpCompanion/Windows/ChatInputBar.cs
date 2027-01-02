@@ -706,7 +706,7 @@ public sealed class ChatInputBar(
         // Vielleicht mitten in der Eingabe eines Emojis. Nur jetzt: Sonst gehört der Entwurf
         // womöglich gerade dem Schreibfenster.
         if (ImGui.IsItemDeactivated())
-            input = Utf16Halves.Clean(input);
+            input = StrayCharacters.Clean(input);
 
         fieldText = input;
 
@@ -753,7 +753,7 @@ public sealed class ChatInputBar(
     }
 
     /// <summary>
-    /// Vor dem Einfügen mehrzeiliger Texte die Umbrüche durch Leerzeichen ersetzen.
+    /// Vor dem Einfügen den Text in der Zwischenablage für die Eingabe herrichten, siehe <see cref="PasteText"/>.
     /// </summary>
     /// <returns>Der ursprüngliche Inhalt der Zwischenablage zum Wiederherstellen, sonst null.</returns>
     public static string? PreparePaste(bool fieldActive)
@@ -765,10 +765,10 @@ public sealed class ChatInputBar(
             return null;
 
         var original = ImGui.GetClipboardText();
-        if (string.IsNullOrEmpty(original) || original.AsSpan().IndexOfAny('\r', '\n') < 0)
+        if (string.IsNullOrEmpty(original) || PasteText.Flatten(original) is var usable && usable == original)
             return null;
 
-        ImGui.SetClipboardText(PasteText.Flatten(original));
+        ImGui.SetClipboardText(usable);
         return original;
     }
 

@@ -27,12 +27,20 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
     private const int ShortPart = 12;
 
     private const int VeryCommon = 13;
+    private const int VeryLong = 21;
 
     private const float FrequencyWeight = 0.05f;
     private const float OtherCase = 0.25f;
 
-    // Endungen von Eigenschaftswörtern: "moosbedeckten", "taufeuchte", "vielsagend".
-    private static readonly string[] AdjectiveEndings = ["e", "en", "er", "es", "em", "end", "elt", "ert", "ig", "lich", "isch"];
+    // Endungen von Eigenschaftswörtern: "moosbedeckten", "taufeuchte", "vielsagend", "augenzwinkernd".
+    private static readonly string[] AdjectiveEndings =
+        ["e", "en", "er", "es", "em", "end", "elnd", "ernd", "elt", "ert", "ig", "lich", "isch"];
+
+    // Womit ein Partizip auf "t" beginnt: "tränen-überströmt", "wetter-gegerbt", "wind-zerzaust".
+    private static readonly string[] ParticipleStarts = ["ge", "be", "ver", "zer", "ent", "er", "über", "um", "durch"];
+
+    // Sie stehen auch hinter kurzen Wörtern: "eisblau", "zornesrot".
+    private static readonly HashSet<string> Colors = ["rot", "blau", "grün", "gelb", "grau", "braun", "blond", "weiß", "schwarz"];
 
     // Trennbare Vorsilben: "raus-zu-kommen", "zusammen-bleiben". Nicht jede Verbindung steht im Wörterbuch.
     private static readonly string[] Prefixes =
@@ -102,8 +110,8 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
 
         AddTwoWords(stem, ranked);
 
-        // Nur klein geschrieben: "tavernentür".
-        if (!capital && IsKnown(Capital(stem)))
+        // Nur klein geschrieben: "tavernentür". Ein Eigenschaftswort wäre groß nur am Satzanfang richtig.
+        if (!capital && IsKnown(Capital(stem)) && !IsCompoundAdjective(stem))
             ranked.Add((Capital(stem), -1.2f));
 
         // Erst nah suchen; weiter nur, wenn dort nicht genug Brauchbares steht.
@@ -114,6 +122,10 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
                 capital ? Capital(entry.Word) : entry.Word,
                 entry.Distance - FrequencyWeight * entry.Frequency + (char.IsUpper(entry.Word[0]) == capital ? 0 : OtherCase))));
             if (similar.Count(entry => entry.Frequency >= CommonPart) >= limit)
+                break;
+
+            // Sehr lange Wörter verwechselt man kaum, und gerade bei ihnen dauert die weite Suche.
+            if (similar.Count > 0 && stem.Length >= VeryLong)
                 break;
         }
 
@@ -220,7 +232,8 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
 
         return (capital && words.Contains(Lower(word)))
             || IsSeparable(Lower(word))
-            || IsCompound(word, capital);
+            || (capital && IsCompoundNoun(word))
+            || IsCompoundAdjective(Lower(word));
     }
 
     private bool IsSeparable(string word)
@@ -243,22 +256,37 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
     private bool IsVerbForm(ReadOnlySpan<char> word) =>
         word[^1] is 'n' or 't' or 'e' or 'd' && words.Frequency(word) >= CommonPart;
 
-    /// <summary>"Tavernentür", "moosbedeckten": hinten ein Haupt- oder Eigenschaftswort, davor ein oder mehrere Wörter.</summary>
-    private bool IsCompound(string word, bool capital)
+    /// <summary>"Tavernentür": hinten ein Hauptwort, davor ein oder mehrere Wörter.</summary>
+    private bool IsCompoundNoun(string word)
     {
-        var shortest = capital ? ShortestTail : ShortestAdjective;
-        if (!capital && !AdjectiveEndings.Any(ending => word.EndsWith(ending, StringComparison.Ordinal)))
-            return false;
-
-        for (var cut = ShortestHead; cut <= word.Length - shortest; cut++)
+        for (var cut = ShortestHead; cut <= word.Length - ShortestTail; cut++)
         {
-            var tail = capital ? Capital(word[cut..]) : word[cut..];
-            if (words.Frequency(tail) >= (!capital ? 0 : tail.Length == ShortestTail ? ShortPart : CommonPart) && IsHead(Capital(word[..cut])))
+            var tail = Capital(word[cut..]);
+            if (words.Frequency(tail) >= (tail.Length == ShortestTail ? ShortPart : CommonPart) && IsHead(Capital(word[..cut])))
                 return true;
         }
 
         return false;
     }
+
+    /// <summary>"moosbedeckten", "achselzuckend", "eisblau": hinten ein Eigenschaftswort oder Partizip.</summary>
+    private bool IsCompoundAdjective(string word)
+    {
+        for (var cut = ShortestHead; cut < word.Length; cut++)
+        {
+            var tail = word[cut..];
+            if (IsAdjective(tail) && IsHead(Capital(word[..cut])))
+                return true;
+        }
+
+        return false;
+    }
+
+    private bool IsAdjective(string tail) =>
+        Colors.Contains(tail)
+        || (tail.Length >= ShortestAdjective && words.Frequency(tail) >= 0
+            && (AdjectiveEndings.Any(ending => tail.EndsWith(ending, StringComparison.Ordinal))
+                || (tail[^1] == 't' && ParticipleStarts.Any(start => tail.StartsWith(start, StringComparison.Ordinal)))));
 
     private bool IsHead(string head)
     {

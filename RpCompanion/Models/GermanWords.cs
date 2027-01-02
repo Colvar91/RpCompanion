@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace RpCompanion.Models;
@@ -91,10 +92,16 @@ public sealed class GermanWords
     public List<(string Word, float Distance, int Frequency)> Similar(string word, float budget)
     {
         var found = new List<(string, float, int)>();
+        if (word.Length > SpellingDistance.LongestWord + budget / SpellingDistance.Cheapest)
+            return found;
+
         Visit(Root, 0, new SpellingDistance(word, budget), new char[SpellingDistance.LongestWord], found);
         return found;
     }
 
+    // Sonst liefen die ersten Suchen viel langsamer, bis .NET sie von selbst optimiert, und das Spiel
+    // stockte beim ersten Vorschlag. Dasselbe gilt für das Rechnen in SpellingDistance.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Visit(int node, int index, SpellingDistance distance, char[] prefix, List<(string, float, int)> found)
     {
         var depth = distance.Depth;

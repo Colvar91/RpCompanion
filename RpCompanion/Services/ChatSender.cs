@@ -189,8 +189,9 @@ public sealed unsafe class ChatSender : IDisposable
             return split.Error;
 
         // Erst alles prüfen, damit nicht mitten in der Reihe etwas abgelehnt wird.
-        if (!split.Parts.All(part => IsAllowed(part.Message)))
-            return L.ForbiddenCharacters;
+        var refused = split.Parts.SelectMany(part => RefusedIn(part.Message)).Distinct().ToList();
+        if (refused.Count > 0)
+            return L.ForbiddenCharacters(RefusedCharacters.Describe(refused));
 
         if (split.Parts.Count == 1)
             return TrySend(split.Parts[0].Message) ? null : L.SendFailedSeeLog;
@@ -222,16 +223,16 @@ public sealed unsafe class ChatSender : IDisposable
         return null;
     }
 
-    private bool IsAllowed(string text)
+    /// <summary>Was das Spiel aus der Nachricht entfernen würde; dann lieber gar nicht senden.</summary>
+    private IReadOnlyList<string> RefusedIn(string text)
     {
         // Übersetzte Begriffe gehen als Nummer raus, geprüft wird der Text darum.
         text = phrases().WithoutPhrases(text);
         var message = Utf8String.FromString(text);
         try
         {
-            // Würde das Spiel Zeichen entfernen, lieber gar nicht senden.
             message->SanitizeString(ChatEntities, null);
-            return message->ToString() == text;
+            return RefusedCharacters.Between(text, message->ToString());
         }
         finally
         {

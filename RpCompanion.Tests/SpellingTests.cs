@@ -100,6 +100,9 @@ public static class SpellingTests
             "ICH HAB GESAGT RUHE! Kira Falkenau, Kiras Schwester und Kira's Bruder kommen auch.",
             "Das Schöne daran ist das Warten. Trennlinie, Flüstergespräch, Arbeitszimmer, zusammenzubleiben, rauszukommen.",
             "Gib mir mal 2k Gil, treffen um 20h bei X13 Y8 im lvl50er Gebiet.",
+            "*tritt achselzuckend und stirnrunzelnd näher, nickt augenzwinkernd und dreht sich schwanzwedelnd um*",
+            "Schulterzuckend sieht er sie an. Tränenüberströmt und blutbefleckt steht sie im windzerzausten Gras.",
+            "Ihre Schwanzspitze zuckt, die Hand liegt am Schwertknauf, die Augen sind eisblau und die Wangen zornesrot.",
         ];
         foreach (var text in texts)
             Check.Equal($"Richtig: {text[..30]}", Found(text), string.Empty);
@@ -118,6 +121,7 @@ public static class SpellingTests
         Check.Equal("Falsch: in Sternchen und Anführungszeichen", Found("*lechelt* \"Halo Wellt\""), "lechelt|Wellt");
         Check.Equal("Falsch: nach dem Bindestrich", Found("Tavernen-Apend"), "Apend");
         Check.Equal("Falsch: gemischt", Found("HuNd"), "HuNd");
+        Check.Equal("Falsch: verschriebene Partizipien", Found("achselzukend stirnrunselnd trehnenüberströmt"), "achselzukend|stirnrunselnd|trehnenüberströmt");
 
         var word = Checker().Check("Na, fileicht?").Single();
         Check.True("Falsch: Stelle", word is { Start: 4, Length: 8, End: 12 });
@@ -165,6 +169,8 @@ public static class SpellingTests
             Check.True($"Vorschlag {wrong}: {right} unter {string.Join(", ", found)}", found.Take(wrong == "ulda" ? 5 : 2).Contains(right));
         }
 
+        Check.Equal("Vorschlag: Hauptwort klein geschrieben", Checker().Suggest("tavernentür", 5)[0], "Tavernentür");
+        Check.True("Vorschlag: Eigenschaftswort bleibt klein", !Checker().Suggest("augenzwinkernd", 5).Contains("Augenzwinkernd"));
         Check.Equal("Vorschlag: am Satzanfang groß", Checker().Suggest("Garnicht", 5)[0], "Gar nicht");
         Check.Equal("Vorschlag: Name klein geschrieben", Checker().Suggest("kira", 5)[0], "Kira");
         Check.Equal("Vorschlag: Anhang bleibt", Checker().Suggest("geet's", 5)[0], "geht's");

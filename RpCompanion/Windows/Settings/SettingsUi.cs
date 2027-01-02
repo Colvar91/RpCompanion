@@ -563,7 +563,7 @@ public sealed class SettingsUi(Motion motion, Action save)
                 "##text", ref value, Math.Max(length, Encoding.UTF8.GetByteCount(value) + 1), ImGuiInputTextFlags.CallbackAlways,
                 (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data)))
         {
-            apply(Utf16Halves.Clean(value));
+            apply(StrayCharacters.Clean(value));
         }
 
         if (ImGui.IsItemDeactivatedAfterEdit())

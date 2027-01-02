@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Dalamud.Plugin.Services;
 using RpCompanion.Models;
 
@@ -31,8 +30,9 @@ public static class SessionMemory
         {
             return SessionSnapshot.FromBytes(data);
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException)
+        catch (Exception ex)
         {
+            // Welcher Art auch immer: Ohne den alten Chat geht es, ohne das Plugin nicht.
             log.Warning(ex, "Der Chat von vor dem Update ist nicht lesbar und beginnt leer.");
             return null;
         }

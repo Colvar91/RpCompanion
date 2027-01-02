@@ -22,6 +22,27 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.30.3", new DateOnly(2027, 1, 2),
+            new Change(
+                "Behoben: Beim Einfügen mit Strg+V verschwinden Emojis und unsichtbare Zeichen jetzt aus dem Text, statt als � stehen zu bleiben. Tabulatoren werden zu Leerzeichen.",
+                "Fixed: when pasting with Ctrl+V, emoji and invisible characters are now removed from the text instead of staying as �. Tabs become spaces.",
+                "Corrigé : lors d'un collage avec Ctrl+V, les emojis et les caractères invisibles sont maintenant retirés du texte au lieu de rester sous forme de �. Les tabulations deviennent des espaces.",
+                "修正：Ctrl+Vで貼り付けたとき、絵文字や見えない文字が「�」として残らず、取り除かれるようになりました。タブは空白になります。"),
+            new Change(
+                "Lässt der Spielchat Zeichen nicht zu, steht jetzt dabei, welche es sind.",
+                "If the game chat does not allow certain characters, the message now names them.",
+                "Si le chat du jeu refuse certains caractères, le message indique maintenant lesquels.",
+                "ゲームのチャットで使用できない文字がある場合、どの文字かが表示されるようになりました。"),
+            new Change(
+                "Behoben: Lange Nachrichten mit einem sehr langen Link erscheinen wieder als ein Block.",
+                "Fixed: long messages with a very long link appear as one block again.",
+                "Corrigé : les longs messages contenant un très long lien s'affichent à nouveau en un seul bloc.",
+                "修正：とても長いリンクを含む長いメッセージが、再び1つにまとまって表示されます。"),
+            new Change(
+                "Behoben: Im Legasthenie-Modus stockte das Spiel bei den ersten Verbesserungen kurz. Außerdem kennt er mehr Wörter aus Emotes, etwa „achselzuckend“, „tränenüberströmt“ und „Schwertknauf“.",
+                "Fixed: in the German dyslexia mode, the first corrections made the game stutter briefly. It also knows more German words used in emotes.",
+                "Corrigé : dans le mode dyslexie allemand, les premières corrections provoquaient une brève saccade. Il connaît aussi davantage de mots allemands utilisés dans les emotes.",
+                "修正：ドイツ語向けのディスレクシアモードで、最初の修正候補を出すときにゲームが一瞬止まることがありました。エモートでよく使うドイツ語の単語も増えました。")),
         new("0.5.30.2", new DateOnly(2027, 1, 2),
             new Change(
                 "Behoben: Emojis und seltene Schriftzeichen aus einer Eingabehilfe (IME) konnten das Spiel abstürzen lassen. Das Spiel kennt sie nicht, deshalb verschwinden sie jetzt einfach aus dem Textfeld.",
