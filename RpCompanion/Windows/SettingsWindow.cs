@@ -19,18 +19,17 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
 {
     public enum Page
     {
-        Chat,
-        Writing,
-        Tabs,
-        Messenger,
-        Mentions,
-        Range,
         Style,
         Colors,
-        Messages,
+        Chat,
+        Tabs,
+        Writing,
+        Mentions,
+        Filters,
+        Dyslexia,
         General,
         Changes,
-        About,
+        Help,
     }
 
     /// <summary>Die feste Größe des Fensters bei Skalierung 1.</summary>
@@ -45,12 +44,16 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
     /// Seiten mit eigenem Aufbau zeigt die Suche nicht selbst, sondern führt zu ihnen; danach
     /// schaut sie dort.
     /// </param>
+    /// <param name="Available">Ob es die Seite gerade gibt; ohne Angabe immer.</param>
     private sealed record PageInfo(
         Page Id, FontAwesomeIcon Icon, Func<string> Title, Func<string> About, Action Draw,
-        bool Preview = false, Func<string[]>? Keywords = null);
+        bool Preview = false, Func<string[]>? Keywords = null, Func<bool>? Available = null)
+    {
+        public bool IsAvailable => Available?.Invoke() ?? true;
+    }
 
     private readonly (Func<string> Title, PageInfo[] Pages)[] groups;
-    private readonly PageInfo[] pages;
+    private readonly PageInfo[] allPages;
     private readonly SettingsUi ui;
     private readonly SettingsFonts fonts;
     private readonly ChatPreview preview;
@@ -91,36 +94,35 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         var content = Content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range)
         {
             OpenFonts = () => Open(Page.Style),
+            OpenTabs = () => Open(Page.Tabs),
         };
         var colors = new ColorsPage(configuration, saveConfiguration);
         var changes = new ChangesPage();
-        var about = new AboutPage(textures, imageDirectory, fonts);
+        var help = new HelpPage(textures, imageDirectory, fonts, () => OpenSetup());
 
         groups =
         [
-            (() => L.GroupChat,
-            [
-                new(Page.Chat, FontAwesomeIcon.WindowMaximize, () => L.ChatWindowHeading, () => L.AboutChatPage,
-                    () => content.DrawChat(ui)),
-                new(Page.Writing, FontAwesomeIcon.PenNib, () => L.PageWriting, () => L.AboutWritingPage,
-                    () => content.DrawWriting(ui)),
-                new(Page.Tabs, FontAwesomeIcon.LayerGroup, () => L.PageTabs, () => L.AboutTabsPage,
-                    () => tabsPage.Draw(ui), Keywords: () => TabsPage.Keywords),
-                new(Page.Messenger, FontAwesomeIcon.Comments, () => L.MessengerTitle, () => L.AboutMessengerPage,
-                    () => content.DrawMessenger(ui)),
-                new(Page.Mentions, FontAwesomeIcon.Bell, () => L.MentionHeading, () => L.AboutMentionsPage,
-                    () => content.DrawMentions(ui)),
-                new(Page.Range, FontAwesomeIcon.StreetView, () => L.RangeHeading, () => L.AboutRangePage,
-                    () => content.DrawRange(ui)),
-            ]),
             (() => L.GroupAppearance,
             [
                 new(Page.Style, FontAwesomeIcon.Palette, () => L.PageStyle, () => L.AboutStylePage,
                     () => content.DrawStyle(ui), Preview: true),
                 new(Page.Colors, FontAwesomeIcon.Tint, () => L.ColorsHeading, () => L.AboutColorsPage,
                     () => colors.Draw(ui), Preview: true),
-                new(Page.Messages, FontAwesomeIcon.CommentDots, () => L.PageMessages, () => L.AboutMessagesPage,
-                    () => content.DrawMessages(ui), Preview: true),
+                new(Page.Chat, FontAwesomeIcon.WindowMaximize, () => L.ChatWindowHeading, () => L.AboutChatPage,
+                    () => content.DrawChat(ui), Preview: true),
+            ]),
+            (() => L.GroupChat,
+            [
+                new(Page.Tabs, FontAwesomeIcon.LayerGroup, () => L.PageTabs, () => L.AboutTabsPage,
+                    () => tabsPage.Draw(ui), Keywords: () => TabsPage.Keywords),
+                new(Page.Writing, FontAwesomeIcon.PenNib, () => L.PageWriting, () => L.AboutWritingPage,
+                    () => content.DrawWriting(ui)),
+                new(Page.Mentions, FontAwesomeIcon.Bell, () => L.PageMentions, () => L.AboutMentionsPage,
+                    () => content.DrawMentions(ui)),
+                new(Page.Filters, FontAwesomeIcon.StreetView, () => L.PageFilters, () => L.AboutFiltersPage,
+                    () => content.DrawFilters(ui)),
+                new(Page.Dyslexia, FontAwesomeIcon.BookReader, () => L.DyslexiaMode, () => L.AboutDyslexiaPage,
+                    () => content.DrawDyslexia(ui), Available: () => L.Current == UiLanguage.German),
             ]),
             (() => L.GroupPlugin,
             [
@@ -128,22 +130,27 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
                     () => content.DrawGeneral(ui)),
                 new(Page.Changes, FontAwesomeIcon.ClipboardList, () => L.PageChanges, () => L.AboutChangesPage,
                     () => changes.Draw(ui, PageAge), Keywords: () => [L.PageChanges]),
-                new(Page.About, FontAwesomeIcon.InfoCircle, () => L.PageAbout, () => L.AboutAboutPage,
-                    () => about.Draw(ui), Keywords: () => [L.PageAbout, L.CommandsHeading, L.SupportOnKoFi, "/rpchat /rpconfig /rpsnoop"]),
+                new(Page.Help, FontAwesomeIcon.InfoCircle, () => L.PageHelp, () => L.AboutHelpPage,
+                    () => help.Draw(ui)),
             ]),
         ];
-        pages = [.. groups.SelectMany(group => group.Pages)];
-        current = pages[0];
+        allPages = [.. groups.SelectMany(group => group.Pages)];
+        current = allPages[0];
     }
 
     /// <summary>Die Karten der Seiten; einige davon zeigt auch die Ersteinrichtung.</summary>
     public SettingsPages Content { get; }
 
+    /// <summary>Öffnet die Ersteinrichtung; setzt das Plugin.</summary>
+    public Action OpenSetup { get; set; } = () => { };
+
+    private IEnumerable<PageInfo> Pages => allPages.Where(page => page.IsAvailable);
+
     public void Dispose() => fonts.Dispose();
 
     private float PageAge => (float)(ImGui.GetTime() - pageSince);
 
-    private string Titles() => string.Concat(pages.Select(page => page.Title())) + L.SearchTitle;
+    private string Titles() => string.Concat(Pages.Select(page => page.Title())) + L.SearchTitle;
 
     public override void OnOpen()
     {
@@ -151,12 +158,20 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         pageSince = ImGui.GetTime();
     }
 
-    public void Open(Page page)
+    /// <summary>Öffnet das Fenster dort, wo man zuletzt war.</summary>
+    public void Open()
     {
-        Show(pages.First(info => info.Id == page));
         IsOpen = true;
         BringToFront();
     }
+
+    public void Open(Page page)
+    {
+        Show(Info(page));
+        Open();
+    }
+
+    private PageInfo Info(Page page) => allPages.First(info => info.Id == page);
 
     /// <summary>Öffnet die Tab-Seite mit diesem Tab.</summary>
     public void OpenTab(Guid tabId)
@@ -183,6 +198,10 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
 
     protected override void DrawContent(float margin, float height)
     {
+        // Mit der Sprache kann die offene Seite verschwinden; dann geht es dort weiter, wo man sie wählt.
+        if (!current.IsAvailable)
+            Show(Info(Page.General));
+
         var scale = ImGuiHelpers.GlobalScale;
         using (var sidebar = ImRaii.Child(
             "##sidebar", new Vector2(SidebarWidth * scale, height), false, ImGuiWindowFlags.NoBackground))
@@ -250,7 +269,7 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         SettingsUi.FadeEdges();
     }
 
-    /// <summary>Was zur Suche passt, nach Seiten sortiert.</summary>
+    /// <summary>Was zur Suche passt, Seite für Seite.</summary>
     private void DrawResults()
     {
         ui.Header(FontAwesomeIcon.Search, L.SearchTitle, L.SearchHits(hits), fonts);
@@ -259,31 +278,23 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         if (!body.Success)
             return;
 
+        // Wer den Namen einer Seite eintippt, sieht sie zuerst.
         PageInfo? chosen = null;
-        foreach (var page in pages.Where(page => page.Keywords is null))
+        foreach (var page in Pages.OrderBy(page => SettingsSearch.Matches(ui.Search, page.Title()) ? 0 : 1))
         {
-            ui.HeadResultsWith(() =>
+            var before = ui.Hits;
+            if (page.Keywords is null)
             {
-                if (DrawResultHeading(page))
-                    chosen = page;
-            });
-            page.Draw();
-        }
-
-        // Seiten mit eigenem Aufbau stehen am Ende als Verweis.
-        ui.HeadResultsWith(() => { });
-        foreach (var page in pages.Where(page => page.Keywords is not null))
-        {
-            var found = page.Keywords!().Where(word => SettingsSearch.Matches(ui.Search, word)).Take(4).ToList();
-            if (found.Count == 0 && !SettingsSearch.Matches(ui.Search, page.Title()))
-                continue;
-
-            using var card = ui.BeginCard(page.Icon, page.Title());
-            if (ui.Shows([page.Title(), .. found])
-                && ui.Link(page.About(), found.Count > 0 ? string.Join(" · ", found) : null))
-            {
-                chosen = page;
+                ui.HeadResultsWith(() =>
+                {
+                    if (DrawResultHeading(page))
+                        chosen = page;
+                });
+                page.Draw();
             }
+
+            if (ui.Hits == before && DrawPageLink(page))
+                chosen = page;
         }
 
         hits = ui.Hits;
@@ -293,6 +304,19 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         SettingsUi.FadeEdges();
         if (chosen is not null)
             Show(chosen);
+    }
+
+    /// <summary>Ein Verweis auf eine Seite, deren Name passt oder die die Suche nicht selbst zeigt.</summary>
+    private bool DrawPageLink(PageInfo page)
+    {
+        var found = (page.Keywords?.Invoke() ?? []).Where(word => SettingsSearch.Matches(ui.Search, word)).Take(4).ToList();
+        if (found.Count == 0 && !SettingsSearch.Matches(ui.Search, page.Title()))
+            return false;
+
+        ui.HeadResultsWith(() => { });
+        using var card = ui.BeginCard(page.Icon, page.Title());
+        return ui.Shows([page.Title(), .. found])
+            && ui.Link(page.About(), found.Count > 0 ? string.Join(" · ", found) : null);
     }
 
     /// <summary>Von welcher Seite die Treffer darunter sind; ein Klick führt dorthin.</summary>
@@ -358,7 +382,7 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
             SettingsUi.Text(heading, Theme.Muted with { W = 0.75f }, title());
             ImGui.Dummy(new Vector2(width, ImGui.GetTextLineHeight() + 13 * scale));
 
-            foreach (var page in entries)
+            foreach (var page in entries.Where(page => page.IsAvailable))
             {
                 if (page == current)
                     marked = ImGui.GetCursorScreenPos().Y - origin.Y;

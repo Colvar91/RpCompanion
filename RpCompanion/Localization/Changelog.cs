@@ -22,6 +22,27 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.32.0", new DateOnly(2027, 1, 2),
+            new Change(
+                "Die Einstellungen sind neu sortiert: erst das Aussehen, dann Lesen und Schreiben, zuletzt das Plugin selbst. Was zusammengehört, steht jetzt auf einer Seite, etwa Ansprache, Messenger und Ton. Deine Einstellungen bleiben, wie sie sind.",
+                "The settings are sorted anew: appearance first, then reading and writing, and the plugin itself last. What belongs together is now on one page, such as mentions, the messenger and the sound. Your settings stay as they are.",
+                "Les réglages sont réorganisés : d'abord l'apparence, puis la lecture et l'écriture, enfin le plugin lui-même. Ce qui va ensemble se trouve sur une même page, comme les mentions, la messagerie et le son. Vos réglages restent tels quels.",
+                "設定画面を整理し直しました。最初に外観、次に読み書き、最後にプラグイン自体の設定が並びます。呼びかけ・メッセンジャー・効果音のように関連する項目は1ページにまとまりました。設定内容はそのままです。"),
+            new Change(
+                "Neu: Unter „Hilfe und Info“ stehen alle Tasten und Befehle beisammen. Auch die Ersteinrichtung öffnest du dort noch einmal.",
+                "New: “Help and about” lists all keys and commands in one place. You can also open the first-time setup again there.",
+                "Nouveau : « Aide et infos » réunit toutes les touches et commandes. Vous pouvez aussi y rouvrir la première configuration.",
+                "新機能：「ヘルプと情報」にキー操作とコマンドをまとめました。初期設定もここからもう一度開けます。"),
+            new Change(
+                "Der Legasthenie-Modus hat in den Einstellungen eine eigene Seite, solange das Plugin auf Deutsch ist.",
+                "Dyslexia mode has its own settings page while the plugin is in German.",
+                "Le mode dyslexie a sa propre page dans les réglages lorsque le plugin est en allemand.",
+                "プラグインがドイツ語のとき、ディスレクシア（読み書き障害）モードが専用の設定ページになりました。"),
+            new Change(
+                "Das Zahnrad öffnet die Einstellungen dort, wo du zuletzt warst.",
+                "The gear opens the settings where you left off.",
+                "L'engrenage ouvre les réglages là où vous les aviez laissés.",
+                "歯車を押すと、前回開いていたページから設定が開きます。")),
         new("0.5.31.0", new DateOnly(2027, 1, 2),
             new Change(
                 "Neu: Der Neulings-Knopf des Spiels ist unten im Chat. Mit dem Setzling nimmst du am Neulings-Chat teil oder öffnest die Teilnehmerliste. Ihn sehen Mentoren, Neulinge und Rückkehrer; abschalten lässt er sich in den Einstellungen unter „Chatfenster“.",

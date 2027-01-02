@@ -9,8 +9,8 @@ using RpCompanion.Services;
 
 namespace RpCompanion.Windows.Settings;
 
-/// <summary>Version, Unterstützung und Befehle.</summary>
-public sealed class AboutPage(ITextureProvider textures, string imageDirectory, SettingsFonts fonts)
+/// <summary>Version und Unterstützung, Tasten und Befehle und noch einmal die Ersteinrichtung.</summary>
+public sealed class HelpPage(ITextureProvider textures, string imageDirectory, SettingsFonts fonts, Action openSetup)
 {
     private const string KoFiUrl = "https://ko-fi.com/colvar";
 
@@ -18,8 +18,16 @@ public sealed class AboutPage(ITextureProvider textures, string imageDirectory, 
     {
         using (ui.BeginCard(FontAwesomeIcon.FeatherAlt, L.GroupPlugin))
         {
-            if (ui.Shows())
+            if (ui.Shows(L.SupportOnKoFi))
                 DrawEmblem(ui);
+        }
+
+        using (ui.BeginCard(FontAwesomeIcon.Keyboard, L.KeyboardHeading))
+        {
+            ui.Keys(L.NextTab, L.NextTabHint, L.KeyControl, "Tab");
+            ui.Keys(L.PreviousTab, L.PreviousTabHint, L.KeyControl, L.KeyShift, "Tab");
+            ui.Keys(L.SentBefore, L.SentBeforeHint, "↑");
+            ui.Keys(L.TranslateLabel, L.TranslateHint, "Tab");
         }
 
         using (ui.BeginCard(FontAwesomeIcon.Terminal, L.CommandsHeading))
@@ -27,6 +35,12 @@ public sealed class AboutPage(ITextureProvider textures, string imageDirectory, 
             ui.Keys(L.CommandChat, L.CommandChatHint, "/rpchat");
             ui.Keys(L.CommandSettings, null, "/rpconfig");
             ui.Keys(L.CommandSnoop, null, "/rpsnoop");
+        }
+
+        using (ui.BeginCard(FontAwesomeIcon.Magic, L.SetupHeading))
+        {
+            if (ui.Shows(L.SetupAgain, L.SetupAgainHint) && ui.Link(L.SetupAgain, L.SetupAgainHint))
+                openSetup();
         }
     }
 

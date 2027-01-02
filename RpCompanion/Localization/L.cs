@@ -68,12 +68,6 @@ public static class L
 
     public static string MessengerTitle => T("Messenger", "Messenger", "Messagerie", "メッセンジャー");
 
-    public static string AboutMessengerPage => T(
-        "Geflüstertes in eigenen Fenstern statt im Chat.",
-        "Tells in their own windows instead of the chat.",
-        "Les messages privés dans leurs propres fenêtres, hors du chat.",
-        "Tellをチャットではなく専用ウィンドウに表示します。");
-
     public static string UseMessenger => T(
         "Messenger benutzen", "Use the messenger", "Utiliser la messagerie", "メッセンジャーを使う");
 
@@ -454,10 +448,12 @@ public static class L
 
     public static string DyslexiaHeading => "Lesen und Schreiben";
 
+    public static string AboutDyslexiaPage => "Damit Lesen und Schreiben leichter fallen.";
+
     public static string DyslexiaMode => "Legasthenie-Modus";
 
     public static string DyslexiaModeHint =>
-        "Gilt für alle deine Charaktere. Es gibt ihn nur, wenn das Plugin auf Deutsch ist.";
+        "Mit Rechtschreibhilfe, größerer Schrift und mehr Abstand. Gilt für alle deine Charaktere, aber nur, wenn das Plugin auf Deutsch ist.";
 
     public static string SpellingHelp => "Rechtschreibhilfe";
 
@@ -674,23 +670,29 @@ public static class L
 
     public static string PageWriting => T("Schreiben", "Writing", "Écriture", "入力");
 
+    public static string PageMentions => T(
+        "Ansprache und Flüstern", "Mentions and tells", "Mentions et privés", "呼びかけとTell");
+
+    public static string PageFilters => T(
+        "Reichweite und Filter", "Range and filters", "Portée et filtres", "範囲とフィルター");
+
     public static string PageTabs => T("Chat-Tabs", "Chat tabs", "Onglets", "チャットタブ");
 
     public static string PageStyle => T("Stil und Schrift", "Style and font", "Style et police", "スタイルとフォント");
 
-    public static string PageMessages => T("Nachrichten", "Messages", "Messages", "メッセージ");
+    public static string MessagesHeading => T("Nachrichten", "Messages", "Messages", "メッセージ");
 
     public static string PageGeneral => T("Allgemein", "General", "Général", "全般");
 
     public static string PageChanges => T("Änderungen", "Changelog", "Nouveautés", "更新履歴");
 
-    public static string PageAbout => T("Über", "About", "À propos", "情報");
+    public static string PageHelp => T("Hilfe und Info", "Help and about", "Aide et infos", "ヘルプと情報");
 
     public static string AboutChatPage => T(
-        "Wie sich das Fenster verhält.",
-        "How the window behaves.",
-        "Le comportement de la fenêtre.",
-        "ウィンドウの動作を設定します。");
+        "Was in jeder Zeile steht und wie sich das Fenster verhält.",
+        "What each line shows and how the window behaves.",
+        "Ce que chaque ligne affiche et le comportement de la fenêtre.",
+        "各行に表示するものと、ウィンドウの動作。");
 
     public static string AboutWritingPage => T(
         "Eingabe, Vorschläge und lange Nachrichten.",
@@ -710,11 +712,11 @@ public static class L
         "Pour ne pas manquer quand on s'adresse à vous.",
         "話しかけられたことを見逃さないために。");
 
-    public static string AboutRangePage => T(
-        "Nur hören, wer in der Nähe ist.",
-        "Only hear who is nearby.",
-        "N'entendre que ceux qui sont proches.",
-        "近くにいる人の発言だけを表示します。");
+    public static string AboutFiltersPage => T(
+        "Nur hören, wer in der Nähe ist, und Werbung loswerden.",
+        "Only hear who is nearby, and get rid of adverts.",
+        "N'entendre que ceux qui sont proches, et sans publicité.",
+        "近くにいる人の発言だけを表示し、宣伝を隠します。");
 
     public static string AboutStylePage => T(
         "So sieht dein Chat aus.",
@@ -728,17 +730,11 @@ public static class L
         "Chaque type de message dans votre couleur.",
         "メッセージの種類ごとに色を選べます。");
 
-    public static string AboutMessagesPage => T(
-        "Was in jeder Zeile steht und was verborgen bleibt.",
-        "What each line shows and what stays hidden.",
-        "Ce que chaque ligne affiche et ce qui reste caché.",
-        "各行に表示するものと隠すもの。");
-
     public static string AboutGeneralPage => T(
-        "Sprache, Verlauf und Charaktere.",
-        "Language, history and characters.",
-        "Langue, historique et personnages.",
-        "言語、ログ、キャラクターの設定。");
+        "Sprache, Charaktere und Verlauf.",
+        "Language, characters and history.",
+        "Langue, personnages et historique.",
+        "言語、キャラクター、ログの設定。");
 
     public static string AboutChangesPage => T(
         "Was mit welcher Version kam.",
@@ -746,11 +742,11 @@ public static class L
         "Ce que chaque version a apporté.",
         "各バージョンの変更点。");
 
-    public static string AboutAboutPage => T(
-        "Version, Befehle und Unterstützung.",
-        "Version, commands and support.",
-        "Version, commandes et soutien.",
-        "バージョン、コマンド、応援について。");
+    public static string AboutHelpPage => T(
+        "Tasten, Befehle und Unterstützung.",
+        "Keys, commands and support.",
+        "Touches, commandes et soutien.",
+        "キー操作、コマンド、応援について。");
 
     public static string SearchHint => T("Suchen", "Search", "Rechercher", "検索");
 
@@ -789,9 +785,18 @@ public static class L
 
     public static string KeyboardHeading => T("Tastatur", "Keyboard", "Clavier", "キーボード");
 
-    public static string InputHeading => T("Eingabe", "Input", "Saisie", "入力欄");
+    public static string FilterHeading => T("Filter", "Filters", "Filtres", "フィルター");
 
-    public static string AssistHeading => T("Hilfe beim Tippen", "Typing help", "Aide à la saisie", "入力の補助");
+    public static string SentBefore => T(
+        "Zuletzt Gesendetes zurückholen", "Bring back what you sent", "Reprendre un message envoyé", "送信した内容を呼び出す");
+
+    public static string SentBeforeHint => T(
+        "Im Eingabefeld, mit ↓ wieder vor. Im Schreibfenster zusammen mit Alt.",
+        "In the input field, ↓ goes forward again. In the writing window together with Alt.",
+        "Dans le champ de saisie, ↓ pour avancer. Dans la fenêtre d'écriture, avec Alt.",
+        "入力欄で使えます。↓で新しいほうへ戻ります。作成ウィンドウではAltと一緒に押します。");
+
+    public static string InputHeading => T("Eingabe", "Input", "Saisie", "入力欄");
 
     public static string LockWindow => T("Fenster sperren", "Lock window", "Verrouiller la fenêtre", "ウィンドウを固定");
 
@@ -825,10 +830,6 @@ public static class L
     // Einstellungen: Aussehen
     public static string StyleHeading => T("Stil", "Style", "Style", "スタイル");
 
-    public static string LineHeading => T("In jeder Zeile", "On every line", "Sur chaque ligne", "各行の表示");
-
-    public static string HideHeading => T("Verbergen", "Hide", "Masquer", "非表示");
-
     public static string Opacity => T(
         "Deckkraft des Chatfensters", "Chat window opacity", "Opacité de la fenêtre de chat", "チャットの不透明度");
 
@@ -845,10 +846,10 @@ public static class L
         "Servernamen anzeigen", "Show world names", "Afficher le nom du monde", "ワールド名を表示");
 
     public static string FontSizeHint => T(
-        "Die Schriftgröße stellst du je Tab unter \"Chat-Tabs\" ein.",
-        "Set the font size per tab under \"Chat tabs\".",
-        "La taille du texte se règle par onglet dans « Onglets ».",
-        "文字サイズは「チャットタブ」でタブごとに設定します。");
+        "Stellst du für jeden Tab unter \"Chat-Tabs\" ein.",
+        "Set for each tab under \"Chat tabs\".",
+        "Se règle par onglet dans « Onglets ».",
+        "「チャットタブ」でタブごとに設定します。");
 
     public static string ChatFontLabel => T("Schrift im Chat", "Chat font", "Police du chat", "チャットのフォント");
 

@@ -65,7 +65,7 @@ public sealed class SetupWindow : BannerWindow, IDisposable
             new(FontAwesomeIcon.Palette, () => L.GroupAppearance, () => L.AboutStylePage, DrawLook),
             new(FontAwesomeIcon.WindowMaximize, () => L.ChatWindowHeading, () => L.AboutSetupChat, DrawChat),
             new(FontAwesomeIcon.PenNib, () => L.SetupWriting, () => L.AboutSetupWriting, DrawWriting),
-            new(FontAwesomeIcon.Bell, () => L.MentionHeading, () => L.AboutMentionsPage, () => settings.Content.DrawMentions(ui)),
+            new(FontAwesomeIcon.Bell, () => L.MentionHeading, () => L.AboutMentionsPage, DrawMentions),
             new(FontAwesomeIcon.Check, () => L.SetupDone, () => L.AboutSetupDone, DrawDone),
         ];
 
@@ -195,6 +195,12 @@ public sealed class SetupWindow : BannerWindow, IDisposable
         settings.Content.DrawMessenger(ui);
     }
 
+    private void DrawMentions()
+    {
+        settings.Content.DrawOwnName(ui);
+        settings.Content.DrawSound(ui);
+    }
+
     private void DrawDone()
     {
         using var card = ui.BeginCard(FontAwesomeIcon.Terminal, L.CommandsHeading);
@@ -220,7 +226,7 @@ public sealed class SetupWindow : BannerWindow, IDisposable
             if (ui.Button(L.AllSettings, FontAwesomeIcon.Cog))
             {
                 Close();
-                settings.Open(SettingsWindow.Page.Chat);
+                settings.Open();
             }
         }
         else

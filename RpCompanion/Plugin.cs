@@ -150,7 +150,7 @@ public sealed class Plugin : IDalamudPlugin
         setup = new SetupWindow(
             configuration, SaveConfiguration, settings, TextureProvider, images, fonts, PluginInterface.UiBuilder, Log, fontFiles);
         windowSystem.AddWindow(setup);
-        settings.Content.OpenSetup = () =>
+        settings.OpenSetup = () =>
         {
             settings.IsOpen = false;
             setup.Open();

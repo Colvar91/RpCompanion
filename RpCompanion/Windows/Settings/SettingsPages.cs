@@ -21,15 +21,23 @@ public sealed class SettingsPages(
     private ulong chosenCharacter;
     private long takenOverAt = long.MinValue / 2;
 
-    /// <summary>Öffnet die Ersteinrichtung; setzt das Plugin.</summary>
-    public Action OpenSetup { get; set; } = () => { };
-
     /// <summary>Zur Auswahl der Schrift.</summary>
-    public Action OpenFonts { get; set; } = () => { };
+    public Action OpenFonts { get; init; } = () => { };
 
-    /// <summary>Verhalten des Chatfensters.</summary>
+    /// <summary>Zu den Tabs, die jeder ihre eigene Schriftgröße haben.</summary>
+    public Action OpenTabs { get; init; } = () => { };
+
+    /// <summary>Was jede Zeile zeigt und wie sich das Chatfenster verhält.</summary>
     public void DrawChat(SettingsUi ui)
     {
+        using (ui.BeginCard(FontAwesomeIcon.CommentDots, L.MessagesHeading))
+        {
+            ui.Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
+            ui.Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
+            ui.Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v, L.HideNamesHint);
+            DrawHiddenMarkers(ui);
+        }
+
         using (ui.BeginCard(FontAwesomeIcon.WindowMaximize, L.WindowHeading))
         {
             ui.Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v, L.LockWindowHint);
@@ -37,12 +45,28 @@ public sealed class SettingsPages(
                 L.ShowNoviceButton, configuration.ShowNoviceButton, v => configuration.ShowNoviceButton = v,
                 L.ShowNoviceButtonHint);
         }
+    }
 
-        using (ui.BeginCard(FontAwesomeIcon.Keyboard, L.KeyboardHeading))
-        {
-            ui.Keys(L.NextTab, L.NextTabHint, L.KeyControl, "Tab");
-            ui.Keys(L.PreviousTab, L.PreviousTabHint, L.KeyControl, L.KeyShift, "Tab");
-        }
+    private void DrawHiddenMarkers(SettingsUi ui)
+    {
+        if (!ui.Shows(L.HideRpMarkers, L.HideRpMarkersHint))
+            return;
+
+        ui.Label(L.HideRpMarkers, L.HideRpMarkersHint);
+        var marks = HighlightSegmenter.AllMarks.ToList();
+        var clicked = ui.Chips(
+            "markers",
+            [
+                .. marks.Select(mark => new Chip(
+                    L.ColorName(ChatPalette.ForMark(mark)!.Value), configuration.HiddenMarkers.Contains(mark),
+                    ChatColors.Get(ChatPalette.ForMark(mark)!.Value))),
+            ]);
+        if (clicked < 0)
+            return;
+
+        if (!configuration.HiddenMarkers.Remove(marks[clicked]))
+            configuration.HiddenMarkers.Add(marks[clicked]);
+        save();
     }
 
     public void DrawWriting(SettingsUi ui)
@@ -63,12 +87,7 @@ public sealed class SettingsPages(
             }
 
             ui.Toggle(L.KeepInputFocus, configuration.KeepInputFocus, v => configuration.KeepInputFocus = v);
-        }
-
-        using (ui.BeginCard(FontAwesomeIcon.Magic, L.AssistHeading))
-        {
             ui.Toggle(L.ShowCommandHelp, configuration.ShowCommandHelp, v => configuration.ShowCommandHelp = v);
-            ui.Keys(L.TranslateLabel, L.TranslateHint, "Tab");
         }
 
         DrawLongMessages(ui);
@@ -99,6 +118,14 @@ public sealed class SettingsPages(
         ui.Note(L.SplitPointsHint);
     }
 
+    /// <summary>Alles, was dich meint: dein Name, Geflüstertes und der Ton für beides.</summary>
+    public void DrawMentions(SettingsUi ui)
+    {
+        DrawOwnName(ui);
+        DrawMessenger(ui);
+        DrawSound(ui);
+    }
+
     /// <summary>Geflüstertes in eigenen Fenstern statt im Chat.</summary>
     public void DrawMessenger(SettingsUi ui)
     {
@@ -115,39 +142,46 @@ public sealed class SettingsPages(
         ui.Note(L.MessengerNote);
     }
 
-    public void DrawMentions(SettingsUi ui)
+    public void DrawOwnName(SettingsUi ui)
     {
-        using (ui.BeginCard(FontAwesomeIcon.At, L.OwnNameHeading))
-        {
-            ui.Toggle(
-                L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v,
-                L.HighlightMentionsHint);
-            ui.TextField(
-                L.MentionWords, configuration.MentionWords, 200, v => configuration.MentionWords = v, L.MentionWordsHint);
-        }
-
-        using (ui.BeginCard(FontAwesomeIcon.VolumeUp, L.SoundHeading))
-        {
-            if (!ui.Shows(L.NotificationSound, L.SoundHint))
-                return;
-
-            ui.Label(L.NotificationSound, L.SoundHint);
-            var clicked = ui.Chips(
-                "sound",
-                [
-                    .. Enumerable.Range(0, GameSound.Count + 1).Select(
-                        sound => new Chip(sound == 0 ? L.SoundOff : $"{sound}", sound == configuration.NotificationSound)),
-                ]);
-            if (clicked < 0)
-                return;
-
-            configuration.NotificationSound = clicked;
-            save();
-            GameSound.Play(clicked);
-        }
+        using var card = ui.BeginCard(FontAwesomeIcon.At, L.OwnNameHeading);
+        ui.Toggle(
+            L.HighlightMentions, configuration.HighlightMentions, v => configuration.HighlightMentions = v,
+            L.HighlightMentionsHint);
+        ui.TextField(
+            L.MentionWords, configuration.MentionWords, 200, v => configuration.MentionWords = v, L.MentionWordsHint);
     }
 
-    public void DrawRange(SettingsUi ui)
+    public void DrawSound(SettingsUi ui)
+    {
+        using var card = ui.BeginCard(FontAwesomeIcon.VolumeUp, L.SoundHeading);
+        if (!ui.Shows(L.NotificationSound, L.SoundHint))
+            return;
+
+        ui.Label(L.NotificationSound, L.SoundHint);
+        var clicked = ui.Chips(
+            "sound",
+            [
+                .. Enumerable.Range(0, GameSound.Count + 1).Select(
+                    sound => new Chip(sound == 0 ? L.SoundOff : $"{sound}", sound == configuration.NotificationSound)),
+            ]);
+        if (clicked < 0)
+            return;
+
+        configuration.NotificationSound = clicked;
+        save();
+        GameSound.Play(clicked);
+    }
+
+    /// <summary>Welche Nachrichten gar nicht erst erscheinen.</summary>
+    public void DrawFilters(SettingsUi ui)
+    {
+        DrawRange(ui);
+        using var card = ui.BeginCard(FontAwesomeIcon.Filter, L.FilterHeading);
+        ui.Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
+    }
+
+    private void DrawRange(SettingsUi ui)
     {
         using var card = ui.BeginCard(FontAwesomeIcon.StreetView, L.RangeHeading);
 
@@ -200,7 +234,8 @@ public sealed class SettingsPages(
                 ui.Note(L.FontHint(chosen), FontAwesomeIcon.InfoCircle);
             }
 
-            ui.Note(L.FontSizeHint);
+            if (ui.Shows(L.FontSize, L.FontSizeHint) && ui.Link(L.FontSize, L.FontSizeHint))
+                OpenTabs();
         }
     }
 
@@ -239,48 +274,10 @@ public sealed class SettingsPages(
             configuration.WindowOpacity = opacity / 100f;
     }
 
-    public void DrawMessages(SettingsUi ui)
-    {
-        using (ui.BeginCard(FontAwesomeIcon.Stream, L.LineHeading))
-        {
-            ui.Toggle(L.ShowTimestamps, configuration.ShowTimestamps, v => configuration.ShowTimestamps = v);
-            ui.Toggle(L.ShowWorldNames, configuration.ShowWorldNames, v => configuration.ShowWorldNames = v);
-        }
-
-        using (ui.BeginCard(FontAwesomeIcon.EyeSlash, L.HideHeading))
-        {
-            ui.Toggle(L.HideNames, configuration.HideNames, v => configuration.HideNames = v, L.HideNamesHint);
-            ui.Toggle(L.HideGilAdverts, configuration.HideGilAdverts, v => configuration.HideGilAdverts = v);
-            DrawHiddenMarkers(ui);
-        }
-    }
-
-    private void DrawHiddenMarkers(SettingsUi ui)
-    {
-        if (!ui.Shows(L.HideRpMarkers, L.HideRpMarkersHint))
-            return;
-
-        ui.Label(L.HideRpMarkers, L.HideRpMarkersHint);
-        var marks = HighlightSegmenter.AllMarks.ToList();
-        var clicked = ui.Chips(
-            "markers",
-            [
-                .. marks.Select(mark => new Chip(
-                    L.ColorName(ChatPalette.ForMark(mark)!.Value), configuration.HiddenMarkers.Contains(mark),
-                    ChatColors.Get(ChatPalette.ForMark(mark)!.Value))),
-            ]);
-        if (clicked < 0)
-            return;
-
-        if (!configuration.HiddenMarkers.Remove(marks[clicked]))
-            configuration.HiddenMarkers.Add(marks[clicked]);
-        save();
-    }
-
     public void DrawGeneral(SettingsUi ui)
     {
         DrawLanguage(ui);
-        DrawDyslexia(ui);
+        DrawCharacters(ui);
 
         using (ui.BeginCard(FontAwesomeIcon.History, L.HistoryHeading))
         {
@@ -298,22 +295,11 @@ public sealed class SettingsPages(
                 ui.AfterButton();
             }
         }
-
-        DrawCharacters(ui);
-
-        using (ui.BeginCard(FontAwesomeIcon.Magic, L.SetupHeading))
-        {
-            if (ui.Shows(L.SetupAgain, L.SetupAgainHint) && ui.Link(L.SetupAgain, L.SetupAgainHint))
-                OpenSetup();
-        }
     }
 
-    /// <summary>Gleich unter der Sprache, weil es ihn nur auf Deutsch gibt.</summary>
-    private void DrawDyslexia(SettingsUi ui)
+    /// <summary>Nur auf Deutsch zu sehen, siehe <see cref="SettingsWindow"/>.</summary>
+    public void DrawDyslexia(SettingsUi ui)
     {
-        if (L.Current != UiLanguage.German)
-            return;
-
         using var card = ui.BeginCard(FontAwesomeIcon.BookReader, L.DyslexiaHeading);
         ui.Toggle(L.DyslexiaMode, configuration.DyslexiaMode, v => configuration.DyslexiaMode = v, L.DyslexiaModeHint);
 
@@ -322,14 +308,16 @@ public sealed class SettingsPages(
             return;
 
         ui.Toggle(L.SpellingHelp, configuration.SpellingHelp, v => configuration.SpellingHelp = v, L.SpellingHelpHint);
+        using (var words = ui.BeginReveal("words", configuration.SpellingHelp))
+        {
+            if (words.Visible)
+                ui.TextField(L.OwnWords, configuration.OwnWords, 20_000, v => configuration.OwnWords = v, L.OwnWordsHint);
+        }
+
         ui.Toggle(L.EasyReading, configuration.EasyReading, v => configuration.EasyReading = v, L.EasyReadingHint);
         var font = L.DyslexiaFontHint(configuration.ChosenFont());
         if (ui.Shows(L.ChatFontLabel, font) && ui.Link(L.ChatFontLabel, font))
             OpenFonts();
-
-        using var words = ui.BeginReveal("words", configuration.SpellingHelp);
-        if (words.Visible)
-            ui.TextField(L.OwnWords, configuration.OwnWords, 20_000, v => configuration.OwnWords = v, L.OwnWordsHint);
     }
 
     public void DrawLanguage(SettingsUi ui)
