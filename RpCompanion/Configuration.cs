@@ -47,7 +47,7 @@ public sealed class Configuration : IPluginConfiguration
     [SharedByCharacters]
     public bool SpellingHelp { get; set; } = true;
 
-    /// <summary>Im Legasthenie-Modus: die Schrift OpenDyslexic mit mehr Abstand.</summary>
+    /// <summary>Im Legasthenie-Modus: die gewählte Schrift etwas größer und mit mehr Abstand.</summary>
     [SharedByCharacters]
     public bool EasyReading { get; set; } = true;
 
@@ -59,6 +59,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool UsesDyslexiaMode() => DyslexiaMode && L.Current == UiLanguage.German;
 
     public bool ChecksSpelling() => UsesDyslexiaMode() && SpellingHelp;
+
+    public bool ReadsEasily() => UsesDyslexiaMode() && EasyReading;
 
     public bool ShowTimestamps { get; set; } = true;
 
@@ -125,10 +127,7 @@ public sealed class Configuration : IPluginConfiguration
     /// Methode, damit sie nicht mitgespeichert wird.
     /// </summary>
     public ChatFont ChosenFont() =>
-        Font is { } font && font != ChatFont.OpenDyslexic && Enum.IsDefined(font) ? font : SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud;
-
-    /// <summary>Womit der Chat gerade zu sehen ist: Der Legasthenie-Modus geht vor.</summary>
-    public ChatFont ShownFont() => UsesDyslexiaMode() && EasyReading ? ChatFont.OpenDyslexic : ChosenFont();
+        Font is { } font && Enum.IsDefined(font) ? font : SharpFont ? ChatFont.NotoSans : ChatFont.Dalamud;
 
     /// <summary>Deckkraft des Fensterhintergrunds, 0 bis 1.</summary>
     public float WindowOpacity { get; set; } = 0.9f;
@@ -223,6 +222,23 @@ public sealed class Configuration : IPluginConfiguration
             SplitOtherMessages();
             Version = 6;
         }
+
+        Version = Math.Max(Version, 7);
+    }
+
+    /// <summary>
+    /// In 0.5.30.0 (Version 6) brachte der Legasthenie-Modus OpenDyslexic von selbst mit. Wer ihn da
+    /// schon eingeschaltet hatte, behält sie bei allen Charakteren. Nur beim Start und vor
+    /// <see cref="EnsureTabs"/> aufrufen, sonst träfe es auch, wer ihn erst später einschaltet.
+    /// </summary>
+    public void KeepFontOfDyslexiaMode()
+    {
+        if (Version != 6 || !DyslexiaMode || !EasyReading)
+            return;
+
+        Font = ChatFont.OpenDyslexic;
+        foreach (var character in Characters)
+            character.Settings[nameof(Font)] = (int)ChatFont.OpenDyslexic;
     }
 
     // Bis Version 5 standen Gehilfen, Gruppensuche und Co. zusammen unter "Übriges", Wecker und

@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using RpCompanion.Localization;
 using RpCompanion.Models;
 
@@ -298,27 +299,53 @@ public static class SpellingTests
     {
         var configuration = new Configuration { Font = ChatFont.Gelasio };
         Check.True("Modus: anfangs aus", !configuration.DyslexiaMode && !configuration.ChecksSpelling());
-        Check.Equal("Modus aus: eigene Schrift", configuration.ShownFont(), ChatFont.Gelasio);
+        Check.True("Modus aus: nicht leichter lesen", !configuration.ReadsEasily());
 
         configuration.DyslexiaMode = true;
         Check.True("Modus an: Rechtschreibhilfe", configuration.ChecksSpelling());
-        Check.Equal("Modus an: Schrift", configuration.ShownFont(), ChatFont.OpenDyslexic);
-        Check.Equal("Modus an: eigene Auswahl bleibt", configuration.ChosenFont(), ChatFont.Gelasio);
+        Check.True("Modus an: leichter lesen", configuration.ReadsEasily());
+        Check.Equal("Modus an: eigene Schrift bleibt", configuration.ChosenFont(), ChatFont.Gelasio);
 
         foreach (var language in new[] { UiLanguage.English, UiLanguage.French, UiLanguage.Japanese })
         {
             L.Current = language;
             Check.True($"Modus in {language}: ruht", !configuration.UsesDyslexiaMode() && !configuration.ChecksSpelling());
-            Check.Equal($"Modus in {language}: eigene Schrift", configuration.ShownFont(), ChatFont.Gelasio);
+            Check.True($"Modus in {language}: nicht leichter lesen", !configuration.ReadsEasily());
         }
 
         L.Current = UiLanguage.German;
         Check.True("Modus: zurück auf Deutsch wieder an", configuration.ChecksSpelling());
         configuration.SpellingHelp = false;
-        Check.True("Nur lesen", !configuration.ChecksSpelling() && configuration.ShownFont() == ChatFont.OpenDyslexic);
+        Check.True("Nur lesen", !configuration.ChecksSpelling() && configuration.ReadsEasily());
         configuration.SpellingHelp = true;
         configuration.EasyReading = false;
-        Check.True("Nur schreiben", configuration.ChecksSpelling() && configuration.ShownFont() == ChatFont.Gelasio);
-        Check.Equal("Nicht von Hand wählbar", new Configuration { Font = ChatFont.OpenDyslexic }.ChosenFont(), ChatFont.NotoSans);
+        Check.True("Nur schreiben", configuration.ChecksSpelling() && !configuration.ReadsEasily());
+        Check.Equal("OpenDyslexic ist wählbar", new Configuration { Font = ChatFont.OpenDyslexic }.ChosenFont(), ChatFont.OpenDyslexic);
+
+        // Nach 0.5.30.0: Wer den Modus schon an hatte, behält OpenDyslexic.
+        Configuration Old(bool mode, bool easy, int version = 6)
+        {
+            var old = new Configuration { Version = version, Font = ChatFont.Gelasio, DyslexiaMode = mode, EasyReading = easy };
+            old.Characters.Add(new CharacterSettings { ContentId = 1, Name = "Bo", Settings = new JObject { ["Font"] = 4, ["Version"] = 6 } });
+            old.KeepFontOfDyslexiaMode();
+            old.EnsureTabs();
+            return old;
+        }
+
+        var kept = Old(true, true);
+        Check.True("Update mit Modus: OpenDyslexic bleibt", kept.ChosenFont() == ChatFont.OpenDyslexic && kept.Version == 7);
+        new CharacterSettingsStore(kept).LogIn(1, "Bo", "Odin");
+        Check.Equal("Update mit Modus: auch beim anderen Charakter", kept.ChosenFont(), ChatFont.OpenDyslexic);
+        foreach (var (mode, easy, version) in new[] { (false, true, 6), (true, false, 6), (true, true, 7) })
+        {
+            var same = Old(mode, easy, version);
+            Check.Equal($"Update {mode}, {easy}, {version}: eigene Schrift bleibt", same.ChosenFont(), ChatFont.Gelasio);
+
+            // Erst danach eingeschaltet, dann der andere Charakter: Er behält seine.
+            same.DyslexiaMode = same.EasyReading = true;
+            new CharacterSettingsStore(same).LogIn(1, "Bo", "Odin");
+            same.EnsureTabs();
+            Check.Equal($"Update {mode}, {easy}, {version}: auch beim anderen", same.ChosenFont(), ChatFont.OpenSans);
+        }
     }
 }

@@ -88,7 +88,10 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
         preview = new ChatPreview(configuration, chatFonts, Motion);
         tabsPage = new TabsPage(configuration, saveConfiguration, chatFonts);
 
-        var content = Content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range);
+        var content = Content = new SettingsPages(configuration, saveConfiguration, archive, characterSettings, fonts, range)
+        {
+            OpenFonts = () => Open(Page.Style),
+        };
         var colors = new ColorsPage(configuration, saveConfiguration);
         var changes = new ChangesPage();
         var about = new AboutPage(textures, imageDirectory, fonts);

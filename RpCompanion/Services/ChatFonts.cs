@@ -19,13 +19,15 @@ namespace RpCompanion.Services;
 /// <param name="files">Wo die Schriften liegen, die nicht von Dalamud kommen.</param>
 /// <param name="chosen">Welche Schrift eingestellt ist.</param>
 /// <param name="tabSizes">Die Größen aller Tabs; sie bleiben geladen, auch wenn der Tab gerade nicht zu sehen ist.</param>
+/// <param name="easyReading">Ob alles etwas größer und luftiger sein soll.</param>
 public sealed class ChatFonts(
     IUiBuilder uiBuilder,
     IDataManager data,
     IPluginLog log,
     FontFiles files,
     Func<ChatFont> chosen,
-    Func<IEnumerable<int>> tabSizes) : IDisposable
+    Func<IEnumerable<int>> tabSizes,
+    Func<bool>? easyReading = null) : IDisposable
 {
     /// <summary>Kleinste und größte wählbare Größe in Pixeln; 0 steht für die Größe aus Dalamud.</summary>
     public const int MinSize = 10;
@@ -41,18 +43,23 @@ public sealed class ChatFonts(
     // Wo in der Zeile die Buchstaben stehen, wie bei der Spielschrift.
     private const float Baseline = 0.8f;
 
-    // OpenDyslexic ist etwas größer und bekommt Luft zwischen den Zeilen, gemessen an der
-    // Schriftgröße. Zwischen den Buchstaben hat sie von sich aus so viel, dass in den Chat wenig
-    // passt; davon geht etwas ab, sie bleibt trotzdem deutlich weiter als die anderen.
-    private const float DyslexicScale = 1.1f;
+    // "Leichter lesen" macht jede Schrift etwas größer und gibt ihr Luft zwischen Buchstaben und
+    // Zeilen, gemessen an der Schriftgröße.
+    private const float EasyScale = 1.1f;
+    private const float EasyLetterSpace = 0.05f;
+    private const float EasyLineSpace = 0.35f;
+
+    // OpenDyslexic hat zwischen den Buchstaben von sich aus so viel, dass in den Chat wenig passt.
+    // Davon geht immer etwas ab; sie bleibt trotzdem deutlich weiter als die anderen.
     private const float DyslexicLetterSpace = -0.06f;
-    private const float ExtraLineSpace = 0.35f;
 
     // Die eben noch gezeigte Größe springt ein, bis die neue geladen ist.
     private const long KeepUnusedMs = 500;
 
-    private readonly Dictionary<(int Size, ChatFont Font), LoadedFont> loaded = [];
+    private readonly Dictionary<FontKey, LoadedFont> loaded = [];
     private HashSet<char>? glyphs;
+
+    private readonly record struct FontKey(int Size, ChatFont Font, bool Easy);
 
     private sealed class LoadedFont(IFontHandle handle)
     {
@@ -78,10 +85,11 @@ public sealed class ChatFonts(
         if (choice == ChatFont.NotoSans && IsScalable(uiBuilder.DefaultFontSpec))
             choice = ChatFont.Dalamud;
 
-        if (size == 0 && choice == ChatFont.Dalamud)
+        var easy = easyReading?.Invoke() == true;
+        if (size == 0 && choice == ChatFont.Dalamud && !easy)
             return null;
 
-        var wanted = KeyOf(size, choice);
+        var wanted = KeyOf(size, choice, easy);
         var now = Clock();
         if (!loaded.ContainsKey(wanted))
             LoadNeeded(wanted, now);
@@ -109,18 +117,18 @@ public sealed class ChatFonts(
         spec is SingleFontSpec { FontId: not (GameFontAndFamilyId or DalamudDefaultFontAndFamilyId) };
 
     // Wer die Größe von Dalamud ausdrücklich wählt, braucht sie nicht ein zweites Mal.
-    private (int Size, ChatFont Font) KeyOf(int size, ChatFont font) =>
-        (Math.Clamp(size == 0 ? DefaultSize : size, MinSize, MaxSize), font);
+    private FontKey KeyOf(int size, ChatFont font, bool easy) =>
+        new(Math.Clamp(size == 0 ? DefaultSize : size, MinSize, MaxSize), font, easy);
 
     /// <summary>
     /// Lädt die Größen aller Tabs auf einmal und gibt die übrigen frei. Einzeln würden sich Tabs
     /// mit verschiedenen Größen bei jedem Wechsel gegenseitig verdrängen.
     /// </summary>
-    private void LoadNeeded((int Size, ChatFont Font) wanted, long now)
+    private void LoadNeeded(FontKey wanted, long now)
     {
         var needed = tabSizes()
-            .Where(size => size != 0 || wanted.Font != ChatFont.Dalamud)
-            .Select(size => KeyOf(size, wanted.Font))
+            .Where(size => size != 0 || wanted.Font != ChatFont.Dalamud || wanted.Easy)
+            .Select(size => KeyOf(size, wanted.Font, wanted.Easy))
             .Append(wanted)
             .ToHashSet();
 
@@ -137,19 +145,34 @@ public sealed class ChatFonts(
         }
 
         foreach (var key in needed.Where(key => !loaded.ContainsKey(key)))
-            loaded[key] = new LoadedFont(Load(key.Size, key.Font));
+            loaded[key] = new LoadedFont(Load(key));
     }
 
     // Dalamud ruft das im Hintergrund auf, auch erneut, wenn sich dort Schrift oder Skalierung ändern.
-    private IFontHandle Load(int size, ChatFont choice) =>
+    private IFontHandle Load(FontKey key) =>
         uiBuilder.FontAtlas.NewDelegateFontHandle(build => build.OnPreBuild(toolkit =>
         {
-            if (choice == ChatFont.Dalamud || !(TryAddFile(toolkit, size, choice) || TryAddSharp(toolkit, size)))
-                toolkit.AddDalamudDefaultFont(size);
+            if (key.Font == ChatFont.Dalamud || !(TryAddFile(toolkit, key) || TryAddSharp(toolkit, key)))
+                AddFromDalamud(toolkit, key);
         }));
 
-    private bool TryAddFile(IFontAtlasBuildToolkitPreBuild toolkit, float size, ChatFont choice)
+    private static void AddFromDalamud(IFontAtlasBuildToolkitPreBuild toolkit, FontKey key)
     {
+        if (!key.Easy)
+        {
+            toolkit.AddDalamudDefaultFont(key.Size);
+            return;
+        }
+
+        var larger = MathF.Round(key.Size * EasyScale);
+        var font = toolkit.AddDalamudDefaultFont(larger);
+        toolkit.RegisterPostBuild(
+            () => AddLineSpace(font, key.Size * (1 + EasyLineSpace) - larger, toolkit.Scale));
+    }
+
+    private bool TryAddFile(IFontAtlasBuildToolkitPreBuild toolkit, FontKey key)
+    {
+        var (size, choice, easy) = key;
         if (files.PathOf(choice) is not { } path)
             return false;
 
@@ -158,11 +181,15 @@ public sealed class ChatFonts(
         try
         {
             file = new FontFile(File.ReadAllBytes(path));
-            var sizePx = PixelsFor(file, size) * (choice == ChatFont.OpenDyslexic ? DyslexicScale : 1);
+            var sizePx = PixelsFor(file, size) * ScaleOf(easy);
             font = choice == ChatFont.OpenDyslexic
                 ? AddOpenDyslexic(toolkit, path, size, sizePx)
                 : toolkit.AddFontFromFile(
-                    path, new SafeFontConfig { SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange() });
+                    path,
+                    new SafeFontConfig
+                    {
+                        SizePx = sizePx, GlyphRanges = Glyphs().ToGlyphRange(), GlyphExtraSpacing = LetterSpace(toolkit, key),
+                    });
         }
         catch (Exception ex)
         {
@@ -175,11 +202,17 @@ public sealed class ChatFonts(
         var missing = Glyphs().Where(c => IsFlawed(choice, c) || !file.Characters.Contains(c)).ToGlyphRange();
         toolkit.AddDalamudAssetFont(
             DalamudAsset.NotoSansCjkRegular,
-            new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = missing, MergeFont = font });
+            new SafeFontConfig { SizePx = size * Enlarge * ScaleOf(easy), GlyphRanges = missing, MergeFont = font });
 
-        Complete(toolkit, font, size, Path.GetFileName(path), choice == ChatFont.OpenDyslexic ? size * ExtraLineSpace : 0);
+        Complete(toolkit, font, key, Path.GetFileName(path));
         return true;
     }
+
+    private static float ScaleOf(bool easy) => easy ? EasyScale : 1;
+
+    // Anders als die Größe vergrößert Dalamud den Abstand nicht mit.
+    private static Vector2 LetterSpace(IFontAtlasBuildToolkitPreBuild toolkit, FontKey key) =>
+        new(key.Easy ? MathF.Round(key.Size * toolkit.Scale * EasyLetterSpace) : 0, 0);
 
     /// <summary>Nur Buchstaben rücken zusammen; Ziffern, Satzzeichen und das schmale ß klebten sonst aneinander.</summary>
     private ImFontPtr AddOpenDyslexic(IFontAtlasBuildToolkitPreBuild toolkit, string path, float size, float sizePx)
@@ -191,7 +224,6 @@ public sealed class ChatFonts(
             {
                 SizePx = sizePx,
                 GlyphRanges = ExactRanges(usable[true]),
-                // Anders als die Größe vergrößert Dalamud den Abstand nicht mit.
                 GlyphExtraSpacing = new Vector2(MathF.Round(size * toolkit.Scale * DyslexicLetterSpace), 0),
             });
         toolkit.AddFontFromFile(
@@ -227,14 +259,18 @@ public sealed class ChatFonts(
     public static float PixelsFor(FontFile file, float size) =>
         size * Lowercase / file.LowercaseHeight * file.LineHeight;
 
-    private bool TryAddSharp(IFontAtlasBuildToolkitPreBuild toolkit, float size)
+    private bool TryAddSharp(IFontAtlasBuildToolkitPreBuild toolkit, FontKey key)
     {
         ImFontPtr font;
         try
         {
             font = toolkit.AddDalamudAssetFont(
                 DalamudAsset.NotoSansCjkRegular,
-                new SafeFontConfig { SizePx = size * Enlarge, GlyphRanges = Glyphs().ToGlyphRange() });
+                new SafeFontConfig
+                {
+                    SizePx = key.Size * Enlarge * ScaleOf(key.Easy), GlyphRanges = Glyphs().ToGlyphRange(),
+                    GlyphExtraSpacing = LetterSpace(toolkit, key),
+                });
         }
         catch (Exception ex)
         {
@@ -242,12 +278,13 @@ public sealed class ChatFonts(
             return false;
         }
 
-        Complete(toolkit, font, size, "Noto Sans");
+        Complete(toolkit, font, key, "Noto Sans");
         return true;
     }
 
-    private void Complete(IFontAtlasBuildToolkitPreBuild toolkit, ImFontPtr font, float size, string name, float lineSpace = 0)
+    private void Complete(IFontAtlasBuildToolkitPreBuild toolkit, ImFontPtr font, FontKey key, string name)
     {
+        float size = key.Size;
         toolkit.Font = font;
 
         // Die Symbole gibt es nur in der Spielschrift, etwa die Klammern um übersetzte Begriffe.
@@ -255,7 +292,7 @@ public sealed class ChatFonts(
         toolkit.AttachExtraGlyphsForDalamudLanguage(new SafeFontConfig { SizePx = size * Enlarge, MergeFont = font });
         toolkit.RegisterPostBuild(() =>
         {
-            FitLine(font, size, toolkit.Scale, lineSpace);
+            FitLine(font, size, toolkit.Scale, key.Easy ? size * EasyLineSpace : 0);
             log.Information($"Schrift geladen: {name}, {size} px, {font.Glyphs.Size} Zeichen.");
         });
     }
@@ -282,6 +319,20 @@ public sealed class ChatFonts(
         font.FontSize = Snap(size + extra);
         font.Ascent = baseline;
         font.Descent = font.FontSize - baseline;
+    }
+
+    /// <summary>Mehr Platz über und unter einer Schrift, die sonst bleibt, wie Dalamud sie gebaut hat.</summary>
+    private static void AddLineSpace(ImFontPtr font, float extra, float scale)
+    {
+        var above = MathF.Round(extra / 2 * scale) / scale;
+        foreach (ref var glyph in font.GlyphsWrapped().DataSpan)
+        {
+            glyph.Y0 += above;
+            glyph.Y1 += above;
+        }
+
+        font.FontSize = MathF.Round((font.FontSize + extra) * scale) / scale;
+        font.Ascent += above;
     }
 
     private static bool IsGameSymbol(char c) => c is >= '\uE000' and <= '\uF8FF';

@@ -467,7 +467,7 @@ public static class L
     public static string EasyReading => "Leichter lesen";
 
     public static string EasyReadingHint =>
-        "Zeigt den Chat in der Schrift OpenDyslexic, etwas größer und mit mehr Platz zwischen Buchstaben und Zeilen.";
+        "Zeigt die Schrift im Chat etwas größer und mit mehr Platz zwischen Buchstaben und Zeilen.";
 
     public static string OwnWords => "Eigene Wörter";
 
@@ -477,8 +477,9 @@ public static class L
 
     public static string SpellingTooltip => "Tab oder Rechtsklick zeigt Vorschläge.";
 
-    public static string FontFromDyslexiaMode =>
-        "Gerade zeigt der Legasthenie-Modus den Chat in OpenDyslexic. Deine Auswahl gilt wieder, wenn du dort „Leichter lesen“ ausschaltest.";
+    public static string DyslexiaFontHint(ChatFont current) => current == ChatFont.OpenDyslexic
+        ? "Gerade OpenDyslexic. Du kannst jede andere nehmen."
+        : $"Gerade {FontName(current)}. OpenDyslexic ist für Menschen mit Legasthenie gemacht.";
 
     // Menü zu Namen, Links und Nachrichten
     public static string TellNotToSelf => T(
@@ -880,6 +881,11 @@ public static class L
             "With serifs, like in a book.",
             "Avec empattements, comme dans un livre.",
             "本のようなセリフ体（明朝風）です。"),
+        ChatFont.OpenDyslexic => T(
+            "Für Menschen mit Legasthenie entworfen: Die Buchstaben sind unten dicker und stehen weit auseinander.",
+            "Designed for people with dyslexia: the letters are heavier at the bottom and widely spaced.",
+            "Conçue pour les personnes dyslexiques : les lettres sont plus épaisses en bas et bien espacées.",
+            "ディスレクシア（読み書き障害）の方のために設計されたフォントです。文字の下側が太く、間隔も広めです。"),
         ChatFont.Dalamud => T(
             "Die Schrift, die du in Dalamud eingestellt hast. Die Spielschrift gibt es nur in wenigen Größen, dazwischen wirkt sie verwaschen.",
             "The font you set in Dalamud. The game's font only exists in a few sizes and looks blurry in between.",

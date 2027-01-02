@@ -25,7 +25,7 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
     private readonly NameMask mask = new(() => L.PseudonymWord) { OwnName = Me };
     private IReadOnlyList<ChatEntry> entries = [];
     private UiLanguage language;
-    private (Look, ChatFont) shown;
+    private (Look, ChatFont, bool) shown;
     private double shownSince = double.MinValue;
 
     /// <summary>Ein Abendhimmel, damit man die Deckkraft sieht.</summary>
@@ -53,9 +53,10 @@ public sealed class ChatPreview(Configuration configuration, ChatFonts fonts, Mo
         var scale = ImGuiHelpers.GlobalScale;
         var look = configuration.ChatLook();
         var now = ImGui.GetTime();
-        if (shown != (look, configuration.ShownFont()))
+        var wanted = (look, configuration.ChosenFont(), configuration.ReadsEasily());
+        if (shown != wanted)
         {
-            shown = (look, configuration.ShownFont());
+            shown = wanted;
             shownSince = now;
         }
 

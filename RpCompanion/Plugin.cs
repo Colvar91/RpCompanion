@@ -91,6 +91,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         configuration = PluginInterface.GetPluginConfig() as Configuration ?? Configuration.ForFirstStart();
         ApplyLanguage();
+        configuration.KeepFontOfDyslexiaMode();
         configuration.EnsureTabs();
         ShareAppearance();
         characterSettings = new CharacterSettingsStore(configuration);
@@ -120,8 +121,9 @@ public sealed class Plugin : IDalamudPlugin
             DataManager,
             Log,
             fontFiles,
-            configuration.ShownFont,
-            () => configuration.Tabs.Select(tab => tab.FontSize));
+            configuration.ChosenFont,
+            () => configuration.Tabs.Select(tab => tab.FontSize),
+            configuration.ReadsEasily);
 
         // Nur wo auch der Chat zu sehen ist.
         rangeCircle = new RangeCircle(

@@ -22,6 +22,17 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.30.1", new DateOnly(2027, 1, 2),
+            new Change(
+                "Neu: „Leichter lesen“ im Legasthenie-Modus gilt jetzt für jede Schrift im Chat und macht sie größer und luftiger.",
+                "New: in the German dyslexia mode, easier reading now works with every chat font.",
+                "Nouveau : dans le mode dyslexie allemand, la lecture facilitée fonctionne avec toutes les polices du chat.",
+                "新機能：ドイツ語向けのディスレクシアモードの読みやすい表示が、チャットのすべてのフォントで使えるようになりました。"),
+            new Change(
+                "Neu: OpenDyslexic steht mit in der Auswahl unter „Stil und Schrift“.",
+                "New: OpenDyslexic can be chosen as the chat font under \"Style and font\".",
+                "Nouveau : OpenDyslexic peut être choisie comme police du chat sous « Style et police ».",
+                "新機能：チャットのフォントとしてOpenDyslexicを選べるようになりました。")),
         new("0.5.30.0", new DateOnly(2027, 1, 1),
             new Change(
                 "Neu: der Legasthenie-Modus, unter „Allgemein“. Beim Schreiben unterstreicht er, was falsch aussieht, und Tab oder ein Rechtsklick auf das Wort zeigt, was du gemeint haben könntest. Auf Wunsch steht der Chat in der Schrift OpenDyslexic, etwas größer und mit mehr Platz. Es gibt ihn nur, wenn das Plugin auf Deutsch ist.",

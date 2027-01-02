@@ -26,7 +26,7 @@ public static class ChatFontsTests
         Files();
     }
 
-    private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<ChatFont>? font = null)
+    private static (ChatFonts Fonts, Action<long> Wait) Create(Func<IEnumerable<int>> sizes, Func<ChatFont>? font = null, Func<bool>? easy = null)
     {
         Loaded.Clear();
         loads = 0;
@@ -34,7 +34,7 @@ public static class ChatFontsTests
         spec = new SingleFontSpec { FontId = new GameFontAndFamilyId(GameFontFamily.Axis), SizePx = 16 };
         long now = 1000;
         var builder = DispatchProxy.Create<IUiBuilder, Builder>();
-        return (new ChatFonts(builder, null!, null!, null!, font ?? (() => ChatFont.NotoSans), sizes) { Clock = () => now }, ms => now += ms);
+        return (new ChatFonts(builder, null!, null!, null!, font ?? (() => ChatFont.NotoSans), sizes, easy) { Clock = () => now }, ms => now += ms);
     }
 
     // Wie in jedem Bild: erst das Fenster, dann die Nachrichten des Tabs.
@@ -139,6 +139,22 @@ public static class ChatFontsTests
         wait(1000);
         Frame(fonts, 20);
         Check.Equal("Schrift: und gibt die alten frei", Loaded.Count, 1);
+
+        foreach (var choice in Enum.GetValues<ChatFont>())
+        {
+            var easy = false;
+            (fonts, wait) = Create(() => [0, 20], () => choice, () => easy);
+            var normal = Frame(fonts, 20);
+            var loadsBefore = loads;
+            easy = true;
+            wait(1000);
+            Check.True($"Leichter lesen: {choice} lädt neu", Frame(fonts, 20) != normal && loads > loadsBefore);
+            Check.True($"Leichter lesen: {choice} auch in der Größe aus Dalamud", Frame(fonts, 0) is not null);
+            wait(1000);
+            easy = false;
+            Frame(fonts, 20);
+            Check.Equal($"Leichter lesen: {choice} danach wieder wie zuvor", Loaded.Count, choice == ChatFont.Dalamud ? 1 : 2);
+        }
 
         Check.Equal("Schrift: Vorgabe", new Configuration().ChosenFont(), ChatFont.NotoSans);
         Check.Equal("Schrift: früher abgeschaltet bleibt so", new Configuration { SharpFont = false }.ChosenFont(), ChatFont.Dalamud);

@@ -24,6 +24,9 @@ public sealed class SettingsPages(
     /// <summary>Öffnet die Ersteinrichtung; setzt das Plugin.</summary>
     public Action OpenSetup { get; set; } = () => { };
 
+    /// <summary>Zur Auswahl der Schrift.</summary>
+    public Action OpenFonts { get; set; } = () => { };
+
     /// <summary>Verhalten des Chatfensters.</summary>
     public void DrawChat(SettingsUi ui)
     {
@@ -191,8 +194,7 @@ public sealed class SettingsPages(
                     save();
                 }
 
-                ui.Note(
-                    configuration.ShownFont() == chosen ? L.FontHint(chosen) : L.FontFromDyslexiaMode, FontAwesomeIcon.InfoCircle);
+                ui.Note(L.FontHint(chosen), FontAwesomeIcon.InfoCircle);
             }
 
             ui.Note(L.FontSizeHint);
@@ -318,6 +320,9 @@ public sealed class SettingsPages(
 
         ui.Toggle(L.SpellingHelp, configuration.SpellingHelp, v => configuration.SpellingHelp = v, L.SpellingHelpHint);
         ui.Toggle(L.EasyReading, configuration.EasyReading, v => configuration.EasyReading = v, L.EasyReadingHint);
+        var font = L.DyslexiaFontHint(configuration.ChosenFont());
+        if (ui.Shows(L.ChatFontLabel, font) && ui.Link(L.ChatFontLabel, font))
+            OpenFonts();
 
         using var words = ui.BeginReveal("words", configuration.SpellingHelp);
         if (words.Visible)

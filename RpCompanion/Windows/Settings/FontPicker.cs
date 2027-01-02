@@ -12,7 +12,7 @@ namespace RpCompanion.Windows.Settings;
 /// <summary>Die Auswahl der Schrift: Jeder Name steht in seiner eigenen.</summary>
 public static class FontPicker
 {
-    // Erst die breiten, dann die schmale, dann die mit Serifen.
+    // Erst die breiten, dann die schmale, dann die besonderen.
     private static readonly ChatFont[] Order =
     [
         ChatFont.NotoSans,
@@ -21,6 +21,7 @@ public static class FontPicker
         ChatFont.FiraSans,
         ChatFont.RobotoCondensed,
         ChatFont.Gelasio,
+        ChatFont.OpenDyslexic,
         ChatFont.Dalamud,
     ];
 
