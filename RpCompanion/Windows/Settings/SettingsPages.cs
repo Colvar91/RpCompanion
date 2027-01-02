@@ -33,6 +33,9 @@ public sealed class SettingsPages(
         using (ui.BeginCard(FontAwesomeIcon.WindowMaximize, L.WindowHeading))
         {
             ui.Toggle(L.LockWindow, configuration.LockWindow, v => configuration.LockWindow = v, L.LockWindowHint);
+            ui.Toggle(
+                L.ShowNoviceButton, configuration.ShowNoviceButton, v => configuration.ShowNoviceButton = v,
+                L.ShowNoviceButtonHint);
         }
 
         using (ui.BeginCard(FontAwesomeIcon.Keyboard, L.KeyboardHeading))

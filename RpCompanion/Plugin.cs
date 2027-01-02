@@ -210,6 +210,10 @@ public sealed class Plugin : IDalamudPlugin
         chatWindow.SnooperOpen = () => snooperWindow.IsOpen;
         chatWindow.ToggleSnooper = () => snooperWindow.Toggle();
 
+        var noviceNetwork = new NoviceNetwork(Framework, PlayerState, Log);
+        chatWindow.NoviceButton = () => noviceNetwork.Button;
+        chatWindow.ClickNoviceButton = noviceNetwork.Click;
+
         var persons = new PersonLookup(ObjectTable);
         whisperWindows = new WhisperWindows(chatWindow, number =>
         {

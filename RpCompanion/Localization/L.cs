@@ -801,6 +801,16 @@ public static class L
         "Plus de déplacement ni de redimensionnement accidentel.",
         "うっかり移動したりサイズを変えたりしません。");
 
+    public static string ShowNoviceButton => T(
+        "Neulings-Knopf zeigen", "Show the Novice Network button", "Afficher le bouton du réseau des novices",
+        "ビギナーチャンネルのボタンを表示");
+
+    public static string ShowNoviceButtonHint => T(
+        "Der Setzling unten im Chat, wie im Spiel. Nur Mentoren, Neulinge und Rückkehrer sehen ihn.",
+        "The sprout at the bottom of the chat, as in the game. Only mentors, New Adventurers and Returners see it.",
+        "La jeune pousse en bas du chat, comme dans le jeu. Seuls les mentors, les novices et les joueurs rappelés la voient.",
+        "ゲームと同じ、チャット下部の若葉ボタンです。メンター、ビギナー、リターナーにだけ表示されます。");
+
     public static string HistoryHeading => T("Verlauf", "History", "Historique", "ログ");
 
     public static string MessagesInMemory => T(
@@ -1232,6 +1242,14 @@ public static class L
     public static string GlamourMessages => T("Projektionen", "Glamours", "Mirages", "ミラージュプリズム");
 
     public static string AlarmMessages => T("Wecker", "Alarms", "Alarmes", "アラーム");
+
+    // Dieselben Hinweise wie am Knopf des Spiels.
+    public static string JoinNoviceNetwork => T(
+        "Am Neulings-Chat teilnehmen", "Join Novice Network", "Rejoindre le réseau des novices", "ビギナーチャンネルに参加");
+
+    public static string NoviceMembers => T(
+        "Teilnehmerliste des Neulings-Chats anzeigen", "Novice Network List", "Réseau des novices",
+        "ビギナーチャンネル参加者リスト");
 
     public static string NoviceNotices => T(
         "Neulings-Chat: Hinweise", "Novice Network notices", "Réseau des novices : annonces", "ビギナーチャンネルのお知らせ");

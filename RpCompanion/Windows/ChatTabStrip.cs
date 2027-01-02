@@ -19,6 +19,7 @@ public readonly record struct WhisperTab(Guid Id, string Label, string FullName,
 /// <param name="CloseId">Flüstergespräch, das geschlossen werden soll, sonst leer.</param>
 /// <param name="RangeRequested">Zielscheibe: die Chat-Reichweite einstellen.</param>
 /// <param name="OpenId">Im Messenger gewähltes Gespräch, sonst leer.</param>
+/// <param name="NoviceClicked">Setzling: der Neulings-Knopf des Spiels.</param>
 public readonly record struct TabStripResult(
     Guid ActiveId,
     bool MenuRequested,
@@ -28,7 +29,8 @@ public readonly record struct TabStripResult(
     bool NamesToggled = false,
     bool SnooperToggled = false,
     bool RangeRequested = false,
-    Guid OpenId = default);
+    Guid OpenId = default,
+    bool NoviceClicked = false);
 
 /// <summary>
 /// Schlanke Tab-Leiste: so breit wie die Namen, der aktive Tab unterstrichen,
@@ -57,6 +59,7 @@ public static class ChatTabStrip
     private readonly record struct Row(Guid Id, string Name, int Unread, bool IsTell);
 
     /// <param name="messenger">Die Gespräche hinter dem Messenger-Knopf; ohne Messenger null.</param>
+    /// <param name="novice">Der Neulings-Knopf hinter dem Zahnrad, wie im Spiel.</param>
     public static TabStripResult Draw(
         IReadOnlyList<ChatTab> tabs,
         Guid activeId,
@@ -65,7 +68,8 @@ public static class ChatTabStrip
         IReadOnlyList<WhisperTab>? messenger,
         bool namesHidden = false,
         bool snooperOpen = false,
-        int? rangeYalms = null)
+        int? rangeYalms = null,
+        NoviceButton novice = NoviceButton.None)
     {
         var scale = ImGuiHelpers.GlobalScale;
         var height = Height;
@@ -74,7 +78,7 @@ public static class ChatTabStrip
         var result = new TabStripResult(activeId, false, activeId, false, Guid.Empty);
 
         var icons = 2 + (namesHidden ? 1 : 0) + (rangeYalms is null ? 0 : 1)
-            + (messenger is null ? 0 : 1);
+            + (messenger is null ? 0 : 1) + (novice == NoviceButton.None ? 0 : 1);
 
         // Im Spiel-Look stehen die Knöpfe gleich hinter der Leiste, mit etwas Abstand zu ihr.
         var first = Theme.GameLook ? 8 * scale : gap;
@@ -112,6 +116,12 @@ public static class ChatTabStrip
         ImGui.SameLine(0, gap);
         if (DrawIconButton("##gear", FontAwesomeIcon.Cog, height, false, L.OptionsButton))
             result = result with { SettingsRequested = true };
+
+        if (novice != NoviceButton.None)
+        {
+            ImGui.SameLine(0, gap);
+            result = result with { NoviceClicked = DrawNoviceButton(novice, height) };
+        }
 
         // Im Spiel-Look steht die Leiste ganz unten, darunter kommt nichts mehr.
         if (!Theme.GameLook)
@@ -606,6 +616,14 @@ public static class ChatTabStrip
             if (!overClose && whisper.Unread > 0)
                 ImGui.TextUnformatted(L.Unread(whisper.Unread));
         }
+    }
+
+    /// <summary>Der Setzling, wie im Spiel; er leuchtet, solange man am Neulings-Chat teilnimmt.</summary>
+    public static bool DrawNoviceButton(NoviceButton novice, float side)
+    {
+        var joined = novice == NoviceButton.Members;
+        return DrawIconButton(
+            "##novice", FontAwesomeIcon.Seedling, side, joined, joined ? L.NoviceMembers : L.JoinNoviceNetwork);
     }
 
     /// <summary>Quadratischer Knopf mit mittig gezeichnetem Symbol.</summary>

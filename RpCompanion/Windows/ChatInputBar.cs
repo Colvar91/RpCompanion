@@ -28,6 +28,9 @@ public sealed class ChatInputBar(
     // Wird es eng, bleiben vom Verlauf so viele Zeilen stehen.
     private const int HistoryLines = 2;
 
+    // Schmaler, in Knopfbreiten, soll das Feld durch den Neulings-Knopf nicht werden.
+    private const int NarrowField = 4;
+
     // Höhe der Vorschau und der Fehlermeldung in diesem Bild, berechnet in HeightFor.
     private float previewHeight;
     private float errorHeight;
@@ -167,6 +170,9 @@ public sealed class ChatInputBar(
 
     /// <summary>Statt in die Zeile zu schreiben soll das Schreibfenster aufgehen.</summary>
     public bool UseWindow { get; set; }
+
+    /// <summary>Der Neulings-Knopf rechts neben dem Feld.</summary>
+    public NoviceButton Novice { get; set; }
 
     /// <summary>Wie Namen angezeigt werden, etwa als Deckname für Screenshots.</summary>
     public Func<string, string> DisplayName { get; set; } = name => name;
@@ -364,7 +370,8 @@ public sealed class ChatInputBar(
         windowRequested = false;
     }
 
-    public void Draw(ChatTab tab)
+    /// <returns>true, wenn der Neulings-Knopf angeklickt wurde.</returns>
+    public bool Draw(ChatTab tab)
     {
         HandleSendResult();
 
@@ -380,14 +387,25 @@ public sealed class ChatInputBar(
         var split = SplitFor(tab);
         var counter = CounterFor(tab);
 
-        // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt.
-        var showCounter = input.Length >= 200 || split.Parts.Count > 1;
+        // Der Zähler erscheint erst, wenn die Länge eine Rolle spielt oder sich etwas nicht
+        // senden lässt; warum, steht in seinem Hinweis.
+        var hasError = split.Error is not null && input.Length > 0;
+        var showCounter = input.Length >= 200 || split.Parts.Count > 1 || hasError;
 
         if (!InWhisperWindow)
             ImGui.SameLine();
 
-        ImGui.SetNextItemWidth(
-            showCounter ? -(ImGui.CalcTextSize(counter).X + ImGui.GetStyle().ItemSpacing.X) : -1f);
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var side = ImGui.GetFrameHeight();
+        var beside = showCounter ? ImGui.CalcTextSize(counter).X + spacing : 0;
+
+        // Wird es neben dem Zähler eng, geht die Eingabe vor.
+        var showNovice = Novice != NoviceButton.None
+            && ImGui.GetContentRegionAvail().X - beside - side - spacing >= NarrowField * side;
+        if (showNovice)
+            beside += side + spacing;
+
+        ImGui.SetNextItemWidth(beside > 0 ? -beside : -1f);
 
         var replaced = ReleaseOutdatedField(InputId, fieldText, input);
         focusRequested |= replaced;
@@ -418,17 +436,27 @@ public sealed class ChatInputBar(
                 Submit(tab);
         }
 
-        if (!showCounter && split.Error is null)
-            return;
+        if (showCounter)
+            DrawCounter(counter, hasError ? split.Error : null);
+
+        if (!showNovice)
+            return false;
 
         ImGui.SameLine();
-        if (split.Error is not null && input.Length > 0)
+        return ChatTabStrip.DrawNoviceButton(Novice, side);
+    }
+
+    /// <param name="problem">Warum sich der Text nicht senden lässt, sonst null.</param>
+    private static void DrawCounter(string counter, string? problem)
+    {
+        ImGui.SameLine();
+        if (problem is not null)
         {
             ImGui.TextColored(ChatColors.Error, counter);
             if (ImGui.IsItemHovered())
             {
                 using var tooltip = ImRaii.Tooltip();
-                ImGui.TextUnformatted(split.Error);
+                ImGui.TextUnformatted(problem);
             }
         }
         else

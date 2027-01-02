@@ -106,6 +106,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Verschieben und Größenänderung des Chatfensters sperren.</summary>
     public bool LockWindow { get; set; }
 
+    /// <summary>Den Neulings-Knopf des Spiels zeigen, sofern der Charakter ihn dort auch hat.</summary>
+    public bool ShowNoviceButton { get; set; } = true;
+
     /// <summary>Alle Fenster außer den Einstellungen eckig und mit kleineren Abständen.</summary>
     public bool CompactLook { get; set; }
 

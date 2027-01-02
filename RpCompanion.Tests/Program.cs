@@ -35,6 +35,7 @@ PersonMenuTests.Run();
 SetupTests.Run();
 TextSelectionTests.Run();
 SessionTests.Run();
+NoviceButtonTests.Run();
 
 Console.WriteLine(Check.Failed == 0
     ? $"Alle {Check.Passed} Prüfungen bestanden."

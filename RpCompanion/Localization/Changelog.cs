@@ -22,6 +22,12 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.31.0", new DateOnly(2027, 1, 2),
+            new Change(
+                "Neu: Der Neulings-Knopf des Spiels ist unten im Chat. Mit dem Setzling nimmst du am Neulings-Chat teil oder öffnest die Teilnehmerliste. Ihn sehen Mentoren, Neulinge und Rückkehrer; abschalten lässt er sich in den Einstellungen unter „Chatfenster“.",
+                "New: the game's Novice Network button is now at the bottom of the chat. The sprout lets you join the Novice Network or opens its member list. Mentors, New Adventurers and Returners see it; you can turn it off in the settings under “Chat window”.",
+                "Nouveau : le bouton du réseau des novices du jeu se trouve en bas du chat. La jeune pousse vous fait rejoindre le réseau ou ouvre la liste des participants. Elle est visible pour les mentors, les novices et les joueurs rappelés ; vous pouvez la désactiver dans les paramètres, sous « Fenêtre de chat ».",
+                "新機能：ゲームのビギナーチャンネルボタンがチャットの下部に付きました。若葉を押すとビギナーチャンネルに参加したり、参加者リストを開いたりできます。メンター、ビギナー、リターナーに表示され、設定の「チャットウィンドウ」でオフにできます。")),
         new("0.5.30.4", new DateOnly(2027, 1, 2),
             new Change(
                 "Behoben: Was du aus Word oder dem Browser in den Chat einfügst, behält in der Zwischenablage jetzt Bilder und Formatierung und lässt sich danach woanders ganz normal einfügen.",

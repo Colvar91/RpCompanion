@@ -116,6 +116,11 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
     public Action ToggleSnooper { get; set; } = () => { };
 
+    /// <summary>Was der Neulings-Knopf des Spiels für diesen Charakter tut.</summary>
+    public Func<NoviceButton> NoviceButton { get; set; } = () => Models.NoviceButton.None;
+
+    public Action ClickNoviceButton { get; set; } = () => { };
+
     /// <summary>Die Flüstergespräche; ihre Fenster öffnet <see cref="WhisperWindows"/>.</summary>
     public ConversationList Conversations => conversations;
 
@@ -329,9 +334,14 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         if (Theme.GameLook)
             ImGui.SetCursorPosY(ImGui.GetWindowHeight() - ImGui.GetStyle().WindowPadding.Y - ChatTabStrip.Height);
 
+        // Unten im Fenster, wie im Spiel: im Spiel-Look hinter dem Zahnrad, sonst neben der Eingabe.
+        var novice = configuration.ShowNoviceButton ? NoviceButton() : Models.NoviceButton.None;
+        inputBar.Novice = Theme.GameLook ? Models.NoviceButton.None : novice;
+
         var strip = ChatTabStrip.Draw(
             tabs, activeTabId, tab => UnreadIn(tab, entries), messenger ? [] : whispers, messenger ? whispers : null,
-            mask.Enabled, SnooperOpen(), configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null);
+            mask.Enabled, SnooperOpen(), configuration.LimitChatRange ? ChatRange.Clamp(configuration.ChatRangeYalms) : null,
+            Theme.GameLook ? novice : Models.NoviceButton.None);
         activeTabId = strip.ActiveId;
         if (Theme.GameLook)
             ImGui.SetCursorPos(top);
@@ -346,6 +356,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
 
         if (strip.SnooperToggled)
             ToggleSnooper();
+
+        if (strip.NoviceClicked)
+            ClickNoviceButton();
 
         ConversationOf(strip.OpenId)?.OpenWindow(focus: true);
         if (ConversationOf(strip.CloseId) is { } closed)
@@ -393,7 +406,9 @@ public sealed class ChatWindow : ThemedWindow, IChatInputHost
         inputBar.HidePreview = Editor.IsOpen;
         inputBar.UseWindow = configuration.UseWritingWindow;
         inputBar.KeepFocus = configuration.KeepInputFocus;
-        inputBar.Draw(activeTab);
+        if (inputBar.Draw(activeTab))
+            ClickNoviceButton();
+
         Editor.Follow(activeTab);
         if (inputBar.TakeWindowRequest())
             Editor.Write();
