@@ -276,6 +276,9 @@ public static class MessageSplitter
         return bytes;
     }
 
+    /// <summary>Wo hinter Befehl und Ziel der Text beginnt; am Ende, solange das Ziel noch nicht vollständig ist.</summary>
+    public static int BodyStart(string text) => Parse(text).Prefix.Length;
+
     /// <summary>Trennt "/befehl [ziel] text" in Befehlsname, Vorspann und Text.</summary>
     private static (string Name, string Prefix, string Body) Parse(string text)
     {

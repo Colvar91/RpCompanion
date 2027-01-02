@@ -1,6 +1,9 @@
+using System.Reflection;
+using Dalamud.Plugin.Services;
 using Newtonsoft.Json.Linq;
 using RpCompanion.Localization;
 using RpCompanion.Models;
+using RpCompanion.Services;
 
 namespace RpCompanion.Tests;
 
@@ -25,6 +28,7 @@ public static class SpellingTests
         Suggestions();
         EverySuggestionIsRight();
         Learning();
+        LearningWithApostrophe();
         Correcting();
         CorrectingWithPhrases();
         Clicking();
@@ -125,6 +129,10 @@ public static class SpellingTests
         Check.Equal("Übergangen: nur der Befehl davor", Found("/em lechelt"), "lechelt");
         Check.Equal("Übergangen: Name beim Flüstern", Found("/tell Wxyz Qrstu@Phoenix fileicht"), "fileicht");
         Check.Equal("Übergangen: Name noch nicht fertig", Found("/tell Wxyz Qrst"), string.Empty);
+        Check.Equal("Übergangen: nur das Ziel, nicht das Wort danach", Found("/tell <t> fileicht gud"), "fileicht|gud");
+        Check.Equal("Übergangen: Ziel ohne Text", Found("/tell <t>"), string.Empty);
+        Check.Equal("Übergangen: Ziel mit mehreren Leerzeichen", Found("/tell  Wxyz  Qrstu@Phoenix fileicht"), "fileicht");
+        Check.Equal("Übergangen: Antwort hat kein Ziel", Found("/r fileicht gud"), "fileicht|gud");
         Check.Equal("Übergangen: Adresse", Found("Schaut auf https://ffxiv-rollnspil.carrd.co/seitn vorbei"), string.Empty);
         Check.Equal("Übergangen: Platzhalter", Found("Hallo <tt> <wait.3> <se.1>"), string.Empty);
         Check.Equal("Übergangen: übersetzter Begriff", Found($"{PhraseBook.Mark("Heyy Mornin")} fileicht"), "fileicht");
@@ -202,6 +210,32 @@ public static class SpellingTests
         checker.Learn("Krötengrumm");
         Check.Equal("Merken: danach richtig", checker.Check("Krötengrumm").Count, 0);
         Check.True("Merken: alte Ergebnisse gelten nicht mehr", checker.Version != version);
+    }
+
+    /// <summary>Im Text steht womöglich ein geschwungener Apostroph, in der Liste ein gerader, oder umgekehrt.</summary>
+    private static void LearningWithApostrophe()
+    {
+        var configuration = new Configuration { DyslexiaMode = true, SpellingHelp = true };
+        var saved = 0;
+        var spelling = new Spelling(
+            configuration, () => saved++, Path.Combine(AppContext.BaseDirectory, "words", "deutsch.bin"),
+            () => PhraseBook.Empty, () => null, DispatchProxy.Create<IPluginLog, Silent>());
+        SpinWait.SpinUntil(() => spelling.Checker is not null, TimeSpan.FromSeconds(20));
+
+        Check.Equal("Apostroph: vorher falsch", spelling.Checker!.Check("Krumbolt’s Krumbolt's").Count, 2);
+        spelling.Checker.Learn("Krumbolt’s");
+        Check.Equal("Apostroph: gemerkt wie geschrieben", configuration.OwnWords, "Krumbolt’s");
+        Check.Equal("Apostroph: danach beide richtig", spelling.Checker!.Check("Krumbolt’s Krumbolt's").Count, 0);
+        Check.Equal("Apostroph: gespeichert", saved, 1);
+
+        configuration.OwnWords = "D'Artagnax";
+        Check.Equal("Apostroph: gerade eingetragen", spelling.Checker!.Check("D’Artagnax D'Artagnax").Count, 0);
+        Check.Equal("Apostroph: nicht mehr in der Liste", spelling.Checker!.Check("Krumbolt’s").Count, 1);
+    }
+
+    public class Silent : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? arguments) => null;
     }
 
     private static InputCompletion Completion(SpellChecker? checker, PhraseBook? book = null) =>

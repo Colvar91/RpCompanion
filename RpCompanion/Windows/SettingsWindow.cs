@@ -437,8 +437,12 @@ public sealed class SettingsWindow : BannerWindow, IDisposable
             .Push(ImGuiCol.TextDisabled, SettingsUi.Color(Theme.Muted)))
         {
             using var frame = ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(4, 6.5f) * scale);
-            if (ImGui.InputTextWithHint("##search", L.SearchHint, ref search, 60))
-                ui.Search = search;
+            if (ImGui.InputTextWithHint(
+                    "##search", L.SearchHint, ref search, 60, ImGuiInputTextFlags.CallbackAlways,
+                    (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data)))
+            {
+                ui.Search = Utf16Halves.Clean(search);
+            }
         }
 
         searchActive = ImGui.IsItemActive();

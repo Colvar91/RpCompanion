@@ -232,7 +232,7 @@ public sealed class EditorWindow : FramedWindow
                 // Enter sendet; Strg+Enter ergäbe einen Umbruch, den das Spiel nicht kennt.
                 ImGuiInputTextFlags.CallbackAlways | ImGuiInputTextFlags.CtrlEnterForNewLine
                     | ImGuiInputTextFlags.CallbackCompletion,
-                (ImGuiInputTextCallbackDataPtr data) => OnTextEvent(data, fieldId, wrapWidth));
+                (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data, d => OnTextEvent(d, fieldId, wrapWidth)));
             suggestionKeys.GiveBack();
             if (clipboard is not null)
                 ImGui.SetClipboardText(clipboard);
@@ -251,6 +251,9 @@ public sealed class EditorWindow : FramedWindow
 
         // Escape würde sonst alles seit dem Anklicken verwerfen.
         var draft = cancelled ? before : text.Replace("\r", string.Empty).Replace('\n', ' ');
+        if (left)
+            draft = Utf16Halves.Clean(draft);
+
         inputBar.Draft = draft;
         fieldText = draft;
 
@@ -301,7 +304,7 @@ public sealed class EditorWindow : FramedWindow
             || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Delete));
     }
 
-    private unsafe int OnTextEvent(ImGuiInputTextCallbackDataPtr data, uint fieldId, float wrapWidth)
+    private unsafe void OnTextEvent(ImGuiInputTextCallbackDataPtr data, uint fieldId, float wrapWidth)
     {
         SuggestionList.OnInputEvent(completion, data);
 
@@ -338,8 +341,6 @@ public sealed class EditorWindow : FramedWindow
             caret = position;
             caretMovedAt = ImGui.GetTime();
         }
-
-        return 0;
     }
 
     private bool IsEmote(ChatTab tab) =>

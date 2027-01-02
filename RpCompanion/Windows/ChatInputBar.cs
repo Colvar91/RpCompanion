@@ -689,7 +689,7 @@ public sealed class ChatInputBar(
                 InputBufferSize,
                 ImGuiInputTextFlags.CallbackHistory | ImGuiInputTextFlags.CallbackAlways
                     | ImGuiInputTextFlags.CallbackCompletion,
-                OnInputEvent);
+                (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data, OnInputEvent));
 
             suggestionKeys.GiveBack();
             if (clipboard is not null)
@@ -702,6 +702,11 @@ public sealed class ChatInputBar(
         // Escape verwirft sonst alles seit dem Anklicken; es soll nur das Feld verlassen.
         if (ImGui.IsItemDeactivated() && ImGui.IsKeyPressed(ImGuiKey.Escape))
             input = before;
+
+        // Vielleicht mitten in der Eingabe eines Emojis. Nur jetzt: Sonst gehört der Entwurf
+        // womöglich gerade dem Schreibfenster.
+        if (ImGui.IsItemDeactivated())
+            input = Utf16Halves.Clean(input);
 
         fieldText = input;
 
@@ -770,7 +775,7 @@ public sealed class ChatInputBar(
     /// <summary>
     /// Pfeil hoch/runter blättert durch Gesendetes; nach dem Fokussieren geht der Cursor ans Ende.
     /// </summary>
-    private int OnInputEvent(ImGuiInputTextCallbackDataPtr data)
+    private void OnInputEvent(ImGuiInputTextCallbackDataPtr data)
     {
         if (data.EventFlag != ImGuiInputTextFlags.CallbackHistory)
         {
@@ -784,7 +789,7 @@ public sealed class ChatInputBar(
                 caretMovedAt = ImGui.GetTime();
             }
 
-            return 0;
+            return;
         }
 
         var entry = data.EventKey switch
@@ -799,8 +804,6 @@ public sealed class ChatInputBar(
             data.DeleteChars(0, data.BufTextLen);
             data.InsertChars(0, entry);
         }
-
-        return 0;
     }
 
     /// <summary>Setzt den Cursor einmalig an die gewünschte Stelle, spätestens ans Ende.</summary>

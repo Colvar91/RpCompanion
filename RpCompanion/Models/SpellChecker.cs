@@ -287,7 +287,7 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
 
     private static string Lower(string word) => char.ToLowerInvariant(word[0]) + word[1..];
 
-    /// <summary>Wo der geschriebene Text beginnt: hinter "/em" oder "/tell Kira Falkenau@Phoenix".</summary>
+    /// <summary>Wo der geschriebene Text beginnt: hinter "/em", "/tell Kira Falkenau@Phoenix" oder "/tell &lt;t&gt;".</summary>
     private static int BodyStart(string text)
     {
         if (!text.StartsWith('/'))
@@ -297,13 +297,7 @@ public sealed partial class SpellChecker(GermanWords words, Func<string, bool> i
         if (space < 0 || !MessageSplitter.IsChatCommand(text[..space]))
             return text.Length;
 
-        if (MessageSplitter.Canonical(text[..space]) is not ("/tell" or "/t"))
-            return space;
-
-        // Der Name hat zwei Teile.
-        var world = text.IndexOf(' ', space + 1);
-        var end = world < 0 ? -1 : text.IndexOf(' ', world + 1);
-        return end < 0 ? text.Length : end;
+        return MessageSplitter.BodyStart(text);
     }
 
     /// <summary>Teil eines übersetzten Begriffs, eines Platzhalters wie &lt;se.1&gt; oder einer Angabe mit Ziffern.</summary>

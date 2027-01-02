@@ -45,16 +45,24 @@ public sealed class SpellMarks(InputCompletion completion)
         var height = ImGui.GetTextLineHeight();
         var draw = ImGui.GetWindowDrawList();
         draw.PushClipRect(clipMin, clipMax, true);
-        foreach (var word in words)
-        {
-            var from = word.Start - lineStart;
-            if (from < 0 || from + word.Length > line.Length)
-                continue;
 
-            var left = position.X + ImGui.CalcTextSize(line[..from]).X;
-            var right = position.X + ImGui.CalcTextSize(line[..(from + word.Length)]).X;
-            if (right < clipMin.X || left > clipMax.X)
-                continue;
+        // In einer langen Zeile stehen links vom Feld womöglich Tausende Wörter. Jedes vom Anfang an
+        // zu messen, würde das Spiel ruckeln lassen: Gemessen wird nur ab dem ersten, das zu sehen ist.
+        var first = FirstVisible(position.X, line, lineStart, words, clipMin.X);
+        var start = first < words.Count ? Math.Min(words[first].Start - lineStart, line.Length) : 0;
+        var x = position.X + ImGui.CalcTextSize(line[..start]).X;
+        for (var i = first; i < words.Count; i++)
+        {
+            var word = words[i];
+            var from = word.Start - lineStart;
+            if (from + word.Length > line.Length)
+                break;
+
+            var left = x + ImGui.CalcTextSize(line[start..from]).X;
+            if (left > clipMax.X)
+                break;
+
+            var right = x + ImGui.CalcTextSize(line[start..(from + word.Length)]).X;
 
             DrawWave(draw, left, right, position.Y + height - 1.5f * ImGuiHelpers.GlobalScale);
             if (!active || !ImGui.IsMouseHoveringRect(new Vector2(left, position.Y), new Vector2(right, position.Y + height))
@@ -70,6 +78,24 @@ public sealed class SpellMarks(InputCompletion completion)
         }
 
         draw.PopClipRect();
+    }
+
+    /// <summary>Das erste Wort dieser Zeile, das nicht ganz links vom Rand steht.</summary>
+    private static int FirstVisible(float x, string line, int lineStart, IReadOnlyList<UnknownWord> words, float edge)
+    {
+        var (low, high) = (0, words.Count);
+        while (low < high)
+        {
+            var middle = (low + high) / 2;
+            var start = words[middle].Start - lineStart;
+            var end = words[middle].End - lineStart;
+            if (start < 0 || (end <= line.Length && x + ImGui.CalcTextSize(line[..end]).X < edge))
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        return low;
     }
 
     private static void DrawWave(ImDrawListPtr draw, float left, float right, float middle)

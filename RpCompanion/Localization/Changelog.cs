@@ -22,6 +22,27 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.30.2", new DateOnly(2027, 1, 2),
+            new Change(
+                "Behoben: Emojis und seltene Schriftzeichen aus einer Eingabehilfe (IME) konnten das Spiel abstürzen lassen. Das Spiel kennt sie nicht, deshalb verschwinden sie jetzt einfach aus dem Textfeld.",
+                "Fixed: emoji and rare characters from an input method (IME) could crash the game. The game does not support them, so they are now simply removed from the text field.",
+                "Corrigé : les emojis et caractères rares saisis avec une méthode d'entrée (IME) pouvaient faire planter le jeu. Le jeu ne les connaît pas, ils sont donc simplement retirés du champ.",
+                "修正：IMEから絵文字や特殊な漢字を入力すると、ゲームが強制終了することがありました。ゲームで使えない文字のため、入力欄から自動的に取り除かれます。"),
+            new Change(
+                "Behoben: Im Legasthenie-Modus ruckelte das Spiel, wenn in einem sehr langen Text viele unbekannte Wörter standen.",
+                "Fixed: in the German dyslexia mode, very long texts with many unknown words slowed the game down.",
+                "Corrigé : dans le mode dyslexie allemand, les textes très longs avec beaucoup de mots inconnus ralentissaient le jeu.",
+                "修正：ドイツ語向けのディスレクシアモードで、知らない単語の多い長い文章を入力するとゲームが重くなることがありました。"),
+            new Change(
+                "Behoben: „… stimmt so“ wirkt jetzt auch bei Wörtern mit geschwungenem Apostroph, und das Feld „Eigene Wörter“ schneidet lange Listen nicht mehr ab.",
+                "Fixed: in the German dyslexia mode, learned words with a curly apostrophe are accepted, and long word lists are no longer cut off.",
+                "Corrigé : dans le mode dyslexie allemand, les mots appris avec une apostrophe courbe sont acceptés et les longues listes ne sont plus coupées.",
+                "修正：ドイツ語向けのディスレクシアモードで、曲がったアポストロフィを含む単語も登録でき、長い単語リストが途中で切れなくなりました。"),
+            new Change(
+                "Behoben: Die Rechtschreibhilfe prüft nach „/tell <t>“ jetzt auch das erste Wort.",
+                "Fixed: the German spelling help now also checks the first word after \"/tell <t>\".",
+                "Corrigé : l'aide à l'orthographe allemande vérifie aussi le premier mot après « /tell <t> ».",
+                "修正：ドイツ語のつづりチェックが「/tell <t>」の直後の単語も確認するようになりました。")),
         new("0.5.30.1", new DateOnly(2027, 1, 2),
             new Change(
                 "Neu: „Leichter lesen“ im Legasthenie-Modus gilt jetzt für jede Schrift im Chat und macht sie größer und luftiger.",

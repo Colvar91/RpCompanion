@@ -326,7 +326,7 @@ public sealed class SettingsPages(
 
         using var words = ui.BeginReveal("words", configuration.SpellingHelp);
         if (words.Visible)
-            ui.TextField(L.OwnWords, configuration.OwnWords, 4000, v => configuration.OwnWords = v, L.OwnWordsHint);
+            ui.TextField(L.OwnWords, configuration.OwnWords, 20_000, v => configuration.OwnWords = v, L.OwnWordsHint);
     }
 
     public void DrawLanguage(SettingsUi ui)

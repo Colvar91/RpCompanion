@@ -118,7 +118,8 @@ public sealed class Spelling(
         }
     }
 
+    // Geprüft wird mit geradem Apostroph, gemerkt wie geschrieben: "Krumbolt’s".
     private static IEnumerable<string> PartsOf(string text) =>
-        text.Split([' ', ',', '-', '(', ')', '„', '“', '"', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries)
+        text.Replace('’', '\'').Split([' ', ',', '-', '(', ')', '„', '“', '"', '.', '!', '?'], StringSplitOptions.RemoveEmptyEntries)
             .Where(part => part.Length > 1);
 }

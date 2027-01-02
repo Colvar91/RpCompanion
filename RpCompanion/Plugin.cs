@@ -94,6 +94,7 @@ public sealed class Plugin : IDalamudPlugin
         configuration.KeepFontOfDyslexiaMode();
         configuration.EnsureTabs();
         ShareAppearance();
+        FieldCallback.Failed = ex => Log.Error(ex, "Fehler in einem Textfeld, abgefangen.");
         characterSettings = new CharacterSettingsStore(configuration);
         characterSettings.Switched += OnSettingsSwitched;
         characterSettings.Named += SaveConfiguration;

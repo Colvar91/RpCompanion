@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Text;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
@@ -556,8 +557,15 @@ public sealed class SettingsUi(Motion motion, Action save)
         var row = DrawRow(label, hint, size);
         ImGui.SetCursorScreenPos(row.Control);
         ImGui.SetNextItemWidth(size.X);
-        if (ImGui.InputText("##text", ref value, length))
-            apply(value);
+
+        // Was schon drinsteht, darf das Feld nie abschneiden.
+        if (ImGui.InputText(
+                "##text", ref value, Math.Max(length, Encoding.UTF8.GetByteCount(value) + 1), ImGuiInputTextFlags.CallbackAlways,
+                (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data)))
+        {
+            apply(Utf16Halves.Clean(value));
+        }
+
         if (ImGui.IsItemDeactivatedAfterEdit())
             save();
 
