@@ -20,7 +20,7 @@ public static partial class PasteText
         line = Unusable().Replace(line, match => Gap(line, match));
 
         // Manche Programme legen "ä" als "a" mit eigenen Pünktchen ab; das Spiel zeigte beides einzeln.
-        return Accents().IsMatch(line) ? line.Normalize(NormalizationForm.FormC) : line;
+        return Accents().IsMatch(line) ? line.NormalizedTo(NormalizationForm.FormC) : line;
     }
 
     /// <summary>Was an der Stelle bleibt: höchstens ein Leerzeichen, und nur zwischen zwei Wörtern.</summary>
@@ -38,9 +38,10 @@ public static partial class PasteText
 
     private static bool IsLatin(char letter) => char.IsLetterOrDigit(letter) && letter < 0x250;
 
-    // Emojis, weiche Trennzeichen, Steuerzeichen, Zeichen ohne Breite und für die Schreibrichtung.
+    // Emojis, weiche Trennzeichen, Steuerzeichen, Zeichen ohne Breite und für die Schreibrichtung,
+    // dazu, was in Unicode gar kein Zeichen ist.
     private const string Signs =
-        @"[\0-\x1F\x7F-\x9F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\u20E3\uD800-\uDFFF\uFE00-\uFE0F\uFEFF\uFFFD]";
+        @"[\0-\x1F\x7F-\x9F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\u20E3\uD800-\uDFFF\uFDD0-\uFDEF\uFE00-\uFE0F\uFEFF\uFFFD-\uFFFF]";
 
     // Umbrüche samt Leerraum davor und danach.
     [GeneratedRegex(@"\s*[\r\n\v\f\u0085\u2028\u2029]+\s*")]

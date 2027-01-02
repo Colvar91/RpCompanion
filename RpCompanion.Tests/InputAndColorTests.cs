@@ -89,6 +89,9 @@ public static class InputAndColorTests
         Check.Equal("Einfügen: Emoji am Ende", PasteText.Flatten("Hallo \U0001F44D\U0001F3FD"), "Hallo");
         Check.Equal("Einfügen: nur Emojis", PasteText.Flatten("\U0001F468\u200D\U0001F469\u200D\U0001F467"), string.Empty);
         Check.Equal("Einfügen: weiches Trennzeichen", PasteText.Flatten("Taver\u00ADne"), "Taverne");
+        Check.Equal("Einfügen: kein Zeichen neben einem Akzent", PasteText.Flatten("a\u0301\uFFFE b\uFFFF\uFDD0"), "\u00E1 b");
+        Check.Equal("Einfügen: eine halbe Hälfte neben einem Akzent", PasteText.Flatten("e\u0301\uD800"), "\u00E9");
+        Check.Equal("Normalisieren: Kaputtes bleibt", "a\u0301\uD800".NormalizedTo(System.Text.NormalizationForm.FormC), "a\u0301\uD800");
         Check.Equal("Einfügen: Zeichen ohne Breite", PasteText.Flatten("Ta\u200Bver\uFEFFne"), "Taverne");
         Check.Equal("Einfügen: einzelne Pünktchen", PasteText.Flatten("La\u0308cheln"), "Lächeln");
         Check.Equal("Einfügen: Japanisch bleibt", PasteText.Flatten("こんにちは、世界！"), "こんにちは、世界！");

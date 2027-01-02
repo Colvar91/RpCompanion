@@ -33,6 +33,7 @@ public static class MessageMergerTests
     {
         SplitMessageBecomesOneBlock();
         LongLinksStayInOneBlock();
+        ClockMayJump();
 
         static int Count(XivChatType type, string sender, string text, double second) => new Log()
             .Receive(XivChatType.Say, "A", FullPart, 0)
@@ -122,6 +123,47 @@ public static class MessageMergerTests
             .Receive(XivChatType.Say, "A", "はい", 0)
             .Receive(XivChatType.Say, "A", new string('あ', 254), 2);
         Check.Equal("Link: Japanisch ohne Leerzeichen ist keiner", japanese.Entries.Count, 2);
+
+        // Der Link klebt am Text davor oder dahinter, und ein Satzende böte sich früher zum Teilen an.
+        var long150 = "https://example.com/" + new string('x', 130);
+        foreach (var (what, body) in new[]
+        {
+            ("Japanisch gleich dahinter", string.Join(' ', Enumerable.Repeat("wort", 18)) + $" {long150}日本語のテキストです。" + string.Concat(Enumerable.Repeat("これは長い文章です。", 5))),
+            ("Wort gleich davor", $"Er nickt ihr zu und sagt dann leise: Na gut. 日本語です。 Und hier folgt noch etwas ohne einen Punktsiehe{long150} " + string.Join(' ', Enumerable.Repeat("wort", 40))),
+            ("am Anfang", $"Hier: {long150}{long150} " + string.Join(' ', Enumerable.Repeat("wort", 30))),
+        })
+        {
+            foreach (var mark in Enum.GetValues<ContinuationMark>())
+            {
+                var log = new Log();
+                var second = 0.0;
+                foreach (var part in MessageSplitter.Split(body, mark).Parts)
+                    log.Receive(XivChatType.Say, "Aria", part.Shown, second += 1.5);
+
+                Check.Equal($"Link: {what}, {mark}", log.Entries.Count, 1);
+            }
+        }
+
+        Check.Equal("Erstes Wort: bis zum Leerzeichen", MessageSplitter.FirstWordLength("Hallo du"), 5);
+        Check.Equal("Erstes Wort: Japanisch", MessageSplitter.FirstWordLength("日本語"), 1);
+        Check.Equal("Erstes Wort: Link vor Japanisch", MessageSplitter.FirstWordLength("a.de日本"), 5);
+        Check.Equal("Erstes Wort: leer", MessageSplitter.FirstWordLength(string.Empty), 0);
+    }
+
+    /// <summary>Wird die Uhr zurückgestellt, hängt nichts Fremdes am letzten Block.</summary>
+    private static void ClockMayJump()
+    {
+        var full = new string('a', 200);
+        Log After(double seconds) => new Log().Receive(XivChatType.Say, "A", full, 0).Receive(XivChatType.Say, "A", "Und weiter.", seconds);
+
+        Check.Equal("Uhr: eine Stunde zurück ist eine neue Nachricht", After(-3600).Entries.Count, 2);
+        Check.Equal("Uhr: eine halbe Sekunde zurück stört nicht", After(-0.5).Entries.Count, 1);
+        Check.Equal("Uhr: eine Stunde vor ist eine neue Nachricht", After(3600).Entries.Count, 2);
+        Check.Equal("Uhr: gleich danach gehört es dazu", After(2).Entries.Count, 1);
+
+        var lines = new List<ChatEntry> { Dividers.Create(1, new DateTime(2027, 1, 2, 3, 0, 0), "Neue Gruppe") };
+        Dividers.Add(lines, Dividers.Create(2, new DateTime(2027, 1, 2, 2, 0, 5), "Neuer Inhalt"));
+        Check.Equal("Uhr: Trennlinien bleiben getrennt", lines.Count, 2);
     }
 
     private static void SplitMessageBecomesOneBlock()

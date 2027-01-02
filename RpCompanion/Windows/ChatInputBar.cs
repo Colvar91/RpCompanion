@@ -678,7 +678,7 @@ public sealed class ChatInputBar(
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero))
         {
-            var clipboard = PreparePaste(inputActive);
+            using var paste = PasteSource.For(inputActive);
             suggestionKeys.Take(inputActive);
 
             // Ohne EnterReturnsTrue, damit "input" bei jedem Tastendruck aktuell ist.
@@ -692,8 +692,6 @@ public sealed class ChatInputBar(
                 (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data, OnInputEvent));
 
             suggestionKeys.GiveBack();
-            if (clipboard is not null)
-                ImGui.SetClipboardText(clipboard);
         }
 
         var wasActive = inputActive;
@@ -750,26 +748,6 @@ public sealed class ChatInputBar(
         caretTarget = edit?.CaretAfter ?? caret;
         keepSuggestions = completion.ChoosesPhrase ? SuggestionList.FramesToRefocus : 0;
         focusRequested = true;
-    }
-
-    /// <summary>
-    /// Vor dem Einfügen den Text in der Zwischenablage für die Eingabe herrichten, siehe <see cref="PasteText"/>.
-    /// </summary>
-    /// <returns>Der ursprüngliche Inhalt der Zwischenablage zum Wiederherstellen, sonst null.</returns>
-    public static string? PreparePaste(bool fieldActive)
-    {
-        var io = ImGui.GetIO();
-        var pasting = fieldActive
-            && ((io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.V)) || (io.KeyShift && ImGui.IsKeyPressed(ImGuiKey.Insert)));
-        if (!pasting)
-            return null;
-
-        var original = ImGui.GetClipboardText();
-        if (string.IsNullOrEmpty(original) || PasteText.Flatten(original) is var usable && usable == original)
-            return null;
-
-        ImGui.SetClipboardText(usable);
-        return original;
     }
 
     /// <summary>

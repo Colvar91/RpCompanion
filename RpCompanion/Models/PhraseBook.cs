@@ -145,14 +145,14 @@ public sealed class PhraseBook
         public static Spelling Of(string text)
         {
             var result = new StringBuilder(text.Length);
-            foreach (var c in text.Normalize(NormalizationForm.FormD))
+            foreach (var c in text.NormalizedTo(NormalizationForm.FormD))
             {
                 // Akzente stehen hier als eigene Zeichen hinter dem Buchstaben.
                 if (c is not (>= '\u0300' and <= '\u036F'))
                     result.Append(c switch { '-' => ' ', '’' or '‘' or '`' or '´' => '\'', _ => c });
             }
 
-            var plain = result.ToString().Normalize().Trim();
+            var plain = result.ToString().NormalizedTo(NormalizationForm.FormC).Trim();
             return new Spelling(plain, plain.Replace("'", string.Empty));
         }
     }

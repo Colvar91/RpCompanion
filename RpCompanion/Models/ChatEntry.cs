@@ -55,4 +55,12 @@ public sealed record ChatEntry(
     /// Unendlich, wenn er nicht in der Nähe war; null, wo sich nichts messen ließ.
     /// </summary>
     public float? Distance { get; init; }
+
+    /// <summary>
+    /// Wie viel Zeit zwischen dem letzten Teil von <paramref name="earlier"/> und dieser Nachricht
+    /// liegt. Das Umstellen auf Winter- oder Sommerzeit zählt nicht mit. Wird die Uhr sonst
+    /// zurückgestellt, gilt der Sprung als vergangene Zeit, denn wie lange es wirklich war, weiß niemand.
+    /// </summary>
+    public TimeSpan Since(ChatEntry earlier) =>
+        (Time.ToUniversalTime() - earlier.LastTime.ToUniversalTime()).Duration();
 }

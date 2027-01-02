@@ -18,6 +18,7 @@ public static class SessionTests
         OtherVersions();
         EveryLinkHasAName();
         MemoryIsEmptyAfterwards();
+        NewLoginStartsEmpty();
         UnreadableStartsEmpty();
         LongMessageContinues();
         ClosedConversationsStayClosed();
@@ -125,6 +126,22 @@ public static class SessionTests
         SessionMemory.Keep(new SessionSnapshot { Character = 7 });
         Check.Equal("Speicher: nach dem Update da", SessionMemory.Take(null!)?.Character, 7UL);
         Check.True("Speicher: danach wieder leer", SessionMemory.Take(null!) is null);
+    }
+
+    /// <summary>War das Plugin beim Aus- und Einloggen gar nicht an, beginnt der Chat trotzdem leer.</summary>
+    private static void NewLoginStartsEmpty()
+    {
+        const long Minute = 60_000;
+        var kept = Again(new SessionSnapshot { Character = 7, KeptAt = 1000, GameLines = 500 });
+        Check.True("Neu eingeloggt: Der Spielchat zählt von vorn", kept.IsFromEarlierLogin(1000 + Minute, 40));
+        Check.True("Neu eingeloggt: nicht, wenn er weiterzählt", !kept.IsFromEarlierLogin(1000 + 60 * Minute, 520));
+        Check.True("Neu eingeloggt: nicht, wenn nichts dazukam", !kept.IsFromEarlierLogin(1000 + Minute, 500));
+        Check.True("Neu eingeloggt: nicht bei einem schnellen Update", !kept.IsFromEarlierLogin(1000 + 8000, 3));
+        Check.True("Neu eingeloggt: nicht, wenn das Spiel nichts verrät", !kept.IsFromEarlierLogin(1000 + Minute, null));
+        Check.True("Neu eingeloggt: nicht ohne Stand von vorher",
+            !(kept with { GameLines = null }).IsFromEarlierLogin(1000 + Minute, 40));
+        Check.True("Neu eingeloggt: nicht nach einer älteren Version",
+            !new SessionSnapshot { Character = 7 }.IsFromEarlierLogin(1000 + Minute, 40));
     }
 
     /// <summary>Ein unlesbarer Chat darf das Plugin nach einem Update nicht am Starten hindern.</summary>

@@ -40,11 +40,13 @@ public static partial class StrayCharacters
         (0xE2, 0x80, >= 0x8B and <= 0x8F) => true,
         // U+FE00 bis U+FE0F: wählt zwischen Schrift- und Emoji-Gestalt.
         (0xEF, 0xB8, <= 0x8F) => true,
-        // U+FEFF steht unsichtbar am Anfang mancher Dateien, U+FFFD ist das Ersatzzeichen.
-        (0xEF, 0xBB, 0xBF) or (0xEF, 0xBF, 0xBD) => true,
+        // U+FEFF steht unsichtbar am Anfang mancher Dateien.
+        (0xEF, 0xBB, 0xBF) => true,
+        // U+FFFD ist das Ersatzzeichen, U+FFFE und U+FFFF sind gar keine Zeichen.
+        (0xEF, 0xBF, >= 0xBD) => true,
         _ => false,
     };
 
-    [GeneratedRegex("[\u200B-\u200F\uFE00-\uFE0F\uFEFF\uFFFD]")]
+    [GeneratedRegex("[\u200B-\u200F\uFE00-\uFE0F\uFEFF\uFFFD-\uFFFF]")]
     private static partial Regex Stray();
 }

@@ -20,6 +20,12 @@ public sealed record SessionSnapshot
     /// <summary>Kennung des Charakters; ein anderer darf nichts davon sehen.</summary>
     public ulong Character { get; init; }
 
+    /// <summary>Wann er abgelegt wurde, wie <see cref="Environment.TickCount64"/>; null aus einer älteren Version.</summary>
+    public long? KeptAt { get; init; }
+
+    /// <summary>Wie viele Zeilen der Spielchat bis dahin gezählt hatte.</summary>
+    public int? GameLines { get; init; }
+
     /// <summary>Die zuletzt vergebene Nummer. Neue Nachrichten zählen danach weiter.</summary>
     public long LastId { get; init; }
 
@@ -53,6 +59,19 @@ public sealed record SessionSnapshot
     public bool SnooperPinned { get; init; }
 
     public IReadOnlyList<KnownPerson> Persons { get; init; } = [];
+
+    /// <summary>So schnell ist niemand aus- und wieder eingeloggt; ein Update dauert kürzer.</summary>
+    public const long ShortestRelogMilliseconds = 15_000;
+
+    /// <summary>
+    /// Ob sich der Charakter inzwischen neu eingeloggt hat, während das Plugin aus war und es nicht
+    /// mitbekam: Dann hat der Spielchat neu zu zählen begonnen. Im Zweifel nein, denn bei einem Update
+    /// soll nichts verloren gehen.
+    /// </summary>
+    /// <param name="now">Jetzt, wie <see cref="KeptAt"/>.</param>
+    /// <param name="gameLines">Der Stand des Spielchats jetzt, wie <see cref="GameLines"/>.</param>
+    public bool IsFromEarlierLogin(long now, int? gameLines) =>
+        KeptAt is { } at && now - at >= ShortestRelogMilliseconds && gameLines < GameLines;
 
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this, Options);
 

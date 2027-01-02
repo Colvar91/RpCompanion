@@ -218,7 +218,7 @@ public sealed class EditorWindow : FramedWindow
         // Unsichtbar: Den Text zeichnen wir selbst, siehe InputTextPainter.
         using (ImRaii.PushColor(ImGuiCol.Text, Vector4.Zero).Push(ImGuiCol.FrameBg, Vector4.Zero, Theme.GameLook))
         {
-            var clipboard = ChatInputBar.PreparePaste(wasActive);
+            using var paste = PasteSource.For(wasActive);
             var beforeCopy = wasActive && IsCopying() ? ImGui.GetClipboardText() : null;
             suggestionKeys.Take(wasActive);
 
@@ -234,8 +234,6 @@ public sealed class EditorWindow : FramedWindow
                     | ImGuiInputTextFlags.CallbackCompletion,
                 (ImGuiInputTextCallbackDataPtr data) => FieldCallback.Run(data, d => OnTextEvent(d, fieldId, wrapWidth)));
             suggestionKeys.GiveBack();
-            if (clipboard is not null)
-                ImGui.SetClipboardText(clipboard);
 
             // Mitkopierte Umbrüche macht nur die Breite dieses Fensters. Woanders eingefügt, stünde
             // der Text in mehreren Zeilen.

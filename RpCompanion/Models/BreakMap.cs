@@ -200,15 +200,12 @@ public sealed partial class BreakMap
         if (before is '、' or '，')
             return (BreakKind.Clause, ClauseCost);
 
-        // Zwischen zwei Begriffen oder Schriftzeichen ist ein Schnitt so gut wie zwischen Wörtern.
-        if (MessageSplitter.IsCjk(before) && MessageSplitter.IsCjk(text[cut])
-            || before == PhraseBook.Close || text[cut] == PhraseBook.Open)
-        {
-            return (BreakKind.Word, WordCost);
-        }
-
-        return (BreakKind.Hard, HardCost);
+        return IsBetweenWords(before, text[cut]) ? (BreakKind.Word, WordCost) : (BreakKind.Hard, HardCost);
     }
+
+    /// <summary>Zwischen zwei Begriffen oder Schriftzeichen ist ein Schnitt so gut wie zwischen Wörtern.</summary>
+    public static bool IsBetweenWords(char before, char after) =>
+        (MessageSplitter.IsCjk(before) && MessageSplitter.IsCjk(after)) || before == PhraseBook.Close || after == PhraseBook.Open;
 
     private static bool EndsSentence(string text, int index)
     {

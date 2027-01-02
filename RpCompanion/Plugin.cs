@@ -336,7 +336,13 @@ public sealed class Plugin : IDalamudPlugin
         {
             // Noch gar nicht zurückgeholt, dann wartet es weiter.
             if (earlier is null && loggedIn is { } character)
-                earlier = sessionKeeper.Keep(character.ContentId);
+            {
+                earlier = sessionKeeper.Keep(character.ContentId) with
+                {
+                    KeptAt = Environment.TickCount64,
+                    GameLines = GameLog.Lines,
+                };
+            }
 
             if (earlier is not null)
                 SessionMemory.Keep(earlier);
@@ -353,7 +359,9 @@ public sealed class Plugin : IDalamudPlugin
             return;
 
         earlier = null;
-        if (session.Character != contentId)
+
+        // Ein anderer Charakter, oder derselbe nach einem Logout, den das Plugin nicht mitbekam.
+        if (session.Character != contentId || session.IsFromEarlierLogin(Environment.TickCount64, GameLog.Lines))
             return;
 
         try

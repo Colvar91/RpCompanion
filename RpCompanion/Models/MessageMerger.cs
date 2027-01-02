@@ -95,7 +95,7 @@ public static class MessageMerger
             if (ContinuationMarks.Find(candidate.Text) is { IsLast: true })
                 return -1;
 
-            var pause = next.Time - candidate.LastTime;
+            var pause = next.Since(candidate);
             if (Announced(candidate, next) is { } trailer)
                 return ContinuesMarked(trailer, next, pause, latest: i == entries.Count - 1) ? i : -1;
 
@@ -135,17 +135,8 @@ public static class MessageMerger
     /// Ob <paramref name="next"/> mit einem Link oder Wort beginnt, das hinter den letzten Teil nicht
     /// mehr in eine Nachricht passte. Dann musste dort geteilt werden, auch wenn er noch kurz war.
     /// </summary>
-    private static bool HadNoRoomFor(ChatEntry entry, ChatEntry next)
-    {
-        // Japanisch hat keine Leerzeichen und lässt sich fast überall teilen: kein langes Wort.
-        var word = next.Text.AsSpan();
-        var end = word.IndexOf(' ');
-        if (end >= 0)
-            word = word[..end];
-
-        return entry.LastPartLength + 1 + word.Length > MessageSplitter.PartChars
-            && !word.ContainsAnyInRange('\u2E80', '\uFFEF');
-    }
+    private static bool HadNoRoomFor(ChatEntry entry, ChatEntry next) =>
+        !MessageSplitter.FitsBehind(entry.LastPartLength, MessageSplitter.FirstWordLength(next.Text));
 
     private static bool LastPartReaches(ChatEntry entry, int chars, int bytes) =>
         entry.LastPartLength >= chars || LastPartBytes(entry) >= bytes;

@@ -76,18 +76,8 @@ public static partial class AdvertFilter
             }
         }
 
-        var result = plain.ToString();
-        try
-        {
-            // Löst vollbreite und eingekreiste Buchstaben auf.
-            result = result.Normalize(NormalizationForm.FormKC);
-        }
-        catch (ArgumentException)
-        {
-            // Kaputte Zeichenfolge: dann eben ohne.
-        }
-
-        return result.ToLowerInvariant();
+        // Löst vollbreite und eingekreiste Buchstaben auf.
+        return plain.ToString().NormalizedTo(NormalizationForm.FormKC).ToLowerInvariant();
     }
 
     [GeneratedRegex("buy|sell|cheap|stock|discount|coupon|delivery|fast|[0-9] ?min")]

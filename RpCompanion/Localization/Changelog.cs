@@ -22,6 +22,27 @@ public static class Changelog
 {
     public static readonly IReadOnlyList<Release> Releases =
     [
+        new("0.5.30.4", new DateOnly(2027, 1, 2),
+            new Change(
+                "Behoben: Was du aus Word oder dem Browser in den Chat einfügst, behält in der Zwischenablage jetzt Bilder und Formatierung und lässt sich danach woanders ganz normal einfügen.",
+                "Fixed: what you paste into the chat from Word or a browser now keeps its pictures and formatting in the clipboard, so you can still paste it normally elsewhere.",
+                "Corrigé : ce que vous collez dans le chat depuis Word ou un navigateur garde maintenant ses images et sa mise en forme dans le presse-papiers, et peut ensuite être collé normalement ailleurs.",
+                "修正：Wordやブラウザからチャットに貼り付けても、クリップボードの画像や書式が失われなくなり、ほかの場所にもそのまま貼り付けられます。"),
+            new Change(
+                "Behoben: Lange Nachrichten mit einem langen Link erscheinen jetzt auch dann als ein Block, wenn Text direkt am Link klebt oder auf Japanisch geschrieben ist.",
+                "Fixed: long messages with a long link now also appear as one block when text touches the link or is written in Japanese.",
+                "Corrigé : les longs messages contenant un long lien s'affichent maintenant en un seul bloc même si du texte touche le lien ou est écrit en japonais.",
+                "修正：長いリンクを含む長いメッセージは、リンクのすぐ前後に文字がある場合や日本語の場合でも、1つにまとまって表示されます。"),
+            new Change(
+                "Behoben: Die Umstellung auf Sommer- oder Winterzeit bringt lange Nachrichten nicht mehr durcheinander.",
+                "Fixed: switching to or from daylight saving time no longer mixes up long messages.",
+                "Corrigé : le passage à l'heure d'été ou d'hiver ne perturbe plus les longs messages.",
+                "修正：夏時間と冬時間の切り替えで、長いメッセージの表示が乱れなくなりました。"),
+            new Change(
+                "Behoben: War das Plugin beim Ausloggen ausgeschaltet, kam der alte Chat danach wieder.",
+                "Fixed: if the plugin was turned off while you logged out, the old chat came back afterwards.",
+                "Corrigé : si le plugin était désactivé pendant la déconnexion, l'ancien chat réapparaissait ensuite.",
+                "修正：プラグインを無効にしたままログアウトすると、あとで古いチャットが再び表示されることがありました。")),
         new("0.5.30.3", new DateOnly(2027, 1, 2),
             new Change(
                 "Behoben: Beim Einfügen mit Strg+V verschwinden Emojis und unsichtbare Zeichen jetzt aus dem Text, statt als � stehen zu bleiben. Tabulatoren werden zu Leerzeichen.",

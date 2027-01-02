@@ -7,8 +7,8 @@ public readonly record struct PersonId(ulong ContentId, ulong AccountId);
 /// Ordnet Kennungen den Personen zu, die im Chat geschrieben haben. Das Spiel meldet die
 /// Kennung getrennt von der Nachricht, aber immer direkt nach ihr.
 /// <para>
-/// Alles bleibt im Arbeitsspeicher, auch während eines Updates, und wird beim Ausloggen vergessen: Fremde Kennungen
-/// gehören in keine Datei und in kein Protokoll.
+/// Alles bleibt im Arbeitsspeicher, auch während eines Updates, und wird beim Ausloggen vergessen:
+/// Fremde Kennungen gehören in keine Datei und in kein Protokoll.
 /// </para>
 /// </summary>
 public sealed class PersonDirectory

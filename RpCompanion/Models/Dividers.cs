@@ -32,7 +32,7 @@ public static class Dividers
             if (last.Text.Split(Separator).Contains(divider.Text))
                 return false;
 
-            if (divider.Time - last.LastTime <= JoinWindow)
+            if (divider.Since(last) <= JoinWindow)
             {
                 entries[i] = last with
                 {

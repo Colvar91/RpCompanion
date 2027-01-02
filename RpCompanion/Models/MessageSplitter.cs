@@ -87,6 +87,27 @@ public static class MessageSplitter
         c is >= '\u3000' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF'
             or >= '\uF900' and <= '\uFAFF' or >= '\uFF00' and <= '\uFFEF';
 
+    /// <summary>
+    /// So viele Zeichen stehen am Anfang des Textes, zwischen denen nicht geteilt wird: bis zum ersten
+    /// Leerzeichen, im Japanischen nur bis zwischen zwei Schriftzeichen.
+    /// </summary>
+    public static int FirstWordLength(string text)
+    {
+        for (var i = 1; i < text.Length; i++)
+        {
+            if (EndsWord(text, i))
+                return i;
+        }
+
+        return text.Length;
+    }
+
+    /// <summary>Ob ein Wort samt Leerzeichen noch hinter so viele Zeichen in dieselbe Nachricht passt.</summary>
+    public static bool FitsBehind(int length, int word) => length + 1 + word <= PartChars;
+
+    private static bool EndsWord(string text, int index) =>
+        text[index] == ' ' || BreakMap.IsBetweenWords(text[index - 1], text[index]);
+
     public static SplitResult Split(string text, ContinuationMark mark = ContinuationMark.None)
     {
         if (text.Length > MaxInputChars)
@@ -175,6 +196,7 @@ public static class MessageSplitter
         var text = map.Text;
         var n = text.Length;
         var bytes = PrefixBytes(text);
+        var words = WordLengths(text);
         var (markChars, markBytes) = ContinuationMarks.Room(mark, last: false, digits);
         var (lastChars, lastBytes) = ContinuationMarks.Room(mark, last: true, digits);
 
@@ -204,18 +226,20 @@ public static class MessageSplitter
                 if (partBytes + markBytes > budget || map.Cost(cut) == BreakMap.Forbidden)
                     continue;
 
-                var rest = best[map.Resume(cut)];
+                var following = map.Resume(cut);
+                var rest = best[following];
                 if (double.IsPositiveInfinity(rest))
                     continue;
 
                 // Ohne Befehl davor hielte das Spiel "// bin gleich wieder da" für einen.
-                if (!afterCommand && text[map.Resume(cut)] == '/')
+                if (!afterCommand && text[following] == '/')
                     continue;
 
-                if (afterCommand && text[map.Resume(cut)] == '"')
+                if (afterCommand && text[following] == '"')
                     rest += BreakMap.LastResortCost;
 
-                var cost = map.Cost(cut) + PartCost + Fill(length, partBytes, budget - markBytes, mark) + rest;
+                var roomLeft = FitsBehind(length + markChars, words[following]);
+                var cost = map.Cost(cut) + PartCost + Fill(length, partBytes, budget - markBytes, mark, roomLeft) + rest;
 
                 // Bei Gleichstand gewinnt der längere Teil: Er wurde zuerst geprüft.
                 if (cost < best[start])
@@ -245,11 +269,15 @@ public static class MessageSplitter
     /// den nächsten, ein wenig kürzer nur die neueren Versionen des Plugins. Leerer Platz
     /// kostet etwas, damit Teile voll werden, statt sich ohne Not zu vermehren.
     /// </summary>
-    private static double Fill(int length, int partBytes, int budget, ContinuationMark mark)
+    /// <param name="roomLeft">
+    /// Ob das nächste Wort noch hineingepasst hätte. Vor einem langen Link erkennt der Empfänger
+    /// auch hinter einem kurzen Teil, dass es weitergeht.
+    /// </param>
+    private static double Fill(int length, int partBytes, int budget, ContinuationMark mark, bool roomLeft)
     {
         var cost = 0d;
         if (length < MessageMerger.QuickPartChars + CharsMargin && partBytes < MessageMerger.QuickPartBytes + BytesMargin)
-            cost += mark == ContinuationMark.Numbered ? UnmergedNumberedCost : UnmergedCost;
+            cost += !roomLeft ? OnlyNewReceiversCost : mark == ContinuationMark.Numbered ? UnmergedNumberedCost : UnmergedCost;
         else if (length < MessageMerger.FullPartChars + CharsMargin && partBytes < MessageMerger.FullPartBytes + BytesMargin)
             cost += OnlyNewReceiversCost;
 
@@ -260,6 +288,16 @@ public static class MessageSplitter
     /// <summary>Ein winziger letzter Teil wie "vorbei." liest sich ohne Plugin verloren.</summary>
     private static double RestCost(int length) =>
         length < RestChars ? (RestChars - length) * RestCostPerChar : 0;
+
+    /// <summary>Für jede Stelle, was <see cref="FirstWordLength"/> für den Text ab dort wäre.</summary>
+    private static int[] WordLengths(string text)
+    {
+        var lengths = new int[text.Length + 1];
+        for (var i = text.Length - 1; i >= 0; i--)
+            lengths[i] = i + 1 == text.Length || EndsWord(text, i + 1) ? 1 : 1 + lengths[i + 1];
+
+        return lengths;
+    }
 
     /// <summary>Bytes vor jeder Stelle; ein Zeichenpaar zählt ganz an seinem Anfang.</summary>
     private static int[] PrefixBytes(string text)
